@@ -256,6 +256,28 @@ export function buildSearchDocuments(input: {
 
 export type SearchFetch = (url: string, init: RequestInit) => Promise<Response>;
 
+export async function collectPublishedSearchDocuments(
+  catalog: CatalogService,
+): Promise<SearchDocument[]> {
+  const [gpus, models, benchmarks, technologies, articles, marketObservations] =
+    await Promise.all([
+      catalog.listCatalogGpus(),
+      catalog.listCatalogModels(),
+      catalog.listCatalogBenchmarks(),
+      catalog.listCatalogTechnologies(),
+      catalog.listCatalogArticles(),
+      catalog.listCatalogMarketObservations(),
+    ]);
+  return buildSearchDocuments({
+    gpus,
+    models,
+    benchmarks,
+    technologies,
+    articles,
+    marketObservations,
+  });
+}
+
 export interface MeilisearchOptions {
   baseUrl: string;
   apiKey?: string;
@@ -585,39 +607,20 @@ export function createSearchIndex(options: {
     async reindex() {
       await meili.ensureIndex();
       await meili.setSettings();
-      const [
-        gpus,
-        models,
-        benchmarks,
-        technologiesList,
-        articlesList,
-        marketObservationsList,
-      ] = await Promise.all([
-        catalog.listCatalogGpus(),
-        catalog.listCatalogModels(),
-        catalog.listCatalogBenchmarks(),
-        catalog.listCatalogTechnologies(),
-        catalog.listCatalogArticles(),
-        catalog.listCatalogMarketObservations(),
-      ]);
-      const documents = buildSearchDocuments({
-        gpus,
-        models,
-        benchmarks,
-        technologies: technologiesList,
-        articles: articlesList,
-        marketObservations: marketObservationsList,
-      });
+      const documents = await collectPublishedSearchDocuments(catalog);
       await meili.deleteAllDocuments();
       await meili.upsertDocuments(documents);
       const byType: Record<SearchType, number> = {
-        hardware: gpus.length,
-        aiModel: models.length,
-        benchmark: benchmarks.length,
-        technology: technologiesList.length,
-        article: articlesList.length,
-        marketObservation: marketObservationsList.length,
+        hardware: 0,
+        aiModel: 0,
+        benchmark: 0,
+        technology: 0,
+        article: 0,
+        marketObservation: 0,
       };
+      for (const document of documents) {
+        byType[document.type] += 1;
+      }
       return { documents: documents.length, byType };
     },
 

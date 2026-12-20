@@ -37,7 +37,7 @@ async function listJsFiles(dir: string): Promise<string[]> {
 }
 
 const apiBundle = resolve(repoRoot, "apps/api/dist/index.js");
-const apiSize = await requireFileSize(apiBundle, 4.5 * MiB);
+const apiSize = await requireFileSize(apiBundle, 5.5 * MiB);
 
 const webChunksDir = resolve(repoRoot, "apps/web/.next/static/chunks");
 const chunkFiles = await listJsFiles(webChunksDir);

@@ -2,11 +2,13 @@ import { createDatabase } from "@matrixbase/database";
 import { createProductionJobs, createProductionSchedules } from "./jobs";
 import { startTelemetry } from "./observability";
 import { createCatalogService } from "./services/catalog-service";
+import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
 import { startJobRuntime } from "./services/job-queue";
 import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
+import { createSemanticService } from "./services/semantic-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
@@ -15,26 +17,32 @@ if (!connectionString) {
 
 const telemetry = startTelemetry({ serviceName: "matrixbase-worker" });
 const database = createDatabase(connectionString);
-const searchIndex =
-  Bun.env.MEILI_URL && Bun.env.DATABASE_URL
-    ? createSearchIndex({
-        catalog: createCatalogService(database.db),
-        meili: createMeilisearchClient({
-          baseUrl: Bun.env.MEILI_URL,
-          ...(Bun.env.MEILI_MASTER_KEY
-            ? { apiKey: Bun.env.MEILI_MASTER_KEY }
-            : {}),
-          ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
-        }),
-      })
-    : undefined;
+const rawCatalog = createCatalogService(database.db);
+const searchIndex = Bun.env.MEILI_URL
+  ? createSearchIndex({
+      catalog: rawCatalog,
+      meili: createMeilisearchClient({
+        baseUrl: Bun.env.MEILI_URL,
+        ...(Bun.env.MEILI_MASTER_KEY
+          ? { apiKey: Bun.env.MEILI_MASTER_KEY }
+          : {}),
+        ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
+      }),
+    })
+  : undefined;
+const semanticIndex = createSemanticService({
+  db: database.db,
+  catalog: rawCatalog,
+  provider: createEmbeddingProviderFromEnv(),
+});
 
 const runtime = await startJobRuntime({
   connectionString,
   db: database.db,
-  jobs: createProductionJobs({ searchIndex }),
+  jobs: createProductionJobs({ searchIndex, semanticIndex }),
   schedules: createProductionSchedules({
     searchEnabled: Boolean(searchIndex),
+    semanticEnabled: true,
   }),
   ...(Bun.env.PG_BOSS_SCHEMA ? { schema: Bun.env.PG_BOSS_SCHEMA } : {}),
   pollingIntervalSeconds: Number(Bun.env.JOB_POLLING_INTERVAL_SECONDS ?? 2),
@@ -44,8 +52,9 @@ const schedules = await runtime.getSchedules();
 console.log(
   JSON.stringify({
     status: "worker-started",
-    queues: ["search-reindex", "ingestion-submit"],
+    queues: ["search-reindex", "semantic-reindex", "ingestion-submit"],
     searchIndexEnabled: Boolean(searchIndex),
+    semanticIndexEnabled: true,
     schedules,
   }),
 );

@@ -71,8 +71,12 @@ bun run search:verify
 bun run content:verify
 bun run jobs:verify
 bun run audit:verify
+bun run semantic:reindex
+bun run semantic:verify
 bun run size:check
 ```
+
+Semantic search defaults to the deterministic offline `local` embedding provider. For production neural embeddings set `EMBEDDING_PROVIDER=ai-sdk` with `AI_EMBEDDING_API_KEY` (or `AI_API_KEY`/`OPENAI_API_KEY`) and rebuild with `bun run semantic:reindex`. The grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` is configured.
 
 End-to-end browser tests use Playwright (start from a built Web app with imported catalog data and a running local data stack):
 
@@ -126,5 +130,9 @@ phase document for the initialization environment limitations.
 - [M9 reviewed MDX content domains, i18n, themes and TanStack Query](docs/phase-4-m9.md)
 - [M10 pg-boss background jobs, evidence object storage and verified benchmark import](docs/phase-4-m10.md)
 - [M11 audit/comments collaboration, observability, security, CI/E2E and container operations](docs/phase-4-m11.md)
+
+## Phase 5
+
+- [M12 pgvector semantic search, grounded AI assistant and TanStack Form editorial submission](docs/phase-5-m12.md)
 
 Operations and recovery documentation: [docs/operations.md](docs/operations.md).

@@ -8,7 +8,9 @@
     "market": "市场",
     "search": "搜索",
     "review": "审核",
-    "audit": "审计"
+    "audit": "审计",
+    "assistant": "智能助手",
+    "submit": "提交"
   },
   "Home": {
     "titleLine1": "用数据理解",
@@ -72,7 +74,11 @@
       "technology": "技术",
       "article": "文章",
       "marketObservation": "市场"
-    }
+    },
+    "modeLabel": "搜索模式",
+    "modeKeyword": "关键词",
+    "modeSemantic": "语义",
+    "similarity": "相似度 {score}"
   },
   "Technologies": {
     "back": "← MatrixBase",
@@ -151,5 +157,60 @@
     "colTarget": "目标",
     "colSummary": "摘要",
     "showingCount": "共 {count} 条事件"
+  },
+  "Assistant": {
+    "back": "← MatrixBase",
+    "title": "AI 智能助手",
+    "description": "就经验证并发布的硬件、AI 模型、基准测试、技术与编辑内容提问。回答仅基于已发布记录生成，并附带引用。",
+    "inputLabel": "向 MatrixBase 助手提问",
+    "placeholder": "询问已发布记录…",
+    "submit": "提问",
+    "submitting": "思考中…",
+    "disclaimer": "回答基于经验证的已发布记录，可能不包含未发布信息。请始终核对引用记录。",
+    "answerTitle": "基于资料的回答",
+    "citationsTitle": "引用来源",
+    "noCitations": "没有引用已发布记录。",
+    "unavailableTitle": "智能助手暂不可用",
+    "unavailableBody": "AI 助手尚未配置或无法回答。请确认已设置 AI_API_KEY，且 API 与搜索服务正在运行。",
+    "errorTitle": "请求失败",
+    "errorBody": "无法连接 MatrixBase 智能助手。请检查 API 连接后重试。",
+    "loading": "正在加载智能助手…",
+    "exampleLabel": "示例问题",
+    "exampleOne": "RTX 4090 的显存带宽是多少？",
+    "exampleTwo": "总结 NVIDIA B200 的 MLPerf 基准测试结果。",
+    "exampleThree": "目前发布了哪些技术文章？"
+  },
+  "Submit": {
+    "back": "← MatrixBase",
+    "title": "提交内容草稿",
+    "description": "将新的 MDX 文章作为待审核字段修订提交，并附带冻结的来源证据。提交仅进入审核队列，不会自动发布。",
+    "signInTitle": "请登录后提交草稿",
+    "signInBody": "请先在审核工作台使用提交者、审核员或管理员账户登录，然后再提交草稿。",
+    "signInLink": "打开审核工作台",
+    "loading": "正在检查会话…",
+    "formTitle": "文章草稿与来源证据",
+    "titleLabel": "标题",
+    "slugLabel": "Slug",
+    "summaryLabel": "摘要",
+    "bodyLabel": "MDX 正文",
+    "authorLabel": "作者",
+    "publishedOnLabel": "发布日期",
+    "technologyIdLabel": "关联技术 ID（可选）",
+    "sourcePublisherLabel": "来源发布者",
+    "sourceUrlLabel": "来源 URL",
+    "sourceLocatorLabel": "来源定位信息",
+    "sourceKindLabel": "来源类型",
+    "submit": "提交待审核修订",
+    "submitting": "正在提交…",
+    "successTitle": "草稿已提交审核",
+    "successBody": "已为记录 {recordId} 提交 {count} 条待审核字段修订。",
+    "reviewLink": "打开审核工作台",
+    "errorTitle": "提交失败",
+    "otherDraft": "再提交一份草稿",
+    "required": "此字段为必填项。",
+    "invalidSlug": "请使用小写字母、数字和单个连字符。",
+    "invalidUrl": "请输入有效的 http(s) URL。",
+    "invalidTechnologyId": "请输入有效的 UUID，或留空。",
+    "draftNotice": "提交只会创建待审核修订；需要审核员验证并发布。"
   }
 }

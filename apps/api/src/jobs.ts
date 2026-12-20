@@ -6,6 +6,7 @@ import type {
   ScheduledJobDefinition,
 } from "./services/job-queue";
 import type { SearchIndexer } from "./services/search-service";
+import type { SemanticIndexer } from "./services/semantic-service";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
 const manifestsRoot = resolve(repoRoot, "services/ingestion/manifests");
@@ -140,6 +141,7 @@ export async function runIngestionSubmit(
 
 export function createProductionJobs(options: {
   searchIndex?: SearchIndexer;
+  semanticIndex?: SemanticIndexer;
 }): JobDefinition[] {
   return [
     {
@@ -160,6 +162,21 @@ export function createProductionJobs(options: {
       },
     },
     {
+      name: "semantic-reindex",
+      options: {
+        retryLimit: 2,
+        retryDelay: 10,
+        retryBackoff: true,
+        expireInSeconds: 300,
+      },
+      async handler() {
+        if (!options.semanticIndex) {
+          throw new Error("Semantic search index is not configured");
+        }
+        return options.semanticIndex.reindex();
+      },
+    },
+    {
       name: "ingestion-submit",
       options: {
         retryLimit: 2,
@@ -176,11 +193,16 @@ export function createProductionJobs(options: {
 
 export function createProductionSchedules(options: {
   searchEnabled: boolean;
+  semanticEnabled?: boolean;
 }): ScheduledJobDefinition[] {
   const schedules: ScheduledJobDefinition[] = [];
   const searchCron = Bun.env.JOBS_SEARCH_REINDEX_CRON ?? "0 */6 * * *";
   if (options.searchEnabled && searchCron && searchCron !== "off") {
     schedules.push({ queue: "search-reindex", cron: searchCron });
+  }
+  const semanticCron = Bun.env.JOBS_SEMANTIC_REINDEX_CRON ?? "15 */6 * * *";
+  if (options.semanticEnabled && semanticCron && semanticCron !== "off") {
+    schedules.push({ queue: "semantic-reindex", cron: semanticCron });
   }
   const ingestionCron = Bun.env.JOBS_INGESTION_CRON;
   if (ingestionCron && ingestionCron !== "off") {

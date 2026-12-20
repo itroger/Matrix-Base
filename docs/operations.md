@@ -15,7 +15,7 @@ Rules:
 - Never commit `.env` or populated `.env.*` files; only templates are tracked.
 - `BETTER_AUTH_SECRET` must be at least 32 characters; Better Auth fails closed with `503 AUTH_UNAVAILABLE` when unset or short.
 - `REVIEWER_TOKENS` and `INGESTION_TOKEN` are optional and fail closed: write endpoints return `401` without valid credentials.
-- Derived services are disposable: Valkey cache entries expire within TTL and are generation-scoped; Meilisearch is rebuilt from PostgreSQL with `bun run search:reindex`.
+- Derived services are disposable: Valkey cache entries expire within TTL and are generation-scoped; Meilisearch is rebuilt from PostgreSQL with `bun run search:reindex`, and pgvector semantic embeddings are rebuilt with `bun run semantic:reindex`.
 - `API_HOST` defaults to `127.0.0.1` locally; containers set `API_HOST=0.0.0.0`.
 
 ## Production containers
@@ -85,12 +85,14 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
    Then point `DATABASE_URL` at the restored database (or restore in place after stopping API/worker).
 3. Restore evidence objects to `.matrixbase/evidence` or the configured S3 bucket.
 4. Run migrations idempotently if needed: `bun run db:migrate`.
-5. Rebuild derived search and verify integrity:
+5. Rebuild derived search/semantic indexes and verify integrity:
 
    ```sh
    bun run search:reindex
+   bun run semantic:reindex
    bun run db:verify
-   bun run search:verify   # optional fixture test; cleans up after itself
+   bun run search:verify     # optional fixture test; cleans up after itself
+   bun run semantic:verify   # optional semantic/assistant fixture test
    ```
 
 6. Start API/worker, check `GET /ready` returns `200`, `GET /api/v1/catalog/gpus` returns published records, and evidence downloads match stored SHA-256 checksums (`GET /api/v1/evidence/:id`).
@@ -100,4 +102,5 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
 
 - `evidence_artifacts` metadata lives in PostgreSQL and cascades with revisions; objects in the evidence store are immutable snapshots keyed by revision/artifact UUID.
 - Verify the dump is recent before restoring; keep at least one off-host copy in production.
-- After restoring, run `bun run search:reindex` before enabling search traffic because Meilisearch is rebuilt from published PostgreSQL records only.
+- After restoring, run `bun run search:reindex` and `bun run semantic:reindex` before enabling search/AI traffic because both indexes are derived from published PostgreSQL records only.
+- The grounded AI assistant is optional and fail-closed: it returns `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured. Semantic embeddings default to the deterministic offline hashing provider; set `EMBEDDING_PROVIDER=ai-sdk` with an embedding API key for production neural embeddings, then run `bun run semantic:reindex` (the content hash includes the embedding model name, so changing models re-embeds changed rows).

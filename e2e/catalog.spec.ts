@@ -36,6 +36,24 @@ test.describe("catalog browsing and presentation", () => {
     ).toBeVisible();
   });
 
+  test("assistant and submission pages render honest states", async ({
+    page,
+  }) => {
+    await page.goto("/assistant");
+    await expect(
+      page.getByRole("heading", { name: "AI Assistant" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("textbox", { name: /ask the matrixbase assistant/i }),
+    ).toBeVisible();
+
+    await page.goto("/submit");
+    await expect(
+      page.getByRole("heading", { name: "Submit Content Draft" }),
+    ).toBeVisible();
+    await expect(page.getByText("Sign in to submit drafts")).toBeVisible();
+  });
+
   test("theme and locale toggles update the shell", async ({ page }) => {
     await page.goto("/");
     const html = page.locator("html");

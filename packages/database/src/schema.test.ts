@@ -95,7 +95,7 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "auth_accounts",
     "auth_verifications",
   ]);
-  expect(Object.keys(schema)).toHaveLength(26);
+  expect(Object.keys(schema)).toHaveLength(27);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

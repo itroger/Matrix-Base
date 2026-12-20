@@ -3,13 +3,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { SearchWorkbench } from "../../components/search-workbench";
-import { fetchSearch } from "../../lib/api";
+import { fetchSearch, fetchSemanticSearch } from "../../lib/api";
 
 export const dynamic = "force-dynamic";
 
 type SearchPageParams = {
   q?: string | string[];
   type?: string | string[];
+  mode?: string | string[];
 };
 
 const VALID_TYPES = [
@@ -38,13 +39,24 @@ export default async function SearchPage({
   const initialType = (VALID_TYPES as readonly string[]).includes(typeParam)
     ? (typeParam as (typeof VALID_TYPES)[number])
     : "all";
+  const initialMode =
+    firstParam(params.mode) === "semantic"
+      ? ("semantic" as const)
+      : ("keyword" as const);
   const initialResult = initialQuery
-    ? await fetchSearch({
-        q: initialQuery,
-        type: initialType,
-        limit: 20,
-        offset: 0,
-      })
+    ? initialMode === "semantic"
+      ? await fetchSemanticSearch({
+          q: initialQuery,
+          type: initialType,
+          limit: 20,
+          offset: 0,
+        })
+      : await fetchSearch({
+          q: initialQuery,
+          type: initialType,
+          limit: 20,
+          offset: 0,
+        })
     : undefined;
 
   return (
@@ -68,6 +80,7 @@ export default async function SearchPage({
         <SearchWorkbench
           initialQuery={initialQuery}
           initialType={initialType}
+          initialMode={initialMode}
           initialResult={initialResult}
         />
       </Suspense>

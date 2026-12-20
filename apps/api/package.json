@@ -16,10 +16,12 @@
     "verify:m9": "bun src/verify-m9.ts",
     "verify:m10": "bun src/verify-m10.ts",
     "verify:m11": "bun src/verify-m11.ts",
+    "verify:m12": "bun src/verify-m12.ts",
     "import:m10": "bun src/import-m10.ts",
     "worker": "bun --env-file=../../.env src/worker.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.141",
     "@better-auth/drizzle-adapter": "1.7.31",
     "@matrixbase/database": "workspace:*",
     "@matrixbase/schemas": "workspace:*",
@@ -29,6 +31,7 @@
     "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "@scalar/hono-api-reference": "0.12.34",
+    "ai": "^7.1.15",
     "better-auth": "1.7.31",
     "hono": "4.13.27",
     "pg-boss": "10.4.2"

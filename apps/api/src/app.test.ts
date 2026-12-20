@@ -4,6 +4,7 @@ import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { ServiceError } from "./errors";
 import type { RequestLogEntry } from "./observability";
+import type { AssistantService } from "./services/assistant-service";
 import type { CatalogService } from "./services/catalog-service";
 import type {
   AuditService,
@@ -12,6 +13,7 @@ import type {
 import type { EvidenceService } from "./services/evidence-service";
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
+import type { SemanticSearchService } from "./services/semantic-service";
 
 const app = createApp(async () => false);
 
@@ -63,6 +65,8 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/jobs/runs"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions/{id}/comments"]).toBeDefined();
   expect(spec.paths["/api/v1/audit"]).toBeDefined();
+  expect(spec.paths["/api/v1/search/semantic"]).toBeDefined();
+  expect(spec.paths["/api/v1/assistant"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
@@ -73,6 +77,8 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.components.schemas.JobRunListResponse).toBeDefined();
   expect(spec.components.schemas.RevisionComment).toBeDefined();
   expect(spec.components.schemas.AuditEventListResponse).toBeDefined();
+  expect(spec.components.schemas.SemanticSearchResponse).toBeDefined();
+  expect(spec.components.schemas.AssistantAnswer).toBeDefined();
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
@@ -626,6 +632,101 @@ test("evidence and job run endpoints enforce roles and response headers", async 
   const unconfigured = createApp(async () => true);
   expect(
     (await unconfigured.request(`/api/v1/evidence/${artifact.id}`)).status,
+  ).toBe(503);
+});
+
+test("semantic search and assistant endpoints validate and delegate", async () => {
+  const semanticQueries: unknown[] = [];
+  const semanticSearch: SemanticSearchService = {
+    async search(query) {
+      semanticQueries.push(query);
+      return {
+        query: query.q,
+        items: [
+          {
+            type: "technology",
+            recordId: crypto.randomUUID(),
+            slug: "high-bandwidth-memory",
+            title: "High Bandwidth Memory",
+            subtitle: "Memory",
+            summary: "Stacked DRAM for accelerators.",
+            href: "/technologies/high-bandwidth-memory",
+            similarity: 0.82,
+          },
+        ],
+        total: 1,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+  };
+  const questions: string[] = [];
+  const assistant: AssistantService = {
+    async ask(question) {
+      questions.push(question);
+      return {
+        answer: "Grounded answer [1]",
+        citations: [
+          {
+            type: "technology",
+            recordId: crypto.randomUUID(),
+            slug: "high-bandwidth-memory",
+            title: "High Bandwidth Memory",
+            subtitle: "Memory",
+            summary: "Stacked DRAM for accelerators.",
+            href: "/technologies/high-bandwidth-memory",
+          },
+        ],
+        grounded: true,
+      };
+    },
+  };
+  const aiApp = createApp(async () => true, { semanticSearch, assistant });
+
+  const semantic = await aiApp.request(
+    "/api/v1/search/semantic?q=hbm&type=technology&limit=5",
+  );
+  expect(semantic.status).toBe(200);
+  expect(await semantic.json()).toMatchObject({
+    query: "hbm",
+    total: 1,
+    items: [{ type: "technology", similarity: 0.82 }],
+  });
+  expect(semanticQueries).toEqual([
+    { q: "hbm", type: "technology", limit: 5, offset: 0 },
+  ]);
+  expect((await aiApp.request("/api/v1/search/semantic")).status).toBe(400);
+
+  const answer = await aiApp.request("/api/v1/assistant", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "  What is HBM?  " }),
+  });
+  expect(answer.status).toBe(200);
+  expect(await answer.json()).toMatchObject({
+    answer: "Grounded answer [1]",
+    grounded: true,
+  });
+  expect(questions).toEqual(["What is HBM?"]);
+
+  expect(
+    (
+      await aiApp.request("/api/v1/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: "x" }),
+      })
+    ).status,
+  ).toBe(400);
+  expect((await app.request("/api/v1/search/semantic?q=hbm")).status).toBe(503);
+  expect(
+    (
+      await app.request("/api/v1/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: "What is HBM?" }),
+      })
+    ).status,
   ).toBe(503);
 });
 

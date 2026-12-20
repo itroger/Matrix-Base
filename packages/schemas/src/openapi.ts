@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   ApiErrorResponse,
+  AssistantAnswer,
+  AssistantQuestion,
   AuditEventListResponse,
   AuthActorResponse,
   CatalogArticleItem,
@@ -26,6 +28,7 @@ import {
   RevisionCommentListResponse,
   RevisionListResponse,
   SearchResponse,
+  SemanticSearchResponse,
 } from "./api";
 import { DataRevision } from "./domain";
 import { HealthResponse } from "./index";
@@ -94,6 +97,9 @@ export function buildOpenApiDocument() {
         RevisionComment: toSchema(RevisionComment),
         RevisionCommentListResponse: toSchema(RevisionCommentListResponse),
         AuditEventListResponse: toSchema(AuditEventListResponse),
+        SemanticSearchResponse: toSchema(SemanticSearchResponse),
+        AssistantQuestion: toSchema(AssistantQuestion),
+        AssistantAnswer: toSchema(AssistantAnswer),
       },
     },
     paths: {
@@ -730,6 +736,95 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "Benchmark not found" },
+          },
+        },
+      },
+      "/api/v1/search/semantic": {
+        get: {
+          summary:
+            "Semantic vector search across published records using pgvector embeddings",
+          parameters: [
+            {
+              name: "q",
+              in: "query",
+              required: true,
+              schema: { type: "string", minLength: 1, maxLength: 200 },
+            },
+            {
+              name: "type",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: [
+                  "hardware",
+                  "aiModel",
+                  "benchmark",
+                  "technology",
+                  "article",
+                  "marketObservation",
+                ],
+              },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 50,
+                default: 20,
+              },
+            },
+            {
+              name: "offset",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 0,
+                maximum: 1000,
+                default: 0,
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Semantically similar published records",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/SemanticSearchResponse",
+                  },
+                },
+              },
+            },
+            "400": { description: "Invalid query parameters" },
+            "503": { description: "Semantic search unavailable" },
+          },
+        },
+      },
+      "/api/v1/assistant": {
+        post: {
+          summary:
+            "Ask a grounded question answered only from published verified records",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AssistantQuestion" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Grounded answer with citations",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AssistantAnswer" },
+                },
+              },
+            },
+            "400": { description: "Validation error" },
+            "503": { description: "AI assistant unavailable" },
           },
         },
       },

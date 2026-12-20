@@ -16,7 +16,10 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  vector,
 } from "drizzle-orm/pg-core";
+
+export const SEMANTIC_EMBEDDING_DIMENSIONS = 1536;
 
 export interface BenchmarkEnvironment {
   os: string;
@@ -749,6 +752,48 @@ export const auditEvents = pgTable(
   ],
 );
 
+export const semanticDocuments = pgTable(
+  "semantic_documents",
+  {
+    id: text("id").primaryKey(),
+    type: text("type").notNull(),
+    recordId: uuid("record_id").notNull(),
+    slug: text("slug").notNull(),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull(),
+    summary: text("summary").notNull(),
+    href: text("href").notNull(),
+    embedding: vector("embedding", {
+      dimensions: SEMANTIC_EMBEDDING_DIMENSIONS,
+    }).notNull(),
+    contentHash: text("content_hash").notNull(),
+    embeddingModel: text("embedding_model").notNull(),
+    embeddedAt: timestamp("embedded_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("semantic_documents_type_idx").on(table.type),
+    index("semantic_documents_record_id_idx").on(table.recordId),
+    check(
+      "semantic_documents_type_valid",
+      sql`${table.type} IN ('hardware', 'aiModel', 'benchmark', 'technology', 'article', 'marketObservation')`,
+    ),
+    check(
+      "semantic_documents_title_non_empty",
+      sql`length(btrim(${table.title})) > 0`,
+    ),
+    check(
+      "semantic_documents_content_hash_format",
+      sql`${table.contentHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "semantic_documents_embedding_model_non_empty",
+      sql`length(btrim(${table.embeddingModel})) > 0`,
+    ),
+  ],
+);
+
 export const authUsers = pgTable(
   "auth_users",
   {
@@ -862,6 +907,7 @@ export const schema = {
   jobRuns,
   revisionComments,
   auditEvents,
+  semanticDocuments,
   authUsers,
   authSessions,
   authAccounts,

@@ -283,6 +283,32 @@ export const SearchResponse = z.strictObject({
 });
 export type SearchResponse = z.infer<typeof SearchResponse>;
 
+export const SemanticSearchHit = SearchHit.extend({
+  similarity: z.number().min(-1).max(1),
+});
+export type SemanticSearchHit = z.infer<typeof SemanticSearchHit>;
+
+export const SemanticSearchResponse = z.strictObject({
+  query: z.string().trim().min(1).max(200),
+  items: z.array(SemanticSearchHit),
+  total: z.int().nonnegative(),
+  limit: z.int().positive(),
+  offset: z.int().nonnegative(),
+});
+export type SemanticSearchResponse = z.infer<typeof SemanticSearchResponse>;
+
+export const AssistantQuestion = z.strictObject({
+  question: z.string().trim().min(3).max(500),
+});
+export type AssistantQuestion = z.infer<typeof AssistantQuestion>;
+
+export const AssistantAnswer = z.strictObject({
+  answer: z.string().trim().min(1),
+  citations: z.array(SearchHit),
+  grounded: z.boolean(),
+});
+export type AssistantAnswer = z.infer<typeof AssistantAnswer>;
+
 export const EvidenceArtifact = z.strictObject({
   id,
   revisionId: id,

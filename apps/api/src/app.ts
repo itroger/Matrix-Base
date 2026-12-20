@@ -1,4 +1,5 @@
 import {
+  AssistantQuestion,
   AuditQuery,
   buildOpenApiDocument,
   CreateRevisionCommentRequest,
@@ -19,6 +20,7 @@ import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
 import type { RequestLogEntry } from "./observability";
 import { createRateLimiter } from "./rate-limit";
+import type { AssistantService } from "./services/assistant-service";
 import type { CatalogService } from "./services/catalog-service";
 import type {
   AuditService,
@@ -27,10 +29,13 @@ import type {
 import type { EvidenceService } from "./services/evidence-service";
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
+import type { SemanticSearchService } from "./services/semantic-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
   search?: SearchService;
+  semanticSearch?: SemanticSearchService;
+  assistant?: AssistantService;
   evidence?: EvidenceService;
   comments?: CommentService;
   audit?: AuditService;
@@ -44,6 +49,7 @@ export interface AppOptions {
     globalMax?: number;
     authMax?: number;
     writeMax?: number;
+    assistantMax?: number;
   };
 }
 
@@ -179,6 +185,11 @@ export function createApp(
     windowMs: rateLimitWindowMs,
     max: options.rateLimit?.writeMax ?? envInt("RATE_LIMIT_WRITE_MAX", 120),
   });
+  const assistantLimiter = createRateLimiter({
+    windowMs: rateLimitWindowMs,
+    max:
+      options.rateLimit?.assistantMax ?? envInt("RATE_LIMIT_ASSISTANT_MAX", 20),
+  });
 
   const app = new Hono();
 
@@ -197,11 +208,14 @@ export function createApp(
       const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
       const clientKey =
         forwarded || c.req.header("x-real-ip")?.trim() || "local";
-      const limiter = path.startsWith("/api/auth/")
-        ? authLimiter
-        : c.req.method !== "GET" && c.req.method !== "HEAD"
-          ? writeLimiter
-          : globalLimiter;
+      const limiter =
+        path === "/api/v1/assistant"
+          ? assistantLimiter
+          : path.startsWith("/api/auth/")
+            ? authLimiter
+            : c.req.method !== "GET" && c.req.method !== "HEAD"
+              ? writeLimiter
+              : globalLimiter;
       const result = limiter.check(clientKey);
       c.header("x-ratelimit-limit", String(result.limit));
       c.header("x-ratelimit-remaining", String(result.remaining));
@@ -705,6 +719,49 @@ export function createApp(
         parsedSlug.data,
       );
       return c.json(item, 200);
+    })
+    .get("/api/v1/search/semantic", async (c) => {
+      const rawQuery = {
+        ...(c.req.query("q") !== undefined ? { q: c.req.query("q") } : {}),
+        ...(c.req.query("type") !== undefined
+          ? { type: c.req.query("type") }
+          : {}),
+        ...(c.req.query("limit") !== undefined
+          ? { limit: c.req.query("limit") }
+          : {}),
+        ...(c.req.query("offset") !== undefined
+          ? { offset: c.req.query("offset") }
+          : {}),
+      };
+      const parsed = SearchQuery.safeParse(rawQuery);
+      if (!parsed.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid semantic search query parameters",
+        );
+      }
+      if (!options.semanticSearch) {
+        throw new ServiceError(
+          503,
+          "SEMANTIC_UNAVAILABLE",
+          "Semantic search service is not configured",
+        );
+      }
+      const result = await options.semanticSearch.search(parsed.data);
+      return c.json(result, 200);
+    })
+    .post("/api/v1/assistant", async (c) => {
+      const body = await parseJsonBody(c, AssistantQuestion);
+      if (!options.assistant) {
+        throw new ServiceError(
+          503,
+          "AI_UNAVAILABLE",
+          "AI assistant is not configured",
+        );
+      }
+      const answer = await options.assistant.ask(body.question);
+      return c.json(answer, 200);
     })
     .get("/api/v1/search", async (c) => {
       const rawQuery = {

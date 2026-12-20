@@ -33,6 +33,8 @@
     "catalog:import:benchmarks": "bun apps/api/src/import-m10.ts",
     "jobs:verify": "bun apps/api/src/verify-m10.ts",
     "audit:verify": "bun apps/api/src/verify-m11.ts",
+    "semantic:reindex": "bun apps/api/src/reindex-semantic.ts",
+    "semantic:verify": "bun apps/api/src/verify-m12.ts",
     "size:check": "bun scripts/check-build-size.ts",
     "e2e": "playwright test",
     "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",

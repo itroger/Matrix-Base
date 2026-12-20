@@ -24,6 +24,8 @@ import {
   type SearchResponse,
   SearchResponse as SearchResponseSchema,
   type SearchType,
+  type SemanticSearchResponse,
+  SemanticSearchResponse as SemanticSearchResponseSchema,
   type Technology,
 } from "@matrixbase/schemas";
 
@@ -269,6 +271,25 @@ export async function fetchSearch(params: {
   return { status: "ok", data: parsed.data };
 }
 
+export async function fetchSemanticSearch(params: {
+  q: string;
+  type?: SearchType | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<FetchResult<SemanticSearchResponse>> {
+  const response = await fetchJson(
+    `/api/v1/search/semantic?${buildSearchQuery(params)}`,
+  );
+  if (!response?.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = SemanticSearchResponseSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data };
+}
+
 export async function fetchSearchClient(params: {
   q: string;
   type?: SearchType | "all";
@@ -284,6 +305,28 @@ export async function fetchSearchClient(params: {
   const parsed = SearchResponseSchema.safeParse(await response.json());
   if (!parsed.success) {
     throw new Error("Unexpected search response");
+  }
+  return parsed.data;
+}
+
+export async function fetchSemanticSearchClient(params: {
+  q: string;
+  type?: SearchType | "all";
+  signal?: AbortSignal;
+}): Promise<SemanticSearchResponse> {
+  const response = await fetch(
+    `/api/v1/search/semantic?${buildSearchQuery(params)}`,
+    {
+      cache: "no-store",
+      ...(params.signal ? { signal: params.signal } : {}),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Semantic search request failed (${response.status})`);
+  }
+  const parsed = SemanticSearchResponseSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new Error("Unexpected semantic search response");
   }
   return parsed.data;
 }

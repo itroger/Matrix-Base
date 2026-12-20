@@ -11,6 +11,7 @@ import {
   createMatrixBaseAuth,
 } from "./better-auth";
 import { createRequestLogger, startTelemetry } from "./observability";
+import { createAssistantServiceFromEnv } from "./services/assistant-service";
 import {
   createCachedCatalogService,
   createValkeyCache,
@@ -20,6 +21,7 @@ import {
   createAuditService,
   createCommentService,
 } from "./services/collaboration-service";
+import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
 import {
   createEvidenceService,
   createLocalEvidenceStore,
@@ -30,6 +32,7 @@ import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
+import { createSemanticService } from "./services/semantic-service";
 
 const port = Number(Bun.env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -72,15 +75,35 @@ const search =
         }),
       })
     : undefined;
+const embeddingProvider = createEmbeddingProviderFromEnv();
+const semanticSearch =
+  rawCatalog && database
+    ? createSemanticService({
+        db: database.db,
+        catalog: rawCatalog,
+        provider: embeddingProvider,
+      })
+    : undefined;
+const assistant = search
+  ? createAssistantServiceFromEnv({ search })
+  : undefined;
 const cacheStore = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
 const catalog = rawCatalog
   ? createCachedCatalogService(rawCatalog, {
       cache: cacheStore,
-      onPublished: search
-        ? (event) => search.syncPublishedRecord(event.entity, event.recordId)
-        : undefined,
+      onPublished:
+        search || semanticSearch
+          ? async (event) => {
+              if (search) {
+                await search.syncPublishedRecord(event.entity, event.recordId);
+              }
+              if (semanticSearch) {
+                await semanticSearch.reindex();
+              }
+            }
+          : undefined,
     })
   : undefined;
 
@@ -114,6 +137,8 @@ const telemetry = startTelemetry({ serviceName: "matrixbase-api" });
 const app = createApp(database?.ready ?? (async () => false), {
   catalog,
   search,
+  semanticSearch,
+  assistant,
   evidence,
   comments,
   audit,

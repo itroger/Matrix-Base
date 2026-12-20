@@ -1,6 +1,10 @@
 "use client";
 
-import type { SearchResponse, SearchType } from "@matrixbase/schemas";
+import type {
+  SearchResponse,
+  SearchType,
+  SemanticSearchResponse,
+} from "@matrixbase/schemas";
 import { Card } from "@matrixbase/ui/components/card";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -18,7 +22,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import type { FetchResult } from "../lib/api";
-import { fetchSearchClient } from "../lib/api";
+import { fetchSearchClient, fetchSemanticSearchClient } from "../lib/api";
 
 const TYPE_OPTIONS = [
   "all",
@@ -30,6 +34,7 @@ const TYPE_OPTIONS = [
   "marketObservation",
 ] as const;
 type TypeFilter = (typeof TYPE_OPTIONS)[number];
+type SearchMode = "keyword" | "semantic";
 
 const TYPE_META: Record<SearchType, { icon: typeof Cpu }> = {
   hardware: { icon: Cpu },
@@ -43,11 +48,13 @@ const TYPE_META: Record<SearchType, { icon: typeof Cpu }> = {
 export function SearchWorkbench({
   initialQuery,
   initialType,
+  initialMode = "keyword",
   initialResult,
 }: {
   initialQuery: string;
   initialType: TypeFilter;
-  initialResult?: FetchResult<SearchResponse>;
+  initialMode?: SearchMode;
+  initialResult?: FetchResult<SearchResponse | SemanticSearchResponse>;
 }) {
   const t = useTranslations("Search");
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
@@ -55,24 +62,36 @@ export function SearchWorkbench({
     "type",
     parseAsString.withDefault("all"),
   );
+  const [modeParam, setModeParam] = useQueryState(
+    "mode",
+    parseAsString.withDefault("keyword"),
+  );
   const type: TypeFilter = (TYPE_OPTIONS as readonly string[]).includes(
     typeParam,
   )
     ? (typeParam as TypeFilter)
     : "all";
+  const mode: SearchMode = modeParam === "semantic" ? "semantic" : "keyword";
   const query = q.trim();
 
   const { data, isPending, isError } = useQuery({
-    queryKey: ["search", query, type],
-    queryFn: () => fetchSearchClient({ q: query, type }),
+    queryKey: ["search", query, type, mode],
+    queryFn: () =>
+      mode === "semantic"
+        ? fetchSemanticSearchClient({ q: query, type })
+        : fetchSearchClient({ q: query, type }),
     enabled: query.length > 0,
     initialData:
       initialResult?.status === "ok" &&
       query === initialQuery &&
-      type === initialType
+      type === initialType &&
+      mode === initialMode
         ? initialResult.data
         : undefined,
   });
+
+  const processingTimeMs =
+    data && "processingTimeMs" in data ? data.processingTimeMs : undefined;
 
   return (
     <div className="mt-8 space-y-5">
@@ -104,26 +123,49 @@ export function SearchWorkbench({
         </div>
       </div>
 
-      <fieldset
-        aria-label={t("filterLabel")}
-        className="m-0 flex flex-wrap gap-2 border-0 p-0"
-      >
-        {TYPE_OPTIONS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={type === option}
-            onClick={() => setTypeParam(option === "all" ? null : option)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              type === option
-                ? "bg-primary text-primary-foreground"
-                : "border border-border bg-card hover:border-primary"
-            }`}
-          >
-            {t(`types.${option}`)}
-          </button>
-        ))}
-      </fieldset>
+      <div className="flex flex-wrap items-center gap-4">
+        <fieldset
+          aria-label={t("modeLabel")}
+          className="m-0 flex flex-wrap gap-1.5 border-0 p-0"
+        >
+          {(["keyword", "semantic"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={mode === option}
+              onClick={() => setModeParam(option === "keyword" ? null : option)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                mode === option
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-card hover:border-primary"
+              }`}
+            >
+              {option === "keyword" ? t("modeKeyword") : t("modeSemantic")}
+            </button>
+          ))}
+        </fieldset>
+
+        <fieldset
+          aria-label={t("filterLabel")}
+          className="m-0 flex flex-wrap gap-2 border-0 p-0"
+        >
+          {TYPE_OPTIONS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={type === option}
+              onClick={() => setTypeParam(option === "all" ? null : option)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                type === option
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border bg-card hover:border-primary"
+              }`}
+            >
+              {t(`types.${option}`)}
+            </button>
+          ))}
+        </fieldset>
+      </div>
 
       {!query ? (
         <Card className="p-8">
@@ -141,8 +183,11 @@ export function SearchWorkbench({
             {t("unavailableBody")}{" "}
             <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
               bun run search:reindex
+            </code>{" "}
+            /{" "}
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+              bun run semantic:reindex
             </code>
-            .
           </p>
         </Card>
       ) : data.items.length === 0 ? (
@@ -158,13 +203,17 @@ export function SearchWorkbench({
         <section aria-label={t("resultsAria")} className="space-y-3">
           <p className="text-sm text-muted-foreground">
             {t("resultsMeta", { total: data.total, query: data.query })}
-            {typeof data.processingTimeMs === "number"
-              ? ` · ${data.processingTimeMs} ms`
+            {typeof processingTimeMs === "number"
+              ? ` · ${processingTimeMs} ms`
               : ""}
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {data.items.map((item) => {
               const Icon = TYPE_META[item.type].icon;
+              const similarity =
+                "similarity" in item && typeof item.similarity === "number"
+                  ? item.similarity
+                  : undefined;
               return (
                 <Link
                   key={`${item.type}:${item.recordId}`}
@@ -180,6 +229,9 @@ export function SearchWorkbench({
                         <div>
                           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                             {t(`types.${item.type}`)} · {item.subtitle}
+                            {similarity !== undefined
+                              ? ` · ${t("similarity", { score: similarity.toFixed(2) })}`
+                              : ""}
                           </p>
                           <h2 className="mt-0.5 text-lg font-semibold">
                             {item.title}

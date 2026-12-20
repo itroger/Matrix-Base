@@ -31,7 +31,7 @@ M11 hardens MatrixBase for team review and operational deployment: reviewers can
      - `verify`: Biome, typecheck, unit tests, Python ingestion tests, build, `size:check`.
      - `integration` with PostgreSQL/pgvector, Valkey, and Meilisearch services: `db:migrate`, `db:verify`, `api:verify`, `auth:verify`, `search:reindex`, `search:verify`, `content:verify`, `jobs:verify`, `audit:verify`.
      - `e2e` with the same services, real catalog imports, Playwright Chromium, and the E2E suite.
-   - Build-size budget script (`scripts/check-build-size.ts`, `bun run size:check`) caps the API bundle at 4.5 MiB, largest Web JS chunk at 2 MiB, and total Web JS chunks at 4 MiB.
+   - Build-size budget script (`scripts/check-build-size.ts`, `bun run size:check`) caps the API bundle at 5.5 MiB (raised from 4.5 MiB after M12 added the Vercel AI SDK and OpenTelemetry), largest Web JS chunk at 2 MiB, and total Web JS chunks at 4 MiB.
    - New `verify-m11.ts` integration script (`bun run audit:verify`) exercises comments, evidence upload auditing, verify/publish auditing, role-gated audit queries, request IDs/security headers, and structured request logs against real PostgreSQL.
 
 4. **Containerization & operations documentation**

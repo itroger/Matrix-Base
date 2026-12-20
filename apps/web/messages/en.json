@@ -8,7 +8,9 @@
     "market": "Market",
     "search": "Search",
     "review": "Review",
-    "audit": "Audit"
+    "audit": "Audit",
+    "assistant": "Assistant",
+    "submit": "Submit"
   },
   "Home": {
     "titleLine1": "Understand computing",
@@ -72,7 +74,11 @@
       "technology": "Technologies",
       "article": "Articles",
       "marketObservation": "Market"
-    }
+    },
+    "modeLabel": "Search mode",
+    "modeKeyword": "Keyword",
+    "modeSemantic": "Semantic",
+    "similarity": "similarity {score}"
   },
   "Technologies": {
     "back": "← MatrixBase",
@@ -151,5 +157,60 @@
     "colTarget": "Target",
     "colSummary": "Summary",
     "showingCount": "{count, plural, one {# event} other {# events}}"
+  },
+  "Assistant": {
+    "back": "← MatrixBase",
+    "title": "AI Assistant",
+    "description": "Ask grounded questions about verified, published hardware, AI models, benchmarks, technologies, and editorial content. Answers are generated only from published records with citations.",
+    "inputLabel": "Ask the MatrixBase assistant",
+    "placeholder": "Ask about published records…",
+    "submit": "Ask",
+    "submitting": "Thinking…",
+    "disclaimer": "Answers are grounded in verified published records and may omit unpublished information. Always check the cited records.",
+    "answerTitle": "Grounded Answer",
+    "citationsTitle": "Citations",
+    "noCitations": "No published records were cited.",
+    "unavailableTitle": "Assistant is currently unavailable",
+    "unavailableBody": "The AI assistant is not configured or could not answer. Ensure AI_API_KEY is configured and the API and search services are running.",
+    "errorTitle": "Request failed",
+    "errorBody": "Could not reach the MatrixBase assistant. Check the API connection and try again.",
+    "loading": "Loading assistant…",
+    "exampleLabel": "Example questions",
+    "exampleOne": "What is the memory bandwidth of the RTX 4090?",
+    "exampleTwo": "Summarize the MLPerf benchmark result for the NVIDIA B200.",
+    "exampleThree": "Which technology articles are published?"
+  },
+  "Submit": {
+    "back": "← MatrixBase",
+    "title": "Submit Content Draft",
+    "description": "Propose a new reviewed MDX article as pending field revisions with frozen source evidence. Submissions enter the review queue and are never published automatically.",
+    "signInTitle": "Sign in to submit drafts",
+    "signInBody": "Sign in with your submitter, reviewer, or admin account in the Review Workbench before submitting a draft.",
+    "signInLink": "Open Review Workbench",
+    "loading": "Checking session…",
+    "formTitle": "Article Draft & Source Evidence",
+    "titleLabel": "Title",
+    "slugLabel": "Slug",
+    "summaryLabel": "Summary",
+    "bodyLabel": "MDX Body",
+    "authorLabel": "Author",
+    "publishedOnLabel": "Published On",
+    "technologyIdLabel": "Linked Technology ID (optional)",
+    "sourcePublisherLabel": "Source Publisher",
+    "sourceUrlLabel": "Source URL",
+    "sourceLocatorLabel": "Source Locator",
+    "sourceKindLabel": "Source Kind",
+    "submit": "Submit pending revisions",
+    "submitting": "Submitting…",
+    "successTitle": "Draft submitted for review",
+    "successBody": "Submitted {count} pending field revisions for record {recordId}.",
+    "reviewLink": "Open Review Workbench",
+    "errorTitle": "Submission failed",
+    "otherDraft": "Submit another draft",
+    "required": "This field is required.",
+    "invalidSlug": "Use lowercase letters, numbers, and single hyphens.",
+    "invalidUrl": "Enter a valid http(s) URL.",
+    "invalidTechnologyId": "Enter a valid UUID or leave this field blank.",
+    "draftNotice": "Submitting creates pending revisions only; a reviewer must verify and publish them."
   }
 }

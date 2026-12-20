@@ -36,6 +36,13 @@
       "when": 1797792232161,
       "tag": "0004_chunky_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797793333078,
+      "tag": "0005_amazing_tyrannus",
+      "breakpoints": true
     }
   ]
 }
