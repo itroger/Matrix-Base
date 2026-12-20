@@ -35,8 +35,11 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
 Health endpoints:
 
 - API liveness: `GET /health`
-- API readiness (PostgreSQL + pgvector): `GET /ready`
+- API readiness (PostgreSQL + pgvector): `GET /ready`; returns `503 { "status": "unavailable" }` when the database probe fails and immediately after the process begins graceful shutdown draining.
+- API dependency status: `GET /api/v1/status` returns `{ status, checkedAt, dependencies }` with `ok`, `degraded` (optional dependency down) or `unavailable` (required dependency down) and per-dependency latency. Probe failures are masked; configured probes cover PostgreSQL (required), Meilisearch and Valkey (optional).
 - Web: `/`
+
+Graceful shutdown: on `SIGTERM`/`SIGINT` the API flips readiness to `503`, stops accepting new connections, waits up to `SHUTDOWN_TIMEOUT_MS` (default `10000`) for in-flight requests to drain, force-closes any remaining connections, then closes telemetry, the rate-limit store, the cache client and the database (each closer isolated from failures).
 
 ## Observability and structured logging
 
@@ -47,10 +50,12 @@ Health endpoints:
   - `OTEL_ENABLED=true` or `OTEL_EXPORTER_OTLP_ENDPOINT` enables tracing.
   - Optional `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` overrides the trace URL.
   - The worker starts telemetry with service name `matrixbase-worker` when configured.
-- Rate limiting is in-memory per API instance, keyed by client IP (`x-forwarded-for` first hop / `x-real-ip`):
-  - Defaults: 600 requests/min global, 30/min on `/api/auth/*`, 120/min on non-GET/HEAD requests.
-  - Override with `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_AUTH_MAX`, `RATE_LIMIT_WRITE_MAX`.
+- Rate limiting uses fixed windows keyed by client IP (`x-forwarded-for` first hop / `x-real-ip`):
+  - Defaults: 600 requests/min global, 30/min on `/api/auth/*`, 120/min on non-GET/HEAD requests, 20/min on `/api/v1/assistant`.
+  - Override with `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_AUTH_MAX`, `RATE_LIMIT_WRITE_MAX`, `RATE_LIMIT_ASSISTANT_MAX`.
+  - `RATE_LIMIT_STORE=valkey` (default when `VALKEY_URL` is set) shares atomic `INCR` counters across API instances with key TTLs bound to the window; `RATE_LIMIT_STORE=memory` keeps per-process counters. If Valkey is unreachable, instances log one warning and fall back to local in-memory limits for a short cooldown instead of failing requests.
   - Rejections return `429 RATE_LIMITED` with `Retry-After` and `X-RateLimit-*` headers.
+- Request timeouts: API routes (excluding `/health` and `/ready`) fail with `504 REQUEST_TIMEOUT` after `REQUEST_TIMEOUT_MS` (default `30000`; `0` disables) so hung upstream search/AI calls cannot pin connections indefinitely.
 - Security headers: API sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Resource-Policy`, and `Cache-Control` on evidence downloads; Web sets equivalent headers in `next.config.ts` and disables `X-Powered-By`.
 
 ## Backup and restore drill

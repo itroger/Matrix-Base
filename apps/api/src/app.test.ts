@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { HealthResponse, type SearchQuery } from "@matrixbase/schemas";
+import {
+  HealthResponse,
+  type SearchQuery,
+  SystemStatusResponse,
+} from "@matrixbase/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { ServiceError } from "./errors";
@@ -782,4 +786,100 @@ test("search endpoint validates query parameters and delegates to the search ser
   expect(await unconfigured.json()).toMatchObject({
     error: { code: "SEARCH_UNAVAILABLE" },
   });
+});
+
+test("GET /api/v1/status reports dependency health without leaking errors", async () => {
+  const healthy = createApp(async () => true, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => true },
+      { name: "meilisearch", required: false, check: async () => true },
+      { name: "valkey", required: false, check: async () => true },
+    ],
+  });
+  const okResponse = await healthy.request("/api/v1/status");
+  expect(okResponse.status).toBe(200);
+  const okBody = await okResponse.json();
+  expect(okBody).toMatchObject({ status: "ok" });
+  expect(SystemStatusResponse.safeParse(okBody).success).toBe(true);
+
+  const degraded = createApp(async () => true, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => true },
+      {
+        name: "meilisearch",
+        required: false,
+        check: async () => {
+          throw new Error("private meili detail");
+        },
+      },
+    ],
+  });
+  const degradedBody = await (await degraded.request("/api/v1/status")).json();
+  expect(degradedBody).toMatchObject({ status: "degraded" });
+  expect(JSON.stringify(degradedBody)).not.toContain("private meili detail");
+
+  const unavailable = createApp(async () => true, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => false },
+    ],
+  });
+  expect(
+    await (await unavailable.request("/api/v1/status")).json(),
+  ).toMatchObject({ status: "unavailable" });
+});
+
+test("OpenAPI documents the status endpoint", async () => {
+  const response = await app.request("/api/v1/openapi.json");
+  const spec = (await response.json()) as {
+    paths: Record<string, unknown>;
+    components: { schemas: Record<string, unknown> };
+  };
+  expect(spec.paths["/api/v1/status"]).toBeDefined();
+  expect(spec.components.schemas.SystemStatusResponse).toBeDefined();
+});
+
+test("requests exceeding the configured timeout fail with 504", async () => {
+  const entries: RequestLogEntry[] = [];
+  const hanging = createApp(async () => true, {
+    search: {
+      search: () => new Promise(() => {}),
+    },
+    requestTimeoutMs: 25,
+    rateLimit: { enabled: false },
+    requestLogger: (entry) => entries.push(entry),
+  });
+  const response = await hanging.request("/api/v1/search?q=timeout");
+  expect(response.status).toBe(504);
+  expect(await response.json()).toMatchObject({
+    error: { code: "REQUEST_TIMEOUT" },
+  });
+  expect(entries.at(-1)).toMatchObject({
+    path: "/api/v1/search",
+    status: 504,
+    errorCode: "REQUEST_TIMEOUT",
+  });
+});
+
+test("async rate limiters injected through createLimiter enforce shared quotas", async () => {
+  let count = 0;
+  const asyncApp = createApp(async () => true, {
+    rateLimit: {
+      windowMs: 60_000,
+      globalMax: 1,
+      createLimiter: ({ max }) => ({
+        async check() {
+          count += 1;
+          return {
+            allowed: count <= max,
+            limit: max,
+            remaining: Math.max(0, max - count),
+            resetAt: Date.now() + 60_000,
+            retryAfterSeconds: 1,
+          };
+        },
+      }),
+    },
+  });
+  expect((await asyncApp.request("/api/v1")).status).toBe(200);
+  expect((await asyncApp.request("/api/v1")).status).toBe(429);
 });

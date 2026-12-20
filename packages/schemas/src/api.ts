@@ -419,3 +419,31 @@ export const ApiVersionResponse = z.strictObject({
   version: z.literal("v1"),
   timestamp: instant.optional(),
 });
+
+export const DependencyNameSchema = z.enum([
+  "postgresql",
+  "meilisearch",
+  "valkey",
+]);
+export type DependencyName = z.infer<typeof DependencyNameSchema>;
+
+export const DependencyStatusSchema = z.enum(["ok", "unavailable"]);
+export type DependencyStatus = z.infer<typeof DependencyStatusSchema>;
+
+export const SystemDependencyStatus = z.strictObject({
+  name: DependencyNameSchema,
+  required: z.boolean(),
+  status: DependencyStatusSchema,
+  latencyMs: z.number().nonnegative().optional(),
+});
+export type SystemDependencyStatus = z.infer<typeof SystemDependencyStatus>;
+
+export const SystemStatusSchema = z.enum(["ok", "degraded", "unavailable"]);
+export type SystemStatus = z.infer<typeof SystemStatusSchema>;
+
+export const SystemStatusResponse = z.strictObject({
+  status: SystemStatusSchema,
+  checkedAt: instant,
+  dependencies: z.array(SystemDependencyStatus),
+});
+export type SystemStatusResponse = z.infer<typeof SystemStatusResponse>;

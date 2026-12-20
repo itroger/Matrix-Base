@@ -299,6 +299,7 @@ export interface MeilisearchClient {
   deleteAllDocuments(): Promise<void>;
   upsertDocuments(documents: SearchDocument[]): Promise<void>;
   deleteDocument(documentId: string): Promise<void>;
+  health(): Promise<boolean>;
 }
 
 interface MeilisearchTask {
@@ -488,6 +489,17 @@ export function createMeilisearchClient(
           { method: "POST", body: JSON.stringify(batch) },
         );
         await awaitMutation(response);
+      }
+    },
+
+    async health() {
+      try {
+        const response = await request("/health", { method: "GET" });
+        if (!response) return false;
+        const payload = (await response.json()) as { status?: string };
+        return payload.status === "available";
+      } catch {
+        return false;
       }
     },
 

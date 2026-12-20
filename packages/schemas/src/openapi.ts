@@ -29,6 +29,7 @@ import {
   RevisionListResponse,
   SearchResponse,
   SemanticSearchResponse,
+  SystemStatusResponse,
 } from "./api";
 import { DataRevision } from "./domain";
 import { HealthResponse } from "./index";
@@ -121,6 +122,7 @@ export function buildOpenApiDocument() {
         SemanticSearchResponse: toSchema(SemanticSearchResponse),
         AssistantQuestion: toSchema(AssistantQuestion),
         AssistantAnswer: toSchema(AssistantAnswer),
+        SystemStatusResponse: toSchema(SystemStatusResponse),
       },
     },
     paths: {
@@ -145,6 +147,23 @@ export function buildOpenApiDocument() {
           responses: {
             "200": { description: "PostgreSQL with pgvector is ready" },
             "503": { description: "Database unavailable" },
+          },
+        },
+      },
+      "/api/v1/status": {
+        get: {
+          summary:
+            "Live dependency status for PostgreSQL, Meilisearch and Valkey",
+          responses: {
+            "200": {
+              description:
+                "Dependency status snapshot (ok, degraded or unavailable)",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SystemStatusResponse" },
+                },
+              },
+            },
           },
         },
       },

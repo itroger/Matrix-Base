@@ -73,6 +73,7 @@ bun run jobs:verify
 bun run audit:verify
 bun run semantic:reindex
 bun run semantic:verify
+bun run status:verify
 bun run size:check
 bun run api:generate
 bun run api:check
@@ -137,5 +138,9 @@ phase document for the initialization environment limitations.
 
 - [M12 pgvector semantic search, grounded AI assistant and TanStack Form editorial submission](docs/phase-5-m12.md)
 - [M13 Orval typed API client, complete bilingual localization and live catalog overview](docs/phase-5-m13.md)
+
+## Phase 6
+
+- [M14 distributed Valkey rate limiting, dependency status endpoint and graceful lifecycle](docs/phase-6-m14.md)
 
 Operations and recovery documentation: [docs/operations.md](docs/operations.md).

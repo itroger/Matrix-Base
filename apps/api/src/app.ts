@@ -11,6 +11,7 @@ import {
   RevisionQuery,
   SearchQuery,
   SlugParam,
+  SystemStatusResponse,
   UuidParam,
 } from "@matrixbase/schemas";
 import { SpanStatusCode, trace } from "@opentelemetry/api";
@@ -19,7 +20,7 @@ import { type Context, Hono } from "hono";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
 import type { RequestLogEntry } from "./observability";
-import { createRateLimiter } from "./rate-limit";
+import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import type { AssistantService } from "./services/assistant-service";
 import type { CatalogService } from "./services/catalog-service";
 import type {
@@ -27,6 +28,10 @@ import type {
   CommentService,
 } from "./services/collaboration-service";
 import type { EvidenceService } from "./services/evidence-service";
+import {
+  collectSystemStatus,
+  type DependencyProbe,
+} from "./services/health-service";
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 import type { SemanticSearchService } from "./services/semantic-service";
@@ -43,6 +48,9 @@ export interface AppOptions {
   resolveActor?: ActorResolver;
   authHandler?: (request: Request) => Promise<Response>;
   requestLogger?: (entry: RequestLogEntry) => void;
+  dependencies?: DependencyProbe[];
+  statusTimeoutMs?: number;
+  requestTimeoutMs?: number | false;
   rateLimit?: {
     enabled?: boolean;
     windowMs?: number;
@@ -50,6 +58,11 @@ export interface AppOptions {
     authMax?: number;
     writeMax?: number;
     assistantMax?: number;
+    createLimiter?: (options: {
+      scope: "global" | "auth" | "write" | "assistant";
+      windowMs: number;
+      max: number;
+    }) => RateLimiter;
   };
 }
 
@@ -173,23 +186,45 @@ export function createApp(
   const tracer = trace.getTracer("matrixbase-api");
   const rateLimitEnabled = options.rateLimit?.enabled ?? true;
   const rateLimitWindowMs = options.rateLimit?.windowMs ?? 60_000;
-  const globalLimiter = createRateLimiter({
+  const createLimiter =
+    options.rateLimit?.createLimiter ??
+    ((limiterOptions: {
+      scope: "global" | "auth" | "write" | "assistant";
+      windowMs: number;
+      max: number;
+    }) =>
+      createRateLimiter({
+        windowMs: limiterOptions.windowMs,
+        max: limiterOptions.max,
+      }));
+  const globalLimiter = createLimiter({
+    scope: "global",
     windowMs: rateLimitWindowMs,
     max: options.rateLimit?.globalMax ?? envInt("RATE_LIMIT_MAX_REQUESTS", 600),
   });
-  const authLimiter = createRateLimiter({
+  const authLimiter = createLimiter({
+    scope: "auth",
     windowMs: rateLimitWindowMs,
     max: options.rateLimit?.authMax ?? envInt("RATE_LIMIT_AUTH_MAX", 30),
   });
-  const writeLimiter = createRateLimiter({
+  const writeLimiter = createLimiter({
+    scope: "write",
     windowMs: rateLimitWindowMs,
     max: options.rateLimit?.writeMax ?? envInt("RATE_LIMIT_WRITE_MAX", 120),
   });
-  const assistantLimiter = createRateLimiter({
+  const assistantLimiter = createLimiter({
+    scope: "assistant",
     windowMs: rateLimitWindowMs,
     max:
       options.rateLimit?.assistantMax ?? envInt("RATE_LIMIT_ASSISTANT_MAX", 20),
   });
+  const requestTimeoutMs =
+    options.requestTimeoutMs === false
+      ? 0
+      : (options.requestTimeoutMs ?? envInt("REQUEST_TIMEOUT_MS", 30_000));
+  const dependencies: DependencyProbe[] = options.dependencies ?? [
+    { name: "postgresql", required: true, check: probe },
+  ];
 
   const app = new Hono();
 
@@ -216,7 +251,7 @@ export function createApp(
             : c.req.method !== "GET" && c.req.method !== "HEAD"
               ? writeLimiter
               : globalLimiter;
-      const result = limiter.check(clientKey);
+      const result = await limiter.check(clientKey);
       c.header("x-ratelimit-limit", String(result.limit));
       c.header("x-ratelimit-remaining", String(result.remaining));
       c.header("x-ratelimit-reset", String(Math.ceil(result.resetAt / 1000)));
@@ -237,8 +272,36 @@ export function createApp(
       }
     }
 
+    const timeoutApplies =
+      requestTimeoutMs > 0 && path !== "/health" && path !== "/ready";
+    const invokeNext = async () => {
+      if (!timeoutApplies) {
+        await next();
+        return;
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          next(),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              reject(
+                new ServiceError(
+                  504,
+                  "REQUEST_TIMEOUT",
+                  "Request exceeded the configured timeout",
+                ),
+              );
+            }, requestTimeoutMs);
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+
     if (!options.requestLogger) {
-      await next();
+      await invokeNext();
       return;
     }
 
@@ -249,7 +312,7 @@ export function createApp(
       span.setAttribute("url.path", path);
       span.setAttribute("matrixbase.request_id", requestId);
       try {
-        await next();
+        await invokeNext();
         const status = c.res.status;
         const durationMs =
           Math.round((performance.now() - startedAt) * 100) / 100;
@@ -306,6 +369,13 @@ export function createApp(
     .get("/health", (c) =>
       c.json(HealthResponse.parse({ status: "ok", service: "matrixbase-api" })),
     )
+    .get("/api/v1/status", async (c) => {
+      const status = await collectSystemStatus(dependencies, {
+        timeoutMs:
+          options.statusTimeoutMs ?? envInt("STATUS_PROBE_TIMEOUT_MS", 2_000),
+      });
+      return c.json(SystemStatusResponse.parse(status), 200);
+    })
     .get("/api/v1", (c) => c.json({ service: "MatrixBase", version: "v1" }))
     .get("/api/v1/openapi.json", (c) => c.json(openApiDocument))
     .get(

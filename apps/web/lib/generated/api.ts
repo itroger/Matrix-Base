@@ -44,6 +44,7 @@ import type {
   RevisionListResponse,
   SearchResponse,
   SemanticSearchResponse,
+  SystemStatusResponse,
 } from "./model";
 /**
  * @summary Process liveness check
@@ -70,6 +71,22 @@ export const getGetReadyUrl = () => {
 
 export const getReady = async (options?: RequestInit): Promise<void> => {
   return apiClient<void>(getGetReadyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+/**
+ * @summary Live dependency status for PostgreSQL, Meilisearch and Valkey
+ */
+export const getGetApiV1StatusUrl = () => {
+  return `/api/v1/status`;
+};
+
+export const getApiV1Status = async (
+  options?: RequestInit,
+): Promise<SystemStatusResponse> => {
+  return apiClient<SystemStatusResponse>(getGetApiV1StatusUrl(), {
     ...options,
     method: "GET",
   });

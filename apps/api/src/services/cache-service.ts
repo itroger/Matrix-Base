@@ -20,6 +20,7 @@ export interface CacheStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, ttlSeconds: number): Promise<unknown>;
   incr(key: string): Promise<number>;
+  ping?(): Promise<boolean>;
   close?(): void;
 }
 
@@ -62,6 +63,14 @@ export function createValkeyCache(
     set: (key, value, ttlSeconds) =>
       guard(() => client.set(key, value, "EX", ttlSeconds), null),
     incr: (key) => guard(() => client.incr(key), 0),
+    ping: async () => {
+      try {
+        await client.ping();
+        return true;
+      } catch {
+        return false;
+      }
+    },
     close: () => client.close(),
   };
 }

@@ -1,3 +1,5 @@
+import { RedisClient } from "bun";
+
 export interface RateLimitResult {
   allowed: boolean;
   limit: number;
@@ -7,7 +9,7 @@ export interface RateLimitResult {
 }
 
 export interface RateLimiter {
-  check(key: string, now?: number): RateLimitResult;
+  check(key: string, now?: number): RateLimitResult | Promise<RateLimitResult>;
 }
 
 interface Bucket {
@@ -15,10 +17,14 @@ interface Bucket {
   count: number;
 }
 
+export interface SyncRateLimiter extends RateLimiter {
+  check(key: string, now?: number): RateLimitResult;
+}
+
 export function createRateLimiter(options: {
   windowMs: number;
   max: number;
-}): RateLimiter {
+}): SyncRateLimiter {
   const { windowMs, max } = options;
   const buckets = new Map<string, Bucket>();
 
@@ -53,6 +59,123 @@ export function createRateLimiter(options: {
         resetAt,
         retryAfterSeconds,
       };
+    },
+  };
+}
+
+export interface RateLimitStore {
+  /** Atomically increments the fixed-window counter and returns the new count. */
+  increment(key: string, ttlMs: number): Promise<number>;
+  ping(): Promise<boolean>;
+  close(): void;
+}
+
+/** Shared fixed-window counter backed by Valkey/Redis. */
+export function createValkeyRateLimitStore(
+  url: string,
+  options: { connectionTimeoutMs?: number } = {},
+): RateLimitStore {
+  const client = new RedisClient(url, {
+    autoReconnect: false,
+    connectionTimeout: options.connectionTimeoutMs ?? 750,
+    idleTimeout: 30_000,
+  });
+
+  return {
+    async increment(key, ttlMs) {
+      const count = await client.incr(key);
+      if (count === 1) {
+        // The key embeds the window start, so a missed expiry can never be
+        // reused by a later window; TTL still bounds storage usage.
+        await client
+          .expire(key, Math.max(1, Math.ceil(ttlMs / 1000)))
+          .catch(() => undefined);
+      }
+      return count;
+    },
+    async ping() {
+      try {
+        await client.ping();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    close: () => client.close(),
+  };
+}
+
+export interface DistributedRateLimiterOptions {
+  store: RateLimitStore;
+  windowMs: number;
+  max: number;
+  namespace?: string;
+  fallback?: RateLimiter;
+  now?: () => number;
+  cooldownMs?: number;
+  onStoreError?: (error: unknown) => void;
+}
+
+/**
+ * Fixed-window limiter that shares counters across API instances through a
+ * RateLimitStore. When the store is unavailable it degrades to an in-process
+ * limiter after a short cooldown so the API keeps enforcing local limits.
+ */
+export function createDistributedRateLimiter(
+  options: DistributedRateLimiterOptions,
+): RateLimiter {
+  const {
+    store,
+    windowMs,
+    max,
+    namespace = "matrixbase:ratelimit:v1",
+    fallback = createRateLimiter({ windowMs, max }),
+    now = Date.now,
+    cooldownMs = 5_000,
+    onStoreError = (error) =>
+      console.warn(
+        JSON.stringify({
+          timestamp: new Date().toISOString(),
+          level: "warn",
+          service: "matrixbase-api",
+          message: "rate_limit_store_unavailable",
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      ),
+  } = options;
+  let skipUntil = 0;
+  let reported = false;
+
+  return {
+    async check(key, at = now()) {
+      if (at < skipUntil) return fallback.check(key, at);
+      const windowStart = Math.floor(at / windowMs) * windowMs;
+      const resetAt = windowStart + windowMs;
+      try {
+        const count = await store.increment(
+          `${namespace}:${key}:${windowStart}`,
+          windowMs,
+        );
+        if (!Number.isFinite(count) || count < 1) {
+          throw new Error("Rate limit store returned an invalid counter");
+        }
+        reported = false;
+        const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - at) / 1000));
+        return {
+          allowed: count <= max,
+          limit: max,
+          remaining: Math.max(0, max - count),
+          resetAt,
+          retryAfterSeconds,
+        };
+      } catch (error) {
+        skipUntil = at + cooldownMs;
+        if (!reported) {
+          reported = true;
+          onStoreError(error);
+        }
+        return fallback.check(key, at);
+      }
     },
   };
 }

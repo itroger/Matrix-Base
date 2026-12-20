@@ -37,12 +37,13 @@
     "semantic:verify": "bun apps/api/src/verify-m12.ts",
     "size:check": "bun scripts/check-build-size.ts",
     "e2e": "playwright test",
-    "api:generate": "bun scripts/export-openapi.ts && orval",
+    "api:generate": "bun scripts/export-openapi.ts && orval && biome check --write apps/web/lib/generated openapi.json",
     "api:check": "bun run api:generate && git diff --exit-code -- openapi.json apps/web/lib/generated",
     "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",
     "jobs:runs": "bun apps/api/src/jobs-cli.ts runs",
     "worker": "bun --env-file=.env apps/api/src/worker.ts",
-    "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
+    "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v",
+    "status:verify": "bun apps/api/src/verify-m14.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

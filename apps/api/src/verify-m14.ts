@@ -1,0 +1,141 @@
+import assert from "node:assert/strict";
+import { createDatabase } from "@matrixbase/database";
+import { SystemStatusResponse } from "@matrixbase/schemas";
+import { createApp } from "./app";
+import {
+  createDistributedRateLimiter,
+  createValkeyRateLimitStore,
+  type RateLimitStore,
+} from "./rate-limit";
+import { createMeilisearchClient } from "./services/search-service";
+
+const connectionString = Bun.env.DATABASE_URL ?? "";
+if (!connectionString) {
+  throw new Error("DATABASE_URL is required for M14 verification");
+}
+const valkeyUrl = Bun.env.VALKEY_URL;
+if (!valkeyUrl) {
+  throw new Error("VALKEY_URL is required for M14 verification");
+}
+const meiliUrl = Bun.env.MEILI_URL;
+
+const database = createDatabase(connectionString);
+const rateLimitStore: RateLimitStore = createValkeyRateLimitStore(valkeyUrl);
+const meili = meiliUrl
+  ? createMeilisearchClient({
+      baseUrl: meiliUrl,
+      ...(Bun.env.MEILI_MASTER_KEY ? { apiKey: Bun.env.MEILI_MASTER_KEY } : {}),
+    })
+  : undefined;
+const namespace = `matrixbase:verify-m14:${crypto.randomUUID()}`;
+const clientKey = `verify-m14-${crypto.randomUUID()}`;
+
+try {
+  // 1. Real dependency probes report honest live status.
+  const dependencies = [
+    { name: "postgresql" as const, required: true, check: database.ready },
+    ...(meili
+      ? [
+          {
+            name: "meilisearch" as const,
+            required: false,
+            check: () => meili.health(),
+          },
+        ]
+      : []),
+    {
+      name: "valkey" as const,
+      required: false,
+      check: () => rateLimitStore.ping(),
+    },
+  ];
+  const statusApp = createApp(database.ready, { dependencies });
+  const statusResponse = await statusApp.request("/api/v1/status");
+  assert.equal(statusResponse.status, 200);
+  const status = SystemStatusResponse.parse(await statusResponse.json());
+  assert.equal(status.status, "ok");
+  assert.equal(
+    status.dependencies.find((item) => item.name === "postgresql")?.status,
+    "ok",
+  );
+  assert.equal(
+    status.dependencies.find((item) => item.name === "valkey")?.status,
+    "ok",
+  );
+  if (meili) {
+    assert.equal(
+      status.dependencies.find((item) => item.name === "meilisearch")?.status,
+      "ok",
+    );
+  }
+  console.log("M14 status probes OK:", status.status);
+
+  // 2. Same dependency list degrades when an optional dependency fails.
+  const degradedApp = createApp(database.ready, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => true },
+      { name: "meilisearch", required: false, check: async () => false },
+    ],
+  });
+  const degraded = SystemStatusResponse.parse(
+    await (await degradedApp.request("/api/v1/status")).json(),
+  );
+  assert.equal(degraded.status, "degraded");
+  console.log("M14 degraded status OK");
+
+  // 3. Two independent API instances share Valkey-backed rate limit quotas.
+  const createLimiter = (options: {
+    scope: "global" | "auth" | "write" | "assistant";
+    windowMs: number;
+    max: number;
+  }) =>
+    createDistributedRateLimiter({
+      store: rateLimitStore,
+      namespace: `${namespace}:${options.scope}`,
+      windowMs: options.windowMs,
+      max: options.max,
+    });
+  const createRateLimitedApp = () =>
+    createApp(database.ready, {
+      rateLimit: {
+        windowMs: 60_000,
+        globalMax: 2,
+        createLimiter,
+      },
+    });
+  const instanceA = createRateLimitedApp();
+  const instanceB = createRateLimitedApp();
+  const headers = { "x-forwarded-for": clientKey };
+
+  const first = await instanceA.request("/api/v1", { headers });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("x-ratelimit-limit"), "2");
+  assert.equal(first.headers.get("x-ratelimit-remaining"), "1");
+
+  const second = await instanceB.request("/api/v1", { headers });
+  assert.equal(second.status, 200);
+  assert.equal(second.headers.get("x-ratelimit-remaining"), "0");
+
+  const third = await instanceA.request("/api/v1", { headers });
+  assert.equal(third.status, 429);
+  assert.equal(third.headers.get("x-ratelimit-remaining"), "0");
+  assert.ok(third.headers.get("retry-after"));
+  const thirdBody = (await third.json()) as {
+    error?: { code?: string };
+  };
+  assert.equal(thirdBody.error?.code, "RATE_LIMITED");
+
+  const fromOtherInstance = await instanceB.request("/api/v1", { headers });
+  assert.equal(fromOtherInstance.status, 429);
+
+  // Distinct clients are unaffected.
+  const otherClient = await instanceA.request("/api/v1", {
+    headers: { "x-forwarded-for": `${clientKey}-other` },
+  });
+  assert.equal(otherClient.status, 200);
+  console.log("M14 distributed rate limiting OK");
+  console.log("verify-m14 completed successfully");
+} finally {
+  rateLimitStore.close();
+  await database.close();
+}
