@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import {
   buildDraftFieldEntries,
+  buildSubmissionFingerprint,
   createEmptyDraftValues,
   DRAFT_ENTITIES,
+  resolveSubmissionAttempt,
 } from "./submission";
 
 test("empty draft values default dates and source kind without inventing content", () => {
@@ -82,4 +84,65 @@ test("market observation draft entries submit analyst and observed date fields",
     { field: "analyst", value: "Analyst Name" },
     { field: "observedOn", value: "2026-05-30" },
   ]);
+});
+
+test("submission attempts reuse idempotency key and source snapshot for identical retries", () => {
+  const values = {
+    ...createEmptyDraftValues("2026-06-01"),
+    title: "Draft title",
+    slug: "draft-title",
+    summary: "Summary",
+    body: "Body",
+    author: "Author",
+    publishedOn: "2026-06-01",
+    sourcePublisher: "Publisher",
+    sourceUrl: "https://example.org/source",
+    sourceLocator: "Table 1",
+  };
+  const fields = buildDraftFieldEntries("article", values);
+  const source = {
+    kind: values.sourceKind,
+    publisher: values.sourcePublisher,
+    url: values.sourceUrl,
+    locator: values.sourceLocator,
+  };
+  const fingerprint = buildSubmissionFingerprint("article", fields, source);
+  const ids = ["key-1", "source-1", "key-2", "source-2"];
+  const newId = () => ids.shift() as string;
+  const first = resolveSubmissionAttempt(
+    null,
+    fingerprint,
+    () => "2026-06-01T00:00:00.000Z",
+    newId,
+  );
+  expect(first).toEqual({
+    fingerprint,
+    idempotencyKey: "key-1",
+    sourceId: "source-1",
+    retrievedAt: "2026-06-01T00:00:00.000Z",
+  });
+
+  const retry = resolveSubmissionAttempt(
+    first,
+    fingerprint,
+    () => "2026-06-01T00:01:00.000Z",
+    newId,
+  );
+  expect(retry).toBe(first);
+
+  const changed = resolveSubmissionAttempt(
+    first,
+    buildSubmissionFingerprint(
+      "article",
+      buildDraftFieldEntries("article", { ...values, summary: "Changed" }),
+      source,
+    ),
+    () => "2026-06-01T00:02:00.000Z",
+    newId,
+  );
+  expect(changed).toMatchObject({
+    idempotencyKey: "key-2",
+    sourceId: "source-2",
+    retrievedAt: "2026-06-01T00:02:00.000Z",
+  });
 });

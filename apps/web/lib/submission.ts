@@ -91,3 +91,57 @@ export function buildDraftFieldEntries(
 
   return entries.map(([field, value]) => ({ field, value }));
 }
+
+export interface SubmissionSourceDraft {
+  kind: "official" | "independent" | "aggregator" | "community";
+  publisher: string;
+  url: string;
+  locator: string;
+}
+
+export function buildSubmissionFingerprint(
+  entity: DraftEntity,
+  fields: DraftFieldEntry[],
+  source: SubmissionSourceDraft,
+): string {
+  return JSON.stringify({
+    entity,
+    fields: fields.map(({ field, value }) => ({
+      field,
+      value: value.trim(),
+    })),
+    source: {
+      kind: source.kind,
+      publisher: source.publisher.trim(),
+      url: source.url.trim(),
+      locator: source.locator.trim(),
+    },
+  });
+}
+
+export interface SubmissionAttempt {
+  fingerprint: string;
+  idempotencyKey: string;
+  sourceId: string;
+  retrievedAt: string;
+}
+
+/**
+ * Reuses the same idempotency key and frozen source snapshot while the user
+ * retries the exact same draft after a failed response, and allocates a fresh
+ * attempt when the payload changes.
+ */
+export function resolveSubmissionAttempt(
+  previous: SubmissionAttempt | null,
+  fingerprint: string,
+  now: () => string = () => new Date().toISOString(),
+  newId: () => string = () => crypto.randomUUID(),
+): SubmissionAttempt {
+  if (previous && previous.fingerprint === fingerprint) return previous;
+  return {
+    fingerprint,
+    idempotencyKey: newId(),
+    sourceId: newId(),
+    retrievedAt: now(),
+  };
+}

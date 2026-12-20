@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import {
+  type CreateSubmissionRequest,
+  CreateSubmissionResponse,
   HealthResponse,
   type SearchQuery,
   SystemStatusResponse,
@@ -18,6 +20,7 @@ import type { EvidenceService } from "./services/evidence-service";
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 import type { SemanticSearchService } from "./services/semantic-service";
+import type { SubmissionService } from "./services/submission-service";
 
 const app = createApp(async () => false);
 
@@ -882,4 +885,134 @@ test("async rate limiters injected through createLimiter enforce shared quotas",
   });
   expect((await asyncApp.request("/api/v1")).status).toBe(200);
   expect((await asyncApp.request("/api/v1")).status).toBe(429);
+});
+
+test("batch submission endpoint enforces auth, validation and status codes", async () => {
+  const submitterToken = "submission-submitter-token-1234";
+  const submitterId = crypto.randomUUID();
+  const source = {
+    id: crypto.randomUUID(),
+    kind: "official" as const,
+    publisher: "Fixture Publisher",
+    url: "https://example.org/fixture",
+    retrievedAt: "2026-01-01T00:00:00.000Z",
+    locator: "Table 1",
+  };
+  const validBody = {
+    idempotencyKey: "submission-test-key-0001",
+    entity: "technology" as const,
+    fields: [
+      { field: "name", value: "Fixture Tech" },
+      { field: "slug", value: "fixture-tech" },
+      { field: "category", value: "Interconnect" },
+      { field: "summary", value: "Fixture summary" },
+    ],
+    source,
+  };
+  const submittedInputs: CreateSubmissionRequest[] = [];
+  let replay = false;
+  const submissions: SubmissionService = {
+    async submit(input) {
+      submittedInputs.push(input);
+      const recordId = crypto.randomUUID();
+      return {
+        submissionId: crypto.randomUUID(),
+        idempotencyKey: input.idempotencyKey,
+        entity: input.entity,
+        recordId,
+        sourceId: input.source.id,
+        revisions: input.fields.map((entry) => ({
+          id: crypto.randomUUID(),
+          entity: input.entity,
+          recordId,
+          field: entry.field,
+          value: entry.value,
+          source,
+          rawValue: entry.rawValue ?? String(entry.value),
+          review: { status: "pending" as const },
+        })),
+        replayed: replay,
+      };
+    },
+  };
+  const resolveActor = createBearerActorResolver(
+    JSON.stringify({
+      [submitterToken]: { actorId: submitterId, role: "submitter" },
+    }),
+  );
+  const submissionApp = createApp(async () => true, {
+    submissions,
+    resolveActor,
+  });
+
+  const unauthenticated = await submissionApp.request("/api/v1/submissions", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(validBody),
+  });
+  expect(unauthenticated.status).toBe(401);
+
+  const unavailable = await createApp(async () => true, {
+    resolveActor,
+  }).request("/api/v1/submissions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${submitterToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(validBody),
+  });
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toMatchObject({
+    error: { code: "SUBMISSIONS_UNAVAILABLE" },
+  });
+
+  const invalid = await submissionApp.request("/api/v1/submissions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${submitterToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      ...validBody,
+      fields: [
+        { field: "name", value: "Fixture Tech" },
+        { field: "name", value: "Duplicate" },
+      ],
+    }),
+  });
+  expect(invalid.status).toBe(400);
+
+  const created = await submissionApp.request("/api/v1/submissions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${submitterToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(validBody),
+  });
+  expect(created.status).toBe(201);
+  expect(CreateSubmissionResponse.safeParse(await created.json()).success).toBe(
+    true,
+  );
+  expect(submittedInputs).toHaveLength(1);
+  expect(submittedInputs[0]?.fields.map((entry) => entry.field)).toEqual([
+    "name",
+    "slug",
+    "category",
+    "summary",
+  ]);
+
+  replay = true;
+  const replayed = await submissionApp.request("/api/v1/submissions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${submitterToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(validBody),
+  });
+  expect(replayed.status).toBe(200);
+  const replayedBody = CreateSubmissionResponse.parse(await replayed.json());
+  expect(replayedBody.replayed).toBe(true);
 });

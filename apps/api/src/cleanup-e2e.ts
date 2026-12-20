@@ -1,6 +1,7 @@
 import {
   auditEvents,
   authUsers,
+  contentSubmissions,
   createDatabase,
   dataRevisions,
   dataSources,
@@ -11,6 +12,7 @@ import {
 
 interface CleanupPayload {
   technologyId?: string;
+  recordIds?: string[];
   revisionIds?: string[];
   sourceId?: string;
   sourceIds?: string[];
@@ -41,6 +43,26 @@ try {
       .delete(auditEvents)
       .where(inArray(auditEvents.targetId, auditTargetIds));
   }
+  const sourceIds = [
+    ...(payload.sourceId ? [payload.sourceId] : []),
+    ...(payload.sourceIds ?? []),
+  ];
+  const recordIds = [
+    ...(payload.technologyId ? [payload.technologyId] : []),
+    ...(payload.recordIds ?? []),
+  ];
+  // Submissions reference sources with ON DELETE RESTRICT, so remove them
+  // before deleting revision/source fixtures.
+  if (sourceIds.length > 0) {
+    await database.db
+      .delete(contentSubmissions)
+      .where(inArray(contentSubmissions.sourceId, sourceIds));
+  }
+  if (recordIds.length > 0) {
+    await database.db
+      .delete(contentSubmissions)
+      .where(inArray(contentSubmissions.recordId, recordIds));
+  }
   if (payload.revisionIds && payload.revisionIds.length > 0) {
     await database.db
       .delete(dataRevisions)
@@ -51,10 +73,6 @@ try {
       .delete(technologies)
       .where(eq(technologies.id, payload.technologyId));
   }
-  const sourceIds = [
-    ...(payload.sourceId ? [payload.sourceId] : []),
-    ...(payload.sourceIds ?? []),
-  ];
   if (sourceIds.length > 0) {
     await database.db
       .delete(dataSources)

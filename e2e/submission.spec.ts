@@ -18,6 +18,7 @@ test("submitter creates technology and market observation drafts with source evi
   const password = "StrongE2EPassword!2026";
   const revisionIds: string[] = [];
   const sourceIds: string[] = [];
+  const recordIds: string[] = [];
   let technologyId: string | undefined;
 
   try {
@@ -79,6 +80,7 @@ test("submitter creates technology and market observation drafts with source evi
     );
     expect(techRevisions).toHaveLength(1);
     technologyId = techRevisions[0]?.recordId;
+    if (technologyId) recordIds.push(technologyId);
     const techRecordRevisions = (
       (await techRevisionsResponse.json()) as { items: RevisionItem[] }
     ).items.filter((item) => item.recordId === technologyId);
@@ -135,6 +137,7 @@ test("submitter creates technology and market observation drafts with source evi
     ).items.filter((item) => item.value === marketSummary);
     expect(marketItems).toHaveLength(1);
     const marketRecordId = marketItems[0]?.recordId;
+    if (marketRecordId) recordIds.push(marketRecordId);
     const marketRecordRevisions = (
       (await marketRevisionsResponse.json()) as { items: RevisionItem[] }
     ).items.filter((item) => item.recordId === marketRecordId);
@@ -155,6 +158,7 @@ test("submitter creates technology and market observation drafts with source evi
     try {
       cleanupE2e({
         technologyId,
+        recordIds,
         revisionIds,
         sourceIds,
         email,

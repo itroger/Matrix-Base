@@ -236,7 +236,8 @@
     "topicLabel": "主题",
     "analystLabel": "分析师",
     "observedOnLabel": "观察日期",
-    "submitFieldFailed": "提交字段 {field} 失败 — {detail}"
+    "submitFieldFailed": "提交字段 {field} 失败 — {detail}",
+    "submitRequestFailed": "提交草稿失败 — {detail}"
   },
   "Metadata": {
     "title": "MatrixBase | 计算与 AI",

@@ -4,15 +4,18 @@ import { Card } from "@matrixbase/ui/components/card";
 import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
 import { authClient } from "../lib/auth-client";
-import { postApiV1Revisions } from "../lib/generated/api";
+import { postApiV1Submissions } from "../lib/generated/api";
 import {
   buildDraftFieldEntries,
+  buildSubmissionFingerprint,
   createEmptyDraftValues,
   DRAFT_ENTITIES,
   type DraftEntity,
+  resolveSubmissionAttempt,
+  type SubmissionAttempt,
 } from "../lib/submission";
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -47,6 +50,7 @@ function SubmissionForm({
 }) {
   const t = useTranslations("Submit");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const pendingAttemptRef = useRef<SubmissionAttempt | null>(null);
   const today = new Date().toISOString().slice(0, 10);
 
   const form = useForm({
@@ -54,38 +58,55 @@ function SubmissionForm({
     onSubmit: async ({ value }) => {
       setSubmitError(null);
       try {
-        const recordId = crypto.randomUUID();
-        const source = {
-          id: crypto.randomUUID(),
+        const entries = buildDraftFieldEntries(entity, value);
+        const fields = entries.map(({ field, value: fieldValue }) => ({
+          field,
+          value: fieldValue,
+          rawValue: fieldValue,
+        }));
+        const sourceDraft = {
           kind: value.sourceKind,
           publisher: value.sourcePublisher.trim(),
           url: value.sourceUrl.trim(),
-          retrievedAt: new Date().toISOString(),
           locator: value.sourceLocator.trim(),
         };
-        const entries = buildDraftFieldEntries(entity, value);
-        const revisionIds: string[] = [];
-        for (const { field, value: fieldValue } of entries) {
-          try {
-            const created = await postApiV1Revisions({
-              entity,
-              recordId,
-              field,
-              value: fieldValue,
-              rawValue: fieldValue,
-              source,
-            });
-            revisionIds.push(created.id);
-          } catch (error) {
-            const detail =
-              error instanceof ApiClientError
-                ? `${error.info?.error?.code ?? error.status}: ${error.info?.error?.message ?? error.message}`
+        const fingerprint = buildSubmissionFingerprint(
+          entity,
+          entries,
+          sourceDraft,
+        );
+        const attempt = resolveSubmissionAttempt(
+          pendingAttemptRef.current,
+          fingerprint,
+        );
+        pendingAttemptRef.current = attempt;
+        let result: Awaited<ReturnType<typeof postApiV1Submissions>>;
+        try {
+          result = await postApiV1Submissions({
+            idempotencyKey: attempt.idempotencyKey,
+            entity,
+            fields,
+            source: {
+              id: attempt.sourceId,
+              kind: sourceDraft.kind,
+              publisher: sourceDraft.publisher,
+              url: sourceDraft.url,
+              retrievedAt: attempt.retrievedAt,
+              locator: sourceDraft.locator,
+            },
+          });
+        } catch (error) {
+          const detail =
+            error instanceof ApiClientError
+              ? `${error.info?.error?.code ?? error.status}: ${error.info?.error?.message ?? error.message}`
+              : error instanceof Error
+                ? error.message
                 : "Request failed";
-            throw new Error(t("submitFieldFailed", { field, detail }));
-          }
+          throw new Error(t("submitRequestFailed", { detail }));
         }
+        pendingAttemptRef.current = null;
         form.reset();
-        onSubmitted(recordId, revisionIds.length);
+        onSubmitted(result.recordId, result.revisions.length);
       } catch (error) {
         setSubmitError(
           error instanceof Error ? error.message : t("errorTitle"),

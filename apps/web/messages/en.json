@@ -236,7 +236,8 @@
     "topicLabel": "Topic",
     "analystLabel": "Analyst",
     "observedOnLabel": "Observed On",
-    "submitFieldFailed": "Failed to submit {field} — {detail}"
+    "submitFieldFailed": "Failed to submit {field} — {detail}",
+    "submitRequestFailed": "Failed to submit draft — {detail}"
   },
   "Metadata": {
     "title": "MatrixBase | Computing & AI",

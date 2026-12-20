@@ -105,6 +105,87 @@ export const CreateRevisionRequest = z
   });
 export type CreateRevisionRequest = z.infer<typeof CreateRevisionRequest>;
 
+export const SubmissionEntitySchema = z.enum([
+  "article",
+  "technology",
+  "marketObservation",
+]);
+export type SubmissionEntity = z.infer<typeof SubmissionEntitySchema>;
+
+export const SubmissionField = z.strictObject({
+  field: name,
+  value: z.json(),
+  rawValue: name.optional(),
+  rawUnit: name.optional(),
+});
+export type SubmissionField = z.infer<typeof SubmissionField>;
+
+function derivedRawValue(field: SubmissionField): string {
+  if (field.rawValue !== undefined) return field.rawValue.trim();
+  if (typeof field.value === "string") return field.value.trim();
+  return (JSON.stringify(field.value) ?? "").trim();
+}
+
+export const CreateSubmissionRequest = z
+  .strictObject({
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8)
+      .max(128)
+      .regex(/^[a-zA-Z0-9._-]+$/),
+    entity: SubmissionEntitySchema,
+    fields: z.array(SubmissionField).min(1).max(50),
+    source: DataSource,
+  })
+  .superRefine((request, ctx) => {
+    const seen = new Set<string>();
+    const entityFields: Record<string, z.ZodType> =
+      domainEntities[request.entity].shape;
+    request.fields.forEach((entry, index) => {
+      if (seen.has(entry.field)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", index, "field"],
+          message: "Duplicate field in submission",
+        });
+      }
+      seen.add(entry.field);
+      if (!Object.hasOwn(entityFields, entry.field) || entry.field === "id") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", index, "field"],
+          message: "Expected a mutable domain field",
+        });
+      } else if (!entityFields[entry.field]?.safeParse(entry.value).success) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", index, "value"],
+          message: "Value must match the domain field",
+        });
+      }
+      if (!derivedRawValue(entry)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["fields", index, "rawValue"],
+          message: "Raw value must not be empty",
+        });
+      }
+    });
+  });
+export type CreateSubmissionRequest = z.infer<typeof CreateSubmissionRequest>;
+
+export const CreateSubmissionResponse = z.strictObject({
+  submissionId: id,
+  idempotencyKey: name,
+  entity: SubmissionEntitySchema,
+  recordId: id,
+  sourceId: id,
+  revisions: z.array(DataRevision),
+  replayed: z.boolean(),
+});
+export type CreateSubmissionResponse = z.infer<typeof CreateSubmissionResponse>;
+
 export const ReviewDecisionRequest = z.discriminatedUnion("decision", [
   z.strictObject({
     decision: z.literal("verify"),

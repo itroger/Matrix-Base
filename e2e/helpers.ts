@@ -59,6 +59,7 @@ export function promoteReviewer(email: string): void {
 
 export function cleanupE2e(payload: {
   technologyId?: string;
+  recordIds?: string[];
   revisionIds?: string[];
   sourceId?: string;
   sourceIds?: string[];

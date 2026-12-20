@@ -38,6 +38,7 @@ import {
   createSearchIndex,
 } from "./services/search-service";
 import { createSemanticService } from "./services/semantic-service";
+import { createSubmissionService } from "./services/submission-service";
 
 const port = Number(Bun.env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -147,6 +148,7 @@ const evidence = database
 const jobRuns = database ? createJobRunReader(database.db) : undefined;
 const comments = database ? createCommentService(database.db) : undefined;
 const audit = database ? createAuditService(database.db) : undefined;
+const submissions = database ? createSubmissionService(database.db) : undefined;
 const telemetry = startTelemetry({ serviceName: "matrixbase-api" });
 const databaseProbe = database?.ready ?? (async () => false);
 let draining = false;
@@ -186,6 +188,7 @@ const statusDependencies = [
 
 const app = createApp(readinessProbe, {
   catalog,
+  submissions,
   search,
   semanticSearch,
   assistant,

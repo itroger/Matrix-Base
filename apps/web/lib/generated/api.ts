@@ -25,6 +25,8 @@ import type {
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   CreateRevisionRequest,
+  CreateSubmissionRequest,
+  CreateSubmissionResponse,
   DataRevision,
   EvidenceArtifact,
   EvidenceArtifactListResponse,
@@ -198,6 +200,28 @@ export const postApiV1Revisions = async (
     headers: { "Content-Type": "application/json", ...options?.headers },
     body: JSON.stringify(createRevisionRequest),
   });
+};
+
+/**
+ * @summary Atomically submit all pending field revisions for a new content record with idempotency
+ */
+export const getPostApiV1SubmissionsUrl = () => {
+  return `/api/v1/submissions`;
+};
+
+export const postApiV1Submissions = async (
+  createSubmissionRequest: CreateSubmissionRequest,
+  options?: RequestInit,
+): Promise<CreateSubmissionResponse | CreateSubmissionResponse> => {
+  return apiClient<CreateSubmissionResponse | CreateSubmissionResponse>(
+    getPostApiV1SubmissionsUrl(),
+    {
+      ...options,
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(createSubmissionRequest),
+    },
+  );
 };
 
 /**

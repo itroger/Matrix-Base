@@ -11,6 +11,7 @@ import {
   authVerifications,
   benchmarkResults,
   benchmarks,
+  contentSubmissions,
   dataRevisions,
   dataSourceKindEnum,
   dataSources,
@@ -41,6 +42,7 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     marketObservations,
     dataSources,
     dataRevisions,
+    contentSubmissions,
   ].map((table) => getTableName(table));
 
   expect(tableNames).toEqual([
@@ -57,6 +59,7 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "market_observations",
     "data_sources",
     "data_revisions",
+    "content_submissions",
   ]);
 
   expect(hardwareKindEnum.enumValues).toEqual(["gpu", "cpu", "npu"]);
@@ -95,7 +98,7 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "auth_accounts",
     "auth_verifications",
   ]);
-  expect(Object.keys(schema)).toHaveLength(27);
+  expect(Object.keys(schema)).toHaveLength(28);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

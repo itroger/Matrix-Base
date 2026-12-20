@@ -603,6 +603,43 @@ export const dataRevisions = pgTable(
   ],
 );
 
+export const contentSubmissions = pgTable(
+  "content_submissions",
+  {
+    id: uuid("id").primaryKey(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    entity: domainEntityEnum("entity").notNull(),
+    recordId: uuid("record_id").notNull(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => dataSources.id, { onDelete: "restrict" }),
+    requestHash: text("request_hash").notNull(),
+    revisionIds: jsonb("revision_ids").$type<string[]>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("content_submissions_idempotency_key_unique").on(
+      table.idempotencyKey,
+    ),
+    index("content_submissions_record_idx").on(table.entity, table.recordId),
+    index("content_submissions_source_id_idx").on(table.sourceId),
+    check(
+      "content_submissions_idempotency_key_non_empty",
+      sql`length(btrim(${table.idempotencyKey})) > 0`,
+    ),
+    check(
+      "content_submissions_request_hash_sha256",
+      sql`${table.requestHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "content_submissions_revision_ids_non_empty",
+      sql`jsonb_array_length(${table.revisionIds}) > 0`,
+    ),
+  ],
+);
+
 export const evidenceArtifacts = pgTable(
   "evidence_artifacts",
   {
@@ -903,6 +940,7 @@ export const schema = {
   marketObservations,
   dataSources,
   dataRevisions,
+  contentSubmissions,
   evidenceArtifacts,
   jobRuns,
   revisionComments,

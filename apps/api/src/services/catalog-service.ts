@@ -116,7 +116,10 @@ function toMarketObservation(row: MarketObservationRow): MarketObservation {
   };
 }
 
-function toDomainRevision(row: RevisionRow, source: SourceRow): DataRevision {
+export function toDomainRevision(
+  row: RevisionRow,
+  source: SourceRow,
+): DataRevision {
   const review: DataRevision["review"] =
     row.status === "verified"
       ? {

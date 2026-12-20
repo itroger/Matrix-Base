@@ -4,6 +4,8 @@ import {
   buildOpenApiDocument,
   CreateRevisionCommentRequest,
   CreateRevisionRequest,
+  CreateSubmissionRequest,
+  CreateSubmissionResponse,
   HealthResponse,
   JobRunQuery,
   PublishRecordRequest,
@@ -35,9 +37,11 @@ import {
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 import type { SemanticSearchService } from "./services/semantic-service";
+import type { SubmissionService } from "./services/submission-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
+  submissions?: SubmissionService;
   search?: SearchService;
   semanticSearch?: SemanticSearchService;
   assistant?: AssistantService;
@@ -441,6 +445,43 @@ export function createApp(
       const body = await parseJsonBody(c, CreateRevisionRequest);
       const created = await catalog.submitRevision(body);
       return c.json(created, 201);
+    })
+    .post("/api/v1/submissions", async (c) => {
+      const actor = await requireRole(c, resolveActor, [
+        "submitter",
+        "reviewer",
+        "admin",
+      ]);
+      if (!options.submissions) {
+        throw new ServiceError(
+          503,
+          "SUBMISSIONS_UNAVAILABLE",
+          "Submission storage is not configured",
+        );
+      }
+      const body = await parseJsonBody(c, CreateSubmissionRequest);
+      const result = await options.submissions.submit(body);
+      if (!result.replayed) {
+        await recordAudit(options.audit, {
+          actorId: actor.actorId,
+          actorRole: actor.role,
+          action: "submission.create",
+          targetType: body.entity,
+          targetId: result.recordId,
+          summary: `Submitted ${body.entity} draft (${result.revisions.length} pending field revisions)`,
+          details: {
+            submissionId: result.submissionId,
+            recordId: result.recordId,
+            entity: body.entity,
+            sourceId: result.sourceId,
+            fields: body.fields.map((entry) => entry.field),
+          },
+        });
+      }
+      return c.json(
+        CreateSubmissionResponse.parse(result),
+        result.replayed ? 200 : 201,
+      );
     })
     .get("/api/v1/revisions/:id/evidence", async (c) => {
       const evidence = requireEvidence(options.evidence);

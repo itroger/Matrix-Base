@@ -18,6 +18,8 @@ import {
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   CreateRevisionRequest,
+  CreateSubmissionRequest,
+  CreateSubmissionResponse,
   EvidenceArtifact,
   EvidenceArtifactListResponse,
   JobRunListResponse,
@@ -94,6 +96,8 @@ export function buildOpenApiDocument() {
         AuthActorResponse: toSchema(AuthActorResponse),
         DataRevision: toSchema(DataRevision),
         CreateRevisionRequest: toSchema(CreateRevisionRequest),
+        CreateSubmissionRequest: toSchema(CreateSubmissionRequest),
+        CreateSubmissionResponse: toSchema(CreateSubmissionResponse),
         ReviewDecisionRequest: toSchema(ReviewDecisionRequest),
         PublishRecordRequest: toSchema(PublishRecordRequest),
         PublishRecordResponse: toSchema(PublishRecordResponse),
@@ -269,6 +273,54 @@ export function buildOpenApiDocument() {
             "401": { description: "Authentication required" },
             "403": { description: "Insufficient permissions" },
             "409": { description: "Source snapshot or predecessor conflict" },
+          },
+        },
+      },
+      "/api/v1/submissions": {
+        post: {
+          summary:
+            "Atomically submit all pending field revisions for a new content record with idempotency",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/CreateSubmissionRequest",
+                },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description:
+                "All pending field revisions created atomically for the new record",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CreateSubmissionResponse",
+                  },
+                },
+              },
+            },
+            "200": {
+              description:
+                "Idempotent replay of an already committed submission",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CreateSubmissionResponse",
+                  },
+                },
+              },
+            },
+            "400": { description: "Validation error" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Submitter role required" },
+            "409": {
+              description:
+                "Idempotency conflict, source snapshot conflict, or database conflict; no partial writes persist",
+            },
           },
         },
       },

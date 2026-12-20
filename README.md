@@ -74,6 +74,7 @@ bun run audit:verify
 bun run semantic:reindex
 bun run semantic:verify
 bun run status:verify
+bun run submission:verify
 bun run size:check
 bun run api:generate
 bun run api:check
