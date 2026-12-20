@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 const sections = {
-  hardware: ["Hardware", "Explore GPU, CPU, memory and storage."],
   models: ["AI Models", "Explore model variants and hardware requirements."],
   benchmarks: [
     "Benchmarks",

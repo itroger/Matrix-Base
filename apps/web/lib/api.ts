@@ -1,0 +1,106 @@
+import {
+  type CatalogGpuItem,
+  CatalogGpuItem as CatalogGpuItemSchema,
+  CatalogGpuListResponse,
+  type DataRevision,
+  RevisionListResponse,
+} from "@matrixbase/schemas";
+
+const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
+
+export type FetchResult<T> =
+  | { status: "ok"; data: T }
+  | { status: "not_found" }
+  | { status: "unavailable" };
+
+async function fetchJson(path: string): Promise<Response | null> {
+  try {
+    return await fetch(new URL(path, API_BASE_URL), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(4000),
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchCatalogGpus(): Promise<
+  FetchResult<CatalogGpuItem[]>
+> {
+  const response = await fetchJson("/api/v1/catalog/gpus");
+  if (!response || response.status >= 500) {
+    return { status: "unavailable" };
+  }
+  if (!response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogGpuListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data.items };
+}
+
+export async function fetchCatalogGpuBySlug(
+  slug: string,
+): Promise<FetchResult<CatalogGpuItem>> {
+  const response = await fetchJson(
+    `/api/v1/catalog/gpus/${encodeURIComponent(slug)}`,
+  );
+  if (!response || response.status >= 500) {
+    return { status: "unavailable" };
+  }
+  if (response.status === 404) {
+    return { status: "not_found" };
+  }
+  if (!response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogGpuItemSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data };
+}
+
+export async function fetchVerifiedRevisions(
+  entity: string,
+  recordId: string,
+): Promise<DataRevision[]> {
+  const params = new URLSearchParams({
+    entity,
+    recordId,
+    status: "verified",
+  });
+  const response = await fetchJson(`/api/v1/revisions?${params.toString()}`);
+  if (!response?.ok) {
+    return [];
+  }
+  const parsed = RevisionListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return [];
+  }
+  return parsed.data.items;
+}
+
+const BYTES_PER_GIB = 1024 ** 3;
+const BYTES_PER_GB = 1000 ** 3;
+
+export function formatMemoryBytes(bytes: number): string {
+  if (bytes % BYTES_PER_GIB === 0) {
+    return `${bytes / BYTES_PER_GIB} GiB`;
+  }
+  if (bytes % BYTES_PER_GB === 0) {
+    return `${bytes / BYTES_PER_GB} GB`;
+  }
+  const gib = bytes / BYTES_PER_GIB;
+  return `${gib.toFixed(2)} GiB`;
+}
+
+export function formatOptional(
+  value: number | undefined,
+  unit: string,
+): string {
+  if (value === undefined) return "Not published";
+  return `${value.toLocaleString("en-US")} ${unit}`;
+}

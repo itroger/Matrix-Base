@@ -22,7 +22,8 @@
     "db:generate": "bun --filter @matrixbase/database db:generate",
     "db:migrate": "bun --filter @matrixbase/database db:migrate",
     "db:verify": "bun --filter @matrixbase/database db:verify",
-    "api:verify": "bun --filter @matrixbase/api verify:m3"
+    "api:verify": "bun --filter @matrixbase/api verify:m3",
+    "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

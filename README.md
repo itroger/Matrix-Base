@@ -82,3 +82,4 @@ phase document for the initialization environment limitations.
 - [M1 setup, domain contracts and evidence rules](docs/phase-2-m1.md)
 - [M2 storage schema, migrations and constraint verification](docs/phase-2-m2.md)
 - [M3 review workflow, atomic publication and OpenAPI](docs/phase-2-m3.md)
+- [M4 Web hardware catalog and Python ingestion pipeline](docs/phase-2-m4.md)

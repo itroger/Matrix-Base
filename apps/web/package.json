@@ -7,6 +7,7 @@
     "build": "bun --bun next build --webpack",
     "start": "bun --bun next start --port 3000",
     "typecheck": "tsc --noEmit",
+    "test": "bun test",
     "build:turbo": "bun --bun next build"
   },
   "dependencies": {
