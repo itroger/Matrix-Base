@@ -15,6 +15,7 @@
       "name": "@matrixbase/api",
       "version": "0.1.0",
       "dependencies": {
+        "@matrixbase/database": "workspace:*",
         "@matrixbase/schemas": "workspace:*",
         "hono": "4.13.27",
       },

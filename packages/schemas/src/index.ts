@@ -8,3 +8,4 @@ export const HealthResponse = z.object({
 export const ApiVersion = z.literal("v1");
 
 export type HealthResponse = z.infer<typeof HealthResponse>;
+export * from "./domain";

@@ -14,7 +14,8 @@
     "format": "biome check --write .",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
-    "db:up": "docker compose up -d",
+    "db:up": "docker compose up -d --wait",
+    "db:check": "bun apps/api/src/check-infra.ts",
     "db:down": "docker compose down",
     "db:generate": "bun --filter @matrixbase/database db:generate",
     "db:migrate": "bun --filter @matrixbase/database db:migrate"

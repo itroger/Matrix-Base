@@ -3,14 +3,15 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "dev": "bun --watch src/index.ts",
-    "start": "bun src/index.ts",
+    "dev": "bun --env-file=../../.env --watch src/index.ts",
+    "start": "bun --env-file=../../.env src/index.ts",
     "build": "bun build src/index.ts --target=bun --outdir=dist",
     "typecheck": "tsc --noEmit",
     "test": "bun test"
   },
   "dependencies": {
     "hono": "4.13.27",
+    "@matrixbase/database": "workspace:*",
     "@matrixbase/schemas": "workspace:*"
   },
   "devDependencies": {

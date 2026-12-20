@@ -3,6 +3,18 @@ import { drizzle } from "drizzle-orm/bun-sql";
 
 export function createDatabase(connectionString: string) {
   if (!connectionString) throw new Error("DATABASE_URL is required");
-  const client = new SQL(connectionString);
-  return { db: drizzle(client), close: () => client.close() };
+  const client = new SQL(connectionString, {
+    max: 10,
+    idleTimeout: 30,
+    connectionTimeout: 3,
+  });
+  return {
+    db: drizzle(client),
+    async ready() {
+      const [row] =
+        await client`SELECT EXISTS (SELECT FROM pg_extension WHERE extname = 'vector') AS installed`;
+      return row?.installed === true;
+    },
+    close: () => client.close(),
+  };
 }

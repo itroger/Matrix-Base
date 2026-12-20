@@ -59,3 +59,7 @@ See [technical baseline](docs/technical-baseline.md), [architecture decision](do
 The verified production build currently uses Next.js Webpack; the optional
 `bun --filter @matrixbase/web build:turbo` command uses Turbopack. See the
 phase document for the initialization environment limitations.
+
+## Phase 2
+
+See [M1 setup, domain contracts and evidence rules](docs/phase-2-m1.md).
