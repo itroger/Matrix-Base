@@ -17,6 +17,7 @@ import type { CatalogService } from "./services/catalog-service";
 export interface AppOptions {
   catalog?: CatalogService;
   resolveActor?: ActorResolver;
+  authHandler?: (request: Request) => Promise<Response>;
 }
 
 interface SafeParser<T> {
@@ -93,6 +94,35 @@ export function createApp(
         pageTitle: "MatrixBase API Reference",
       }),
     )
+    .on(["GET", "POST"], "/api/auth/*", async (c) => {
+      if (!options.authHandler) {
+        throw new ServiceError(
+          503,
+          "AUTH_UNAVAILABLE",
+          "Better Auth service is not configured",
+        );
+      }
+      return options.authHandler(c.req.raw);
+    })
+    .get("/api/v1/auth/me", async (c) => {
+      const actor = await resolveActor(c);
+      if (!actor) {
+        return c.json({ authenticated: false } as const, 200);
+      }
+      return c.json(
+        {
+          authenticated: true,
+          actor: {
+            actorId: actor.actorId,
+            role: actor.role,
+            authMethod: actor.authMethod ?? "bearer",
+            ...(actor.email ? { email: actor.email } : {}),
+            ...(actor.name ? { name: actor.name } : {}),
+          },
+        } as const,
+        200,
+      );
+    })
     .get("/api/v1/revisions", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const rawQuery = {

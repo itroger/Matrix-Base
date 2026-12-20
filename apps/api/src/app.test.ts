@@ -31,6 +31,7 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   };
   expect(spec.openapi).toBe("3.1.0");
   expect(spec.paths["/api/v1/docs"]).toBeDefined();
+  expect(spec.paths["/api/v1/auth/me"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeDefined();
   expect(spec.paths["/api/v1/publish"]).toBeDefined();
@@ -211,4 +212,22 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   expect(
     (await authedApp.request("/api/v1/catalog/benchmarks/INVALID_SLUG")).status,
   ).toBe(400);
+
+  // Auth actor introspection endpoint
+  const unauthMe = await authedApp.request("/api/v1/auth/me");
+  expect(unauthMe.status).toBe(200);
+  expect(await unauthMe.json()).toEqual({ authenticated: false });
+
+  const reviewerMe = await authedApp.request("/api/v1/auth/me", {
+    headers: { authorization: `Bearer ${reviewerToken}` },
+  });
+  expect(reviewerMe.status).toBe(200);
+  expect(await reviewerMe.json()).toMatchObject({
+    authenticated: true,
+    actor: { role: "reviewer", authMethod: "bearer" },
+  });
+
+  // Unconfigured Better Auth fails closed with 503
+  const unconfiguredAuth = await authedApp.request("/api/auth/get-session");
+  expect(unconfiguredAuth.status).toBe(503);
 });

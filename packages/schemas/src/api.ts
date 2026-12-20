@@ -26,6 +26,26 @@ export const BearerTokenMap = z.record(
   }),
 );
 
+export const ActorRoleSchema = z.enum(["submitter", "reviewer", "admin"]);
+export type ActorRole = z.infer<typeof ActorRoleSchema>;
+
+export const AuthActorResponse = z.discriminatedUnion("authenticated", [
+  z.strictObject({
+    authenticated: z.literal(false),
+  }),
+  z.strictObject({
+    authenticated: z.literal(true),
+    actor: z.strictObject({
+      actorId: id,
+      role: ActorRoleSchema,
+      authMethod: z.enum(["session", "bearer"]),
+      email: z.email().optional(),
+      name: name.optional(),
+    }),
+  }),
+]);
+export type AuthActorResponse = z.infer<typeof AuthActorResponse>;
+
 export const domainEntities = {
   manufacturer: Manufacturer,
   architecture: Architecture,

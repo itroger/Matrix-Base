@@ -7,6 +7,9 @@ export type ReviewerRole = "submitter" | "reviewer" | "admin";
 export interface AuthenticatedActor {
   actorId: string;
   role: ReviewerRole;
+  authMethod?: "session" | "bearer";
+  email?: string;
+  name?: string;
 }
 
 export type ActorResolver = (
@@ -16,7 +19,7 @@ export type ActorResolver = (
 export function createBearerActorResolver(
   rawJson: string | undefined,
 ): ActorResolver {
-  let tokens: Record<string, AuthenticatedActor> = {};
+  let tokens: Record<string, { actorId: string; role: ReviewerRole }> = {};
   if (rawJson && rawJson.trim().length > 0) {
     const parsed = BearerTokenMap.safeParse(JSON.parse(rawJson));
     if (!parsed.success) {
@@ -32,7 +35,25 @@ export function createBearerActorResolver(
     if (!header?.startsWith("Bearer ")) return null;
     const token = header.slice("Bearer ".length).trim();
     if (!token || !Object.hasOwn(tokens, token)) return null;
-    return tokens[token] ?? null;
+    const entry = tokens[token];
+    if (!entry) return null;
+    return {
+      actorId: entry.actorId,
+      role: entry.role,
+      authMethod: "bearer",
+    };
+  };
+}
+
+export function createCompositeActorResolver(
+  resolvers: readonly ActorResolver[],
+): ActorResolver {
+  return async (c) => {
+    for (const resolve of resolvers) {
+      const actor = await resolve(c);
+      if (actor) return actor;
+    }
+    return null;
   };
 }
 

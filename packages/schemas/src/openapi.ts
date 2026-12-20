@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ApiErrorResponse,
+  AuthActorResponse,
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
   CatalogGpuItem,
@@ -41,10 +42,18 @@ export function buildOpenApiDocument() {
           description:
             "Server-issued bearer token mapped to a verified actor identity and role (submitter, reviewer, admin).",
         },
+        sessionCookie: {
+          type: "apiKey",
+          in: "cookie",
+          name: "better-auth.session_token",
+          description:
+            "Better Auth HTTP-only session cookie bound to an auth_users record and role.",
+        },
       },
       schemas: {
         HealthResponse: toSchema(HealthResponse),
         ApiErrorResponse: toSchema(ApiErrorResponse),
+        AuthActorResponse: toSchema(AuthActorResponse),
         DataRevision: toSchema(DataRevision),
         CreateRevisionRequest: toSchema(CreateRevisionRequest),
         ReviewDecisionRequest: toSchema(ReviewDecisionRequest),
@@ -105,6 +114,21 @@ export function buildOpenApiDocument() {
           summary: "Interactive Scalar API reference",
           responses: {
             "200": { description: "Scalar HTML API documentation page" },
+          },
+        },
+      },
+      "/api/v1/auth/me": {
+        get: {
+          summary: "Inspect current authenticated actor identity and role",
+          responses: {
+            "200": {
+              description: "Resolved session or bearer actor identity",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/AuthActorResponse" },
+                },
+              },
+            },
           },
         },
       },

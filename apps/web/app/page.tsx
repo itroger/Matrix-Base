@@ -52,6 +52,9 @@ export default function Home() {
                 {title}
               </Link>
             ))}
+            <Link href="/review" className="hover:text-primary">
+              Review
+            </Link>
           </div>
         </nav>
       </header>

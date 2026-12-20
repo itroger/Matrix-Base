@@ -1,8 +1,13 @@
 import { expect, test } from "bun:test";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import {
+  actorRoleEnum,
   aiModels,
   architectures,
+  authAccounts,
+  authSessions,
+  authUsers,
+  authVerifications,
   benchmarkResults,
   benchmarks,
   dataRevisions,
@@ -67,7 +72,18 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "verified",
     "rejected",
   ]);
-  expect(Object.keys(schema)).toHaveLength(14);
+  expect(actorRoleEnum.enumValues).toEqual(["submitter", "reviewer", "admin"]);
+  expect(
+    [authUsers, authSessions, authAccounts, authVerifications].map((t) =>
+      getTableName(t),
+    ),
+  ).toEqual([
+    "auth_users",
+    "auth_sessions",
+    "auth_accounts",
+    "auth_verifications",
+  ]);
+  expect(Object.keys(schema)).toHaveLength(19);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

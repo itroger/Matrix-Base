@@ -10,12 +10,15 @@
     "test": "bun test",
     "verify:m3": "bun src/verify-m3.ts",
     "import:m5": "bun src/import-m5.ts",
-    "import:m6": "bun src/import-m6.ts"
+    "import:m6": "bun src/import-m6.ts",
+    "verify:m7": "bun src/verify-m7.ts"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.31",
     "@matrixbase/database": "workspace:*",
     "@matrixbase/schemas": "workspace:*",
     "@scalar/hono-api-reference": "0.12.34",
+    "better-auth": "1.7.31",
     "hono": "4.13.27"
   },
   "devDependencies": {

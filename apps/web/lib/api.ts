@@ -12,7 +12,10 @@ import {
   RevisionListResponse,
 } from "@matrixbase/schemas";
 
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:4000";
+function getApiBaseUrl(): string {
+  const key = "API_BASE_URL";
+  return process.env[key] ?? "http://127.0.0.1:4000";
+}
 
 export type FetchResult<T> =
   | { status: "ok"; data: T }
@@ -21,7 +24,7 @@ export type FetchResult<T> =
 
 async function fetchJson(path: string): Promise<Response | null> {
   try {
-    return await fetch(new URL(path, API_BASE_URL), {
+    return await fetch(new URL(path, getApiBaseUrl()), {
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
     });
@@ -159,6 +162,20 @@ export async function fetchVerifiedRevisions(
     return [];
   }
   return parsed.data.items;
+}
+
+export async function fetchAllRevisions(): Promise<
+  FetchResult<DataRevision[]>
+> {
+  const response = await fetchJson("/api/v1/revisions");
+  if (!response || response.status >= 500 || !response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = RevisionListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data.items };
 }
 
 const BYTES_PER_GIB = 1024 ** 3;

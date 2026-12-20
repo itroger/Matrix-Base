@@ -25,6 +25,8 @@
     "api:verify": "bun --filter @matrixbase/api verify:m3",
     "catalog:import": "bun apps/api/src/import-m5.ts",
     "catalog:import:models": "bun apps/api/src/import-m6.ts",
+    "auth:role": "bun apps/api/src/promote-role.ts",
+    "auth:verify": "bun apps/api/src/verify-m7.ts",
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
   },
   "devDependencies": {
