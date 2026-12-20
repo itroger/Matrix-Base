@@ -8,14 +8,27 @@ Prerequisites: Bun 1.4.5, Docker with Compose (for local data services), and uv 
 
 ```sh
 bun install
-cp .env.example .env
-bun run dev
+cp -n .env.example .env
+bun run start
 ```
 
 - Web: http://localhost:3000
 - API: http://localhost:4000/health
 - Version endpoint: http://localhost:4000/api/v1
 
+On macOS, double-click `start.command` or `stop.command` in Finder.
+From the repository root use `bun run start` and `bun run stop` on macOS or
+Linux with Python 3.9+. Start Docker first if you do not use OrbStack.
+
+Start checks the three Compose services, then runs the API and Web dev servers
+in the background and waits for HTTP readiness. Logs are in
+`.matrixbase/api.log` and `.matrixbase/web.log`. Stop shuts down these managed
+servers and the project's Compose stack, retaining data volumes and leaving
+Docker running. If startup fails after Compose starts, use `bun run stop` to
+clean up. If port 5432 is occupied, change both POSTGRES_HOST_PORT and the
+DATABASE_URL port in .env to an available port such as 15432.
+
+For foreground development use `bun run dev` and stop it with Ctrl+C.
 The development shell and liveness endpoint do not depend on the database. The
 catalog displays honest empty states until verified source data is published.
 
