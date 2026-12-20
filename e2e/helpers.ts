@@ -61,6 +61,7 @@ export function cleanupE2e(payload: {
   technologyId?: string;
   revisionIds?: string[];
   sourceId?: string;
+  sourceIds?: string[];
   email?: string;
 }): void {
   execFileSync(

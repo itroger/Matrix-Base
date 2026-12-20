@@ -13,6 +13,7 @@ interface CleanupPayload {
   technologyId?: string;
   revisionIds?: string[];
   sourceId?: string;
+  sourceIds?: string[];
   email?: string;
 }
 
@@ -50,10 +51,14 @@ try {
       .delete(technologies)
       .where(eq(technologies.id, payload.technologyId));
   }
-  if (payload.sourceId) {
+  const sourceIds = [
+    ...(payload.sourceId ? [payload.sourceId] : []),
+    ...(payload.sourceIds ?? []),
+  ];
+  if (sourceIds.length > 0) {
     await database.db
       .delete(dataSources)
-      .where(eq(dataSources.id, payload.sourceId));
+      .where(inArray(dataSources.id, sourceIds));
   }
   if (payload.email) {
     await database.db

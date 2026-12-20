@@ -143,5 +143,6 @@ phase document for the initialization environment limitations.
 
 - [M14 distributed Valkey rate limiting, dependency status endpoint and graceful lifecycle](docs/phase-6-m14.md)
 - [M15 side-by-side hardware and AI model comparison workspace](docs/phase-6-m15.md)
+- [M16 multi-domain editorial submission workbench](docs/phase-6-m16.md)
 
 Operations and recovery documentation: [docs/operations.md](docs/operations.md).

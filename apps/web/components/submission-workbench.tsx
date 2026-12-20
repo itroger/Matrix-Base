@@ -8,6 +8,12 @@ import { type FormEvent, useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
 import { authClient } from "../lib/auth-client";
 import { postApiV1Revisions } from "../lib/generated/api";
+import {
+  buildDraftFieldEntries,
+  createEmptyDraftValues,
+  DRAFT_ENTITIES,
+  type DraftEntity,
+} from "../lib/submission";
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
@@ -16,66 +22,54 @@ const UUID_PATTERN =
 
 type SourceKind = "official" | "independent" | "aggregator" | "community";
 
+const ENTITY_LABEL_KEYS: Record<DraftEntity, string> = {
+  article: "entityArticle",
+  technology: "entityTechnology",
+  marketObservation: "entityMarketObservation",
+};
+
+const ENTITY_DESCRIPTION_KEYS: Record<DraftEntity, string> = {
+  article: "entityArticleDescription",
+  technology: "entityTechnologyDescription",
+  marketObservation: "entityMarketObservationDescription",
+};
+
 function required(value: string): string | undefined {
   return value.trim() ? undefined : "This field is required.";
 }
 
-export function SubmissionWorkbench() {
+function SubmissionForm({
+  entity,
+  onSubmitted,
+}: {
+  entity: DraftEntity;
+  onSubmitted: (recordId: string, count: number) => void;
+}) {
   const t = useTranslations("Submit");
-  const sessionState = authClient.useSession();
-  const user = sessionState.data?.user;
-  const [submitted, setSubmitted] = useState<{
-    articleId: string;
-    count: number;
-  } | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const today = new Date().toISOString().slice(0, 10);
 
   const form = useForm({
-    defaultValues: {
-      title: "",
-      slug: "",
-      summary: "",
-      body: "",
-      author: "",
-      publishedOn: new Date().toISOString().slice(0, 10),
-      technologyId: "",
-      sourcePublisher: "",
-      sourceUrl: "",
-      sourceLocator: "",
-      sourceKind: "official" as SourceKind,
-    },
+    defaultValues: createEmptyDraftValues(today),
     onSubmit: async ({ value }) => {
       setSubmitError(null);
-      setSubmitted(null);
       try {
-        const articleId = crypto.randomUUID();
-        const sourceId = crypto.randomUUID();
-        const retrievedAt = new Date().toISOString();
+        const recordId = crypto.randomUUID();
         const source = {
-          id: sourceId,
+          id: crypto.randomUUID(),
           kind: value.sourceKind,
           publisher: value.sourcePublisher.trim(),
           url: value.sourceUrl.trim(),
-          retrievedAt,
+          retrievedAt: new Date().toISOString(),
           locator: value.sourceLocator.trim(),
         };
-        const fieldEntries: [string, string][] = [
-          ["title", value.title.trim()],
-          ["slug", value.slug.trim()],
-          ["summary", value.summary.trim()],
-          ["body", value.body.trim()],
-          ["author", value.author.trim()],
-          ["publishedOn", value.publishedOn.trim()],
-        ];
-        if (value.technologyId.trim()) {
-          fieldEntries.push(["technologyId", value.technologyId.trim()]);
-        }
+        const entries = buildDraftFieldEntries(entity, value);
         const revisionIds: string[] = [];
-        for (const [field, fieldValue] of fieldEntries) {
+        for (const { field, value: fieldValue } of entries) {
           try {
             const created = await postApiV1Revisions({
-              entity: "article",
-              recordId: articleId,
+              entity,
+              recordId,
               field,
               value: fieldValue,
               rawValue: fieldValue,
@@ -87,14 +81,14 @@ export function SubmissionWorkbench() {
               error instanceof ApiClientError
                 ? `${error.info?.error?.code ?? error.status}: ${error.info?.error?.message ?? error.message}`
                 : "Request failed";
-            throw new Error(`Failed to submit ${field} — ${detail}`);
+            throw new Error(t("submitFieldFailed", { field, detail }));
           }
         }
-        setSubmitted({ articleId, count: revisionIds.length });
         form.reset();
+        onSubmitted(recordId, revisionIds.length);
       } catch (error) {
         setSubmitError(
-          error instanceof Error ? error.message : "Submission failed",
+          error instanceof Error ? error.message : t("errorTitle"),
         );
       }
     },
@@ -106,74 +100,13 @@ export function SubmissionWorkbench() {
     void form.handleSubmit();
   }
 
-  if (sessionState.isPending) {
-    return (
-      <Card className="mt-8 p-8 text-sm text-muted-foreground">
-        {t("loading")}
-      </Card>
-    );
-  }
-
-  if (!user) {
-    return (
-      <Card className="mt-8 p-8">
-        <h2 className="text-lg font-semibold">{t("signInTitle")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t("signInBody")}</p>
-        <Link
-          href="/review"
-          className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
-        >
-          {t("signInLink")}
-        </Link>
-      </Card>
-    );
-  }
-
-  if (submitted) {
-    return (
-      <Card className="mt-8 p-8">
-        <h2 className="text-lg font-semibold">{t("successTitle")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("successBody", {
-            count: submitted.count,
-            recordId: submitted.articleId,
-          })}
-        </p>
-        <p className="mt-2 font-mono text-xs text-muted-foreground">
-          {submitted.articleId}
-        </p>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Link
-            href="/review"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
-          >
-            {t("reviewLink")}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setSubmitted(null)}
-            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:border-primary"
-          >
-            {t("otherDraft")}
-          </button>
-        </div>
-      </Card>
-    );
-  }
-
   return (
-    <Card className="mt-8 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{t("formTitle")}</h2>
-        <p className="text-xs text-muted-foreground">{t("draftNotice")}</p>
-      </div>
-      <form onSubmit={handleFormSubmit} noValidate className="mt-5 space-y-4">
+    <form onSubmit={handleFormSubmit} noValidate className="mt-5 space-y-4">
+      {(entity === "article" || entity === "marketObservation") && (
         <div className="grid gap-4 sm:grid-cols-2">
           <form.Field
             name="title"
-            validators={{
-              onChange: ({ value }) => required(value),
-            }}
+            validators={{ onChange: ({ value }) => required(value) }}
           >
             {(field) => (
               <label className="block space-y-1 text-sm">
@@ -215,14 +148,84 @@ export function SubmissionWorkbench() {
             )}
           </form.Field>
         </div>
+      )}
 
+      {entity === "technology" && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <form.Field
+              name="name"
+              validators={{ onChange: ({ value }) => required(value) }}
+            >
+              {(field) => (
+                <label className="block space-y-1 text-sm">
+                  <span className="font-medium">{t("nameLabel")}</span>
+                  <input
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                  />
+                  <FieldErrors field={field} />
+                </label>
+              )}
+            </form.Field>
+            <form.Field
+              name="slug"
+              validators={{
+                onChange: ({ value }) =>
+                  required(value) ??
+                  (SLUG_PATTERN.test(value.trim())
+                    ? undefined
+                    : t("invalidSlug")),
+              }}
+            >
+              {(field) => (
+                <label className="block space-y-1 text-sm">
+                  <span className="font-medium">{t("slugLabel")}</span>
+                  <input
+                    name={field.name}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    placeholder="copper-interconnect"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm focus:border-primary focus:outline-none"
+                  />
+                  <FieldErrors field={field} />
+                </label>
+              )}
+            </form.Field>
+          </div>
+          <form.Field
+            name="category"
+            validators={{ onChange: ({ value }) => required(value) }}
+          >
+            {(field) => (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("categoryLabel")}</span>
+                <input
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+                <FieldErrors field={field} />
+              </label>
+            )}
+          </form.Field>
+        </>
+      )}
+
+      {entity === "marketObservation" && (
         <form.Field
-          name="summary"
+          name="topic"
           validators={{ onChange: ({ value }) => required(value) }}
         >
           {(field) => (
             <label className="block space-y-1 text-sm">
-              <span className="font-medium">{t("summaryLabel")}</span>
+              <span className="font-medium">{t("topicLabel")}</span>
               <input
                 name={field.name}
                 value={field.state.value}
@@ -234,7 +237,28 @@ export function SubmissionWorkbench() {
             </label>
           )}
         </form.Field>
+      )}
 
+      <form.Field
+        name="summary"
+        validators={{ onChange: ({ value }) => required(value) }}
+      >
+        {(field) => (
+          <label className="block space-y-1 text-sm">
+            <span className="font-medium">{t("summaryLabel")}</span>
+            <input
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            />
+            <FieldErrors field={field} />
+          </label>
+        )}
+      </form.Field>
+
+      {entity !== "technology" && (
         <form.Field
           name="body"
           validators={{ onChange: ({ value }) => required(value) }}
@@ -255,7 +279,9 @@ export function SubmissionWorkbench() {
             </label>
           )}
         </form.Field>
+      )}
 
+      {entity === "article" && (
         <div className="grid gap-4 sm:grid-cols-3">
           <form.Field
             name="author"
@@ -318,135 +344,288 @@ export function SubmissionWorkbench() {
             )}
           </form.Field>
         </div>
+      )}
 
-        <fieldset className="m-0 space-y-4 rounded-lg border border-border p-4">
-          <legend className="px-1 text-sm font-semibold">
-            {t("sourcePublisherLabel")} / {t("sourceUrlLabel")}
-          </legend>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <form.Field
-              name="sourceKind"
-              validators={{ onChange: ({ value }) => required(value) }}
-            >
-              {(field) => (
-                <label className="block space-y-1 text-sm">
-                  <span className="font-medium">{t("sourceKindLabel")}</span>
-                  <select
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) =>
-                      field.handleChange(event.target.value as SourceKind)
-                    }
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  >
-                    {(
-                      [
-                        "official",
-                        "independent",
-                        "aggregator",
-                        "community",
-                      ] as const
-                    ).map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </form.Field>
-            <form.Field
-              name="sourcePublisher"
-              validators={{ onChange: ({ value }) => required(value) }}
-            >
-              {(field) => (
-                <label className="block space-y-1 text-sm">
-                  <span className="font-medium">
-                    {t("sourcePublisherLabel")}
-                  </span>
-                  <input
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  />
-                  <FieldErrors field={field} />
-                </label>
-              )}
-            </form.Field>
-            <form.Field
-              name="sourceLocator"
-              validators={{ onChange: ({ value }) => required(value) }}
-            >
-              {(field) => (
-                <label className="block space-y-1 text-sm">
-                  <span className="font-medium">{t("sourceLocatorLabel")}</span>
-                  <input
-                    name={field.name}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
-                  />
-                  <FieldErrors field={field} />
-                </label>
-              )}
-            </form.Field>
-          </div>
+      {entity === "marketObservation" && (
+        <div className="grid gap-4 sm:grid-cols-2">
           <form.Field
-            name="sourceUrl"
-            validators={{
-              onChange: ({ value }) =>
-                required(value) ??
-                (HTTP_URL_PATTERN.test(value.trim())
-                  ? undefined
-                  : t("invalidUrl")),
-            }}
+            name="analyst"
+            validators={{ onChange: ({ value }) => required(value) }}
           >
             {(field) => (
               <label className="block space-y-1 text-sm">
-                <span className="font-medium">{t("sourceUrlLabel")}</span>
+                <span className="font-medium">{t("analystLabel")}</span>
                 <input
-                  type="url"
                   name={field.name}
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => field.handleChange(event.target.value)}
-                  placeholder="https://example.org/source"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 />
                 <FieldErrors field={field} />
               </label>
             )}
           </form.Field>
-        </fieldset>
-
-        {submitError && (
-          <div
-            role="alert"
-            className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+          <form.Field
+            name="observedOn"
+            validators={{ onChange: ({ value }) => required(value) }}
           >
-            <p className="font-semibold">{t("errorTitle")}</p>
-            <p className="mt-1 text-xs">{submitError}</p>
-          </div>
-        )}
+            {(field) => (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("observedOnLabel")}</span>
+                <input
+                  type="date"
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+                <FieldErrors field={field} />
+              </label>
+            )}
+          </form.Field>
+        </div>
+      )}
 
-        <form.Subscribe
-          selector={(state) => [state.canSubmit, state.isSubmitting] as const}
+      <fieldset className="m-0 space-y-4 rounded-lg border border-border p-4">
+        <legend className="px-1 text-sm font-semibold">
+          {t("sourcePublisherLabel")} / {t("sourceUrlLabel")}
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <form.Field
+            name="sourceKind"
+            validators={{ onChange: ({ value }) => required(value) }}
+          >
+            {(field) => (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("sourceKindLabel")}</span>
+                <select
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) =>
+                    field.handleChange(event.target.value as SourceKind)
+                  }
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                >
+                  {(
+                    [
+                      "official",
+                      "independent",
+                      "aggregator",
+                      "community",
+                    ] as const
+                  ).map((kind) => (
+                    <option key={kind} value={kind}>
+                      {kind}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </form.Field>
+          <form.Field
+            name="sourcePublisher"
+            validators={{ onChange: ({ value }) => required(value) }}
+          >
+            {(field) => (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("sourcePublisherLabel")}</span>
+                <input
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+                <FieldErrors field={field} />
+              </label>
+            )}
+          </form.Field>
+          <form.Field
+            name="sourceLocator"
+            validators={{ onChange: ({ value }) => required(value) }}
+          >
+            {(field) => (
+              <label className="block space-y-1 text-sm">
+                <span className="font-medium">{t("sourceLocatorLabel")}</span>
+                <input
+                  name={field.name}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                />
+                <FieldErrors field={field} />
+              </label>
+            )}
+          </form.Field>
+        </div>
+        <form.Field
+          name="sourceUrl"
+          validators={{
+            onChange: ({ value }) =>
+              required(value) ??
+              (HTTP_URL_PATTERN.test(value.trim())
+                ? undefined
+                : t("invalidUrl")),
+          }}
         >
-          {([canSubmit, isSubmitting]) => (
-            <button
-              type="submit"
-              disabled={!canSubmit || isSubmitting}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            >
-              {isSubmitting ? t("submitting") : t("submit")}
-            </button>
+          {(field) => (
+            <label className="block space-y-1 text-sm">
+              <span className="font-medium">{t("sourceUrlLabel")}</span>
+              <input
+                type="url"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="https://example.org/source"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              />
+              <FieldErrors field={field} />
+            </label>
           )}
-        </form.Subscribe>
-      </form>
+        </form.Field>
+      </fieldset>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+        >
+          <p className="font-semibold">{t("errorTitle")}</p>
+          <p className="mt-1 text-xs">{submitError}</p>
+        </div>
+      )}
+
+      <form.Subscribe
+        selector={(state) => [state.canSubmit, state.isSubmitting] as const}
+      >
+        {([canSubmit, isSubmitting]) => (
+          <button
+            type="submit"
+            disabled={!canSubmit || isSubmitting}
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {isSubmitting ? t("submitting") : t("submit")}
+          </button>
+        )}
+      </form.Subscribe>
+    </form>
+  );
+}
+
+export function SubmissionWorkbench() {
+  const t = useTranslations("Submit");
+  const sessionState = authClient.useSession();
+  const user = sessionState.data?.user;
+  const [entity, setEntity] = useState<DraftEntity>("article");
+  const [submitted, setSubmitted] = useState<{
+    recordId: string;
+    count: number;
+  } | null>(null);
+
+  if (sessionState.isPending) {
+    return (
+      <Card className="mt-8 p-8 text-sm text-muted-foreground">
+        {t("loading")}
+      </Card>
+    );
+  }
+
+  if (!user) {
+    return (
+      <Card className="mt-8 p-8">
+        <h2 className="text-lg font-semibold">{t("signInTitle")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("signInBody")}</p>
+        <Link
+          href="/review"
+          className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+        >
+          {t("signInLink")}
+        </Link>
+      </Card>
+    );
+  }
+
+  if (submitted) {
+    return (
+      <Card className="mt-8 p-8">
+        <h2 className="text-lg font-semibold">{t("successTitle")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {t("successBody", {
+            count: submitted.count,
+            recordId: submitted.recordId,
+          })}
+        </p>
+        <p className="mt-2 font-mono text-xs text-muted-foreground">
+          {submitted.recordId}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Link
+            href="/review"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            {t("reviewLink")}
+          </Link>
+          <button
+            type="button"
+            onClick={() => setSubmitted(null)}
+            className="rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:border-primary"
+          >
+            {t("otherDraft")}
+          </button>
+        </div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="mt-8 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">{t("formTitle")}</h2>
+        <p className="text-xs text-muted-foreground">{t("draftNotice")}</p>
+      </div>
+
+      <fieldset className="m-0 mt-5 rounded-xl border border-border bg-muted/30 p-3">
+        <legend className="px-1 text-xs font-medium text-muted-foreground">
+          {t("entityLabel")}
+        </legend>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {DRAFT_ENTITIES.map((value) => {
+            const selected = entity === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  setEntity(value);
+                  setSubmitted(null);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+                  selected
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-card text-foreground hover:border-primary"
+                }`}
+              >
+                {t(ENTITY_LABEL_KEYS[value])}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {t(ENTITY_DESCRIPTION_KEYS[entity])}
+        </p>
+      </fieldset>
+
+      <SubmissionForm
+        key={entity}
+        entity={entity}
+        onSubmitted={(recordId, count) => setSubmitted({ recordId, count })}
+      />
     </Card>
   );
 }
