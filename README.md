@@ -61,6 +61,7 @@ bun run db:migrate
 bun run db:verify
 bun run api:verify
 bun run catalog:import
+bun run catalog:import:models
 ```
 
 ## Project structure
@@ -90,3 +91,4 @@ phase document for the initialization environment limitations.
 ## Phase 3
 
 - [M5 first verified GPU catalog import and Scalar API docs](docs/phase-3-m5.md)
+- [M6 AI models and benchmarks catalog (TanStack Table, nuqs, Plotly.js)](docs/phase-3-m6.md)

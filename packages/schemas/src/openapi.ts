@@ -1,8 +1,12 @@
 import { z } from "zod";
 import {
   ApiErrorResponse,
+  CatalogBenchmarkItem,
+  CatalogBenchmarkListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
+  CatalogModelItem,
+  CatalogModelListResponse,
   CreateRevisionRequest,
   PublishRecordRequest,
   PublishRecordResponse,
@@ -49,6 +53,10 @@ export function buildOpenApiDocument() {
         RevisionListResponse: toSchema(RevisionListResponse),
         CatalogGpuItem: toSchema(CatalogGpuItem),
         CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
+        CatalogModelItem: toSchema(CatalogModelItem),
+        CatalogModelListResponse: toSchema(CatalogModelListResponse),
+        CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
+        CatalogBenchmarkListResponse: toSchema(CatalogBenchmarkListResponse),
       },
     },
     paths: {
@@ -300,6 +308,90 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "GPU not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/models": {
+        get: {
+          summary: "List published AI models and their variants",
+          responses: {
+            "200": {
+              description: "Published AI model catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogModelListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/models/{slug}": {
+        get: {
+          summary:
+            "Get a published AI model by slug with variants and verified provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published AI model record",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogModelItem" },
+                },
+              },
+            },
+            "404": { description: "AI model not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/benchmarks": {
+        get: {
+          summary: "List published benchmarks and their verified results",
+          responses: {
+            "200": {
+              description: "Published benchmark catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogBenchmarkListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/benchmarks/{slug}": {
+        get: {
+          summary:
+            "Get a published benchmark by slug with verified results and provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published benchmark record",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogBenchmarkItem" },
+                },
+              },
+            },
+            "404": { description: "Benchmark not found" },
           },
         },
       },

@@ -2,11 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 const sections = {
-  models: ["AI Models", "Explore model variants and hardware requirements."],
-  benchmarks: [
-    "Benchmarks",
-    "Explore verified and comparable performance results.",
-  ],
   technologies: [
     "Technologies",
     "Explore computing architectures and emerging technology.",

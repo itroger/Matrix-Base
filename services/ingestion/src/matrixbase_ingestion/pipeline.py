@@ -288,6 +288,335 @@ def build_gpu_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def build_model_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Normalize an AI model + variants manifest into CreateRevisionRequest payloads."""
+    source = _build_source(manifest["source"])
+    m_data = manifest["aiModel"]
+    m_slug = validate_slug(m_data["slug"])
+    m_name = _require_non_empty(m_data["name"], "aiModel.name")
+    m_dev = _require_non_empty(m_data["developer"], "aiModel.developer")
+    m_id = m_data.get("id") or deterministic_uuid("aiModel", m_slug)
+
+    revisions: list[dict[str, Any]] = [
+        _revision(
+            entity="aiModel",
+            record_id=m_id,
+            field="name",
+            value=m_name,
+            raw_value=m_name,
+            source=source,
+        ),
+        _revision(
+            entity="aiModel",
+            record_id=m_id,
+            field="slug",
+            value=m_slug,
+            raw_value=m_slug,
+            source=source,
+        ),
+        _revision(
+            entity="aiModel",
+            record_id=m_id,
+            field="developer",
+            value=m_dev,
+            raw_value=m_dev,
+            source=source,
+        ),
+    ]
+
+    variant_ids: list[str] = []
+    for v_data in manifest.get("variants", []):
+        v_slug = validate_slug(v_data["slug"])
+        v_name = _require_non_empty(v_data["name"], "variant.name")
+        v_id = v_data.get("id") or deterministic_uuid("modelVariant", v_slug)
+        variant_ids.append(v_id)
+
+        revisions.extend(
+            [
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="name",
+                    value=v_name,
+                    raw_value=v_name,
+                    source=source,
+                ),
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="slug",
+                    value=v_slug,
+                    raw_value=v_slug,
+                    source=source,
+                ),
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="modelId",
+                    value=m_id,
+                    raw_value=m_slug,
+                    source=source,
+                ),
+            ]
+        )
+
+        params_claim = v_data.get("parameters")
+        if params_claim is not None:
+            raw_val = _require_non_empty(
+                params_claim["rawValue"], "variant.parameters.rawValue"
+            )
+            norm_val = params_claim.get("normalizedValue", raw_val)
+            revisions.append(
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="parameters",
+                    value=parse_positive_int(str(norm_val)),
+                    raw_value=raw_val,
+                    raw_unit=params_claim.get("rawUnit"),
+                    source=source,
+                )
+            )
+
+        precision_claim = v_data.get("precision")
+        if precision_claim is not None:
+            if isinstance(precision_claim, dict):
+                prec_val = _require_non_empty(
+                    precision_claim["value"], "variant.precision.value"
+                )
+                prec_raw = _require_non_empty(
+                    precision_claim.get("rawValue", prec_val),
+                    "variant.precision.rawValue",
+                )
+            else:
+                prec_val = _require_non_empty(precision_claim, "variant.precision")
+                prec_raw = prec_val
+            revisions.append(
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="precision",
+                    value=prec_val,
+                    raw_value=prec_raw,
+                    source=source,
+                )
+            )
+
+        ctx_claim = v_data.get("contextTokens")
+        if ctx_claim is not None:
+            raw_val = _require_non_empty(
+                ctx_claim["rawValue"], "variant.contextTokens.rawValue"
+            )
+            norm_val = ctx_claim.get("normalizedValue", raw_val)
+            revisions.append(
+                _revision(
+                    entity="modelVariant",
+                    record_id=v_id,
+                    field="contextTokens",
+                    value=parse_positive_int(str(norm_val)),
+                    raw_value=raw_val,
+                    raw_unit=ctx_claim.get("rawUnit", "tokens"),
+                    source=source,
+                )
+            )
+
+    return {
+        "ids": {
+            "aiModelId": m_id,
+            "variantIds": variant_ids,
+            "sourceId": source["id"],
+        },
+        "revisions": revisions,
+    }
+
+
+def build_benchmark_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a benchmark definition and optional verified results into revisions."""
+    source = _build_source(manifest["source"])
+    b_data = manifest["benchmark"]
+    b_slug = validate_slug(b_data["slug"])
+    b_name = _require_non_empty(b_data["name"], "benchmark.name")
+    b_version = _require_non_empty(b_data["version"], "benchmark.version")
+    b_metric = _require_non_empty(b_data["metric"], "benchmark.metric")
+    b_unit = _require_non_empty(b_data["unit"], "benchmark.unit")
+    higher_is_better = b_data.get("higherIsBetter")
+    if not isinstance(higher_is_better, bool):
+        raise ValueError("benchmark.higherIsBetter must be a boolean")
+    b_id = b_data.get("id") or deterministic_uuid("benchmark", b_slug)
+
+    revisions: list[dict[str, Any]] = [
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="name",
+            value=b_name,
+            raw_value=b_name,
+            source=source,
+        ),
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="slug",
+            value=b_slug,
+            raw_value=b_slug,
+            source=source,
+        ),
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="version",
+            value=b_version,
+            raw_value=b_version,
+            source=source,
+        ),
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="metric",
+            value=b_metric,
+            raw_value=b_metric,
+            source=source,
+        ),
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="unit",
+            value=b_unit,
+            raw_value=b_unit,
+            source=source,
+        ),
+        _revision(
+            entity="benchmark",
+            record_id=b_id,
+            field="higherIsBetter",
+            value=higher_is_better,
+            raw_value="true" if higher_is_better else "false",
+            source=source,
+        ),
+    ]
+
+    result_ids: list[str] = []
+    for r_data in manifest.get("results", []):
+        hw_slug = r_data.get("hardwareSlug")
+        hw_id = r_data.get("hardwareId") or deterministic_uuid(
+            "hardware", validate_slug(hw_slug)
+        )
+        variant_slug = r_data.get("variantSlug")
+        variant_id = r_data.get("variantId") or (
+            deterministic_uuid("modelVariant", validate_slug(variant_slug))
+            if variant_slug
+            else None
+        )
+        scope = _require_non_empty(r_data["scope"], "result.scope")
+        observed_at = _require_non_empty(r_data["observedAt"], "result.observedAt")
+        env = r_data["environment"]
+        norm_env = {
+            "os": _require_non_empty(env["os"], "result.environment.os"),
+            "driver": _require_non_empty(env["driver"], "result.environment.driver"),
+            "runtime": _require_non_empty(env["runtime"], "result.environment.runtime"),
+            "configuration": _require_non_empty(
+                env["configuration"], "result.environment.configuration"
+            ),
+        }
+        val_claim = r_data["value"]
+        val_raw = _require_non_empty(val_claim["rawValue"], "result.value.rawValue")
+        val_unit = val_claim.get("rawUnit", b_unit)
+        val_num = parse_positive_float(val_raw)
+
+        r_id = r_data.get("id") or deterministic_uuid(
+            "benchmarkResult",
+            f"{b_id}|{hw_id}|{variant_id or ''}|{scope}|{observed_at}|{json.dumps(norm_env, sort_keys=True)}",
+        )
+        result_ids.append(r_id)
+
+        revisions.extend(
+            [
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="benchmarkId",
+                    value=b_id,
+                    raw_value=b_slug,
+                    source=source,
+                ),
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="hardwareId",
+                    value=hw_id,
+                    raw_value=hw_slug or hw_id,
+                    source=source,
+                ),
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="value",
+                    value=val_num,
+                    raw_value=val_raw,
+                    raw_unit=val_unit,
+                    source=source,
+                ),
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="scope",
+                    value=scope,
+                    raw_value=scope,
+                    source=source,
+                ),
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="environment",
+                    value=norm_env,
+                    raw_value=json.dumps(norm_env, sort_keys=True),
+                    source=source,
+                ),
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="observedAt",
+                    value=observed_at,
+                    raw_value=observed_at,
+                    source=source,
+                ),
+            ]
+        )
+        if variant_id is not None:
+            revisions.append(
+                _revision(
+                    entity="benchmarkResult",
+                    record_id=r_id,
+                    field="variantId",
+                    value=variant_id,
+                    raw_value=variant_slug or variant_id,
+                    source=source,
+                )
+            )
+
+    return {
+        "ids": {
+            "benchmarkId": b_id,
+            "resultIds": result_ids,
+            "sourceId": source["id"],
+        },
+        "revisions": revisions,
+    }
+
+
+def build_manifest_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
+    """Dispatch a GPU, AI model, or benchmark manifest to the right builder."""
+    if "gpuSpecs" in manifest:
+        return build_gpu_revisions(manifest)
+    if "aiModel" in manifest:
+        return build_model_revisions(manifest)
+    if "benchmark" in manifest:
+        return build_benchmark_revisions(manifest)
+    raise ValueError(
+        "Unsupported manifest format: expected one of 'gpuSpecs', 'aiModel', or 'benchmark'"
+    )
+
+
 def _fetch_existing_revision(
     api_base_url: str,
     revision_id: str,

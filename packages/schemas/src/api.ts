@@ -131,6 +131,50 @@ export const CatalogGpuListResponse = z.strictObject({
 });
 export type CatalogGpuListResponse = z.infer<typeof CatalogGpuListResponse>;
 
+export const CatalogModelVariantEntry = z.strictObject({
+  variant: ModelVariant,
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogModelVariantEntry = z.infer<typeof CatalogModelVariantEntry>;
+
+export const CatalogModelItem = z.strictObject({
+  model: AiModel,
+  variants: z.array(CatalogModelVariantEntry),
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogModelItem = z.infer<typeof CatalogModelItem>;
+
+export const CatalogModelListResponse = z.strictObject({
+  items: z.array(CatalogModelItem),
+});
+export type CatalogModelListResponse = z.infer<typeof CatalogModelListResponse>;
+
+export const CatalogBenchmarkResultEntry = z.strictObject({
+  result: BenchmarkResult,
+  hardware: Hardware,
+  manufacturer: Manufacturer,
+  variant: ModelVariant.optional(),
+  model: AiModel.optional(),
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogBenchmarkResultEntry = z.infer<
+  typeof CatalogBenchmarkResultEntry
+>;
+
+export const CatalogBenchmarkItem = z.strictObject({
+  benchmark: Benchmark,
+  results: z.array(CatalogBenchmarkResultEntry),
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogBenchmarkItem = z.infer<typeof CatalogBenchmarkItem>;
+
+export const CatalogBenchmarkListResponse = z.strictObject({
+  items: z.array(CatalogBenchmarkItem),
+});
+export type CatalogBenchmarkListResponse = z.infer<
+  typeof CatalogBenchmarkListResponse
+>;
+
 export const ApiErrorResponse = z.strictObject({
   error: z.strictObject({
     code: name,

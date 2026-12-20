@@ -1,0 +1,33 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "Google",
+    "url": "https://huggingface.co/google/gemma-2-9b-it",
+    "retrievedAt": "2026-12-20T17:00:00Z",
+    "locator": "Official Hugging Face Model Card & config.json (9.24B parameters, torch_dtype: bfloat16, max_position_embeddings: 8192)"
+  },
+  "aiModel": {
+    "name": "Gemma 2",
+    "slug": "gemma-2",
+    "developer": "Google"
+  },
+  "variants": [
+    {
+      "name": "Gemma 2 9B IT",
+      "slug": "gemma-2-9b-it",
+      "parameters": {
+        "rawValue": "9.24B",
+        "normalizedValue": "9240000000",
+        "rawUnit": "parameters"
+      },
+      "precision": {
+        "value": "BF16",
+        "rawValue": "bfloat16"
+      },
+      "contextTokens": {
+        "rawValue": "8192",
+        "rawUnit": "tokens"
+      }
+    }
+  ]
+}

@@ -1,7 +1,13 @@
 import {
+  type CatalogBenchmarkItem,
+  CatalogBenchmarkItem as CatalogBenchmarkItemSchema,
+  CatalogBenchmarkListResponse,
   type CatalogGpuItem,
   CatalogGpuItem as CatalogGpuItemSchema,
   CatalogGpuListResponse,
+  type CatalogModelItem,
+  CatalogModelItem as CatalogModelItemSchema,
+  CatalogModelListResponse,
   type DataRevision,
   RevisionListResponse,
 } from "@matrixbase/schemas";
@@ -63,6 +69,78 @@ export async function fetchCatalogGpuBySlug(
   return { status: "ok", data: parsed.data };
 }
 
+export async function fetchCatalogModels(): Promise<
+  FetchResult<CatalogModelItem[]>
+> {
+  const response = await fetchJson("/api/v1/catalog/models");
+  if (!response || response.status >= 500 || !response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogModelListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data.items };
+}
+
+export async function fetchCatalogModelBySlug(
+  slug: string,
+): Promise<FetchResult<CatalogModelItem>> {
+  const response = await fetchJson(
+    `/api/v1/catalog/models/${encodeURIComponent(slug)}`,
+  );
+  if (!response || response.status >= 500) {
+    return { status: "unavailable" };
+  }
+  if (response.status === 404) {
+    return { status: "not_found" };
+  }
+  if (!response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogModelItemSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data };
+}
+
+export async function fetchCatalogBenchmarks(): Promise<
+  FetchResult<CatalogBenchmarkItem[]>
+> {
+  const response = await fetchJson("/api/v1/catalog/benchmarks");
+  if (!response || response.status >= 500 || !response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogBenchmarkListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data.items };
+}
+
+export async function fetchCatalogBenchmarkBySlug(
+  slug: string,
+): Promise<FetchResult<CatalogBenchmarkItem>> {
+  const response = await fetchJson(
+    `/api/v1/catalog/benchmarks/${encodeURIComponent(slug)}`,
+  );
+  if (!response || response.status >= 500) {
+    return { status: "unavailable" };
+  }
+  if (response.status === 404) {
+    return { status: "not_found" };
+  }
+  if (!response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogBenchmarkItemSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data };
+}
+
 export async function fetchVerifiedRevisions(
   entity: string,
   recordId: string,
@@ -103,4 +181,35 @@ export function formatOptional(
 ): string {
   if (value === undefined) return "Not published";
   return `${value.toLocaleString("en-US")} ${unit}`;
+}
+
+export function formatParameters(count: number | undefined): string {
+  if (count === undefined) return "Not published";
+  if (count >= 1_000_000_000) {
+    const billions = count / 1_000_000_000;
+    const formatted = Number.isInteger(billions)
+      ? billions.toFixed(0)
+      : billions.toFixed(2).replace(/\.?0+$/, "");
+    return `${formatted}B (${count.toLocaleString("en-US")})`;
+  }
+  if (count >= 1_000_000) {
+    const millions = count / 1_000_000;
+    const formatted = Number.isInteger(millions)
+      ? millions.toFixed(0)
+      : millions.toFixed(2).replace(/\.?0+$/, "");
+    return `${formatted}M (${count.toLocaleString("en-US")})`;
+  }
+  return count.toLocaleString("en-US");
+}
+
+export function formatContextTokens(tokens: number | undefined): string {
+  if (tokens === undefined) return "Not published";
+  if (tokens >= 1024 && tokens % 1024 === 0) {
+    const k = tokens / 1024;
+    if (k >= 1024 && k % 1024 === 0) {
+      return `${k / 1024}M (${tokens.toLocaleString("en-US")})`;
+    }
+    return `${k.toLocaleString("en-US")}K (${tokens.toLocaleString("en-US")})`;
+  }
+  return `${tokens.toLocaleString("en-US")} tokens`;
 }

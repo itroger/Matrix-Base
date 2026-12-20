@@ -9,7 +9,10 @@ from unittest.mock import patch
 
 from matrixbase_ingestion import (
     AmbiguousUnitError,
+    build_benchmark_revisions,
     build_gpu_revisions,
+    build_manifest_revisions,
+    build_model_revisions,
     parse_memory_bytes,
     parse_positive_float,
     parse_positive_int,
@@ -196,6 +199,60 @@ class PipelineTests(unittest.TestCase):
             bundle = build_gpu_revisions(manifest)
             self.assertEqual(manifest["source"]["kind"], "official")
             self.assertGreaterEqual(len(bundle["revisions"]), 13)
+
+    def test_verified_model_manifests_normalize_cleanly(self) -> None:
+        manifests_dir = Path(__file__).resolve().parents[1] / "manifests" / "models"
+        files = sorted(manifests_dir.glob("*.json"))
+        self.assertGreaterEqual(len(files), 3)
+        for path in files:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            bundle = build_manifest_revisions(manifest)
+            self.assertEqual(manifest["source"]["kind"], "official")
+            self.assertEqual(len(bundle["ids"]["variantIds"]), 1)
+            fields = {(r["entity"], r["field"]): r for r in bundle["revisions"]}
+            self.assertIn(("aiModel", "name"), fields)
+            self.assertIn(("aiModel", "developer"), fields)
+            self.assertIn(("modelVariant", "parameters"), fields)
+            self.assertIn(("modelVariant", "precision"), fields)
+            self.assertIn(("modelVariant", "contextTokens"), fields)
+
+    def test_build_benchmark_revisions_preserves_environment_and_scope(self) -> None:
+        fixture = {
+            "source": FIXTURE_MANIFEST["source"],
+            "benchmark": {
+                "name": "Fixture Throughput Suite",
+                "slug": "fixture-throughput-suite",
+                "version": "1.0",
+                "metric": "Throughput",
+                "unit": "tokens/s",
+                "higherIsBetter": True,
+            },
+            "results": [
+                {
+                    "hardwareSlug": "fixture-gpu-24g",
+                    "variantSlug": "fixture-model-8b",
+                    "value": {"rawValue": "124.5", "rawUnit": "tokens/s"},
+                    "scope": "tg128-q4-k-m",
+                    "observedAt": "2026-01-14T12:00:00Z",
+                    "environment": {
+                        "os": "Ubuntu 24.04",
+                        "driver": "565.57.01",
+                        "runtime": "llama.cpp b4500 CUDA 12.6",
+                        "configuration": "ctx=4096, ngl=99, fa=1",
+                    },
+                }
+            ],
+        }
+        bundle = build_benchmark_revisions(fixture)
+        self.assertEqual(len(bundle["ids"]["resultIds"]), 1)
+        fields = {(r["entity"], r["field"]): r for r in bundle["revisions"]}
+        self.assertEqual(fields[("benchmark", "higherIsBetter")]["value"], True)
+        self.assertAlmostEqual(fields[("benchmarkResult", "value")]["value"], 124.5)
+        self.assertEqual(
+            fields[("benchmarkResult", "environment")]["value"]["runtime"],
+            "llama.cpp b4500 CUDA 12.6",
+        )
+        self.assertIn(("benchmarkResult", "variantId"), fields)
 
 
 if __name__ == "__main__":

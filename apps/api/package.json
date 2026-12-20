@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "verify:m3": "bun src/verify-m3.ts",
-    "import:m5": "bun src/import-m5.ts"
+    "import:m5": "bun src/import-m5.ts",
+    "import:m6": "bun src/import-m6.ts"
   },
   "dependencies": {
     "@matrixbase/database": "workspace:*",

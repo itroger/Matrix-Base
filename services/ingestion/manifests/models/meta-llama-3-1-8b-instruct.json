@@ -1,0 +1,33 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "Meta",
+    "url": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct",
+    "retrievedAt": "2026-12-20T17:00:00Z",
+    "locator": "Official Hugging Face Model Card & config.json (torch_dtype, max_position_embeddings, safetensors parameter count)"
+  },
+  "aiModel": {
+    "name": "Llama 3.1",
+    "slug": "meta-llama-3-1",
+    "developer": "Meta"
+  },
+  "variants": [
+    {
+      "name": "Llama 3.1 8B Instruct",
+      "slug": "llama-3-1-8b-instruct",
+      "parameters": {
+        "rawValue": "8,030,261,248",
+        "normalizedValue": "8030261248",
+        "rawUnit": "parameters"
+      },
+      "precision": {
+        "value": "BF16",
+        "rawValue": "bfloat16"
+      },
+      "contextTokens": {
+        "rawValue": "131072",
+        "rawUnit": "tokens"
+      }
+    }
+  ]
+}

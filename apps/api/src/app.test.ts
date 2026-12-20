@@ -35,7 +35,13 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeDefined();
   expect(spec.paths["/api/v1/publish"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/gpus"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/models"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/models/{slug}"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/benchmarks"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
+  expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
+  expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
@@ -88,6 +94,18 @@ test("write, review and publish endpoints enforce fail-closed authentication and
       return [];
     },
     async getCatalogGpuBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogModels() {
+      return [];
+    },
+    async getCatalogModelBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogBenchmarks() {
+      return [];
+    },
+    async getCatalogBenchmarkBySlug() {
       throw new Error("not expected");
     },
   };
@@ -177,4 +195,20 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   const gpus = await authedApp.request("/api/v1/catalog/gpus");
   expect(gpus.status).toBe(200);
   expect(await gpus.json()).toEqual({ items: [] });
+
+  const models = await authedApp.request("/api/v1/catalog/models");
+  expect(models.status).toBe(200);
+  expect(await models.json()).toEqual({ items: [] });
+
+  const benchmarks = await authedApp.request("/api/v1/catalog/benchmarks");
+  expect(benchmarks.status).toBe(200);
+  expect(await benchmarks.json()).toEqual({ items: [] });
+
+  // Invalid slugs rejected with 400
+  expect(
+    (await authedApp.request("/api/v1/catalog/models/INVALID_SLUG")).status,
+  ).toBe(400);
+  expect(
+    (await authedApp.request("/api/v1/catalog/benchmarks/INVALID_SLUG")).status,
+  ).toBe(400);
 });

@@ -1,0 +1,34 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "Alibaba Cloud (Qwen)",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct",
+    "retrievedAt": "2026-12-20T17:00:00Z",
+    "locator": "Official Hugging Face Model Card & config.json (Number of Parameters: 7.61B, torch_dtype: bfloat16, Full 131,072 context)"
+  },
+  "aiModel": {
+    "name": "Qwen2.5",
+    "slug": "qwen-2-5",
+    "developer": "Alibaba Cloud (Qwen)"
+  },
+  "variants": [
+    {
+      "name": "Qwen2.5 7B Instruct",
+      "slug": "qwen-2-5-7b-instruct",
+      "parameters": {
+        "rawValue": "7.61B",
+        "normalizedValue": "7610000000",
+        "rawUnit": "parameters"
+      },
+      "precision": {
+        "value": "BF16",
+        "rawValue": "bfloat16"
+      },
+      "contextTokens": {
+        "rawValue": "131,072",
+        "normalizedValue": "131072",
+        "rawUnit": "tokens"
+      }
+    }
+  ]
+}

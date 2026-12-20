@@ -8,7 +8,7 @@ import os
 import sys
 from pathlib import Path
 
-from .pipeline import build_gpu_revisions, submit_revisions
+from .pipeline import build_manifest_revisions, submit_revisions
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "submit":
         bundles = [
-            build_gpu_revisions(json.loads(path.read_text(encoding="utf-8")))
+            build_manifest_revisions(json.loads(path.read_text(encoding="utf-8")))
             for path in args.manifests
         ]
         if args.dry_run:

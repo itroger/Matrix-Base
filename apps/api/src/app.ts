@@ -180,6 +180,42 @@ export function createApp(
       }
       const item = await catalog.getCatalogGpuBySlug(parsedSlug.data);
       return c.json(item, 200);
+    })
+    .get("/api/v1/catalog/models", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogModels();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/models/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid AI model slug format",
+        );
+      }
+      const item = await catalog.getCatalogModelBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    })
+    .get("/api/v1/catalog/benchmarks", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogBenchmarks();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/benchmarks/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid benchmark slug format",
+        );
+      }
+      const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
+      return c.json(item, 200);
     });
 
   app.onError((err, c) => {
