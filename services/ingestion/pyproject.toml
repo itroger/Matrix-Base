@@ -1,0 +1,9 @@
+[project]
+name = "matrixbase-ingestion"
+version = "0.1.0"
+description = "MatrixBase data ingestion service"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.uv]
+package = false
