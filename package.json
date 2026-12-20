@@ -20,7 +20,8 @@
     "db:check": "bun apps/api/src/check-infra.ts",
     "db:down": "docker compose down",
     "db:generate": "bun --filter @matrixbase/database db:generate",
-    "db:migrate": "bun --filter @matrixbase/database db:migrate"
+    "db:migrate": "bun --filter @matrixbase/database db:migrate",
+    "db:verify": "bun --filter @matrixbase/database db:verify"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

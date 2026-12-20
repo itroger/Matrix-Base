@@ -1,2 +1,495 @@
-// Domain schemas are deliberately deferred until their data contracts are approved.
-export {};
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  date,
+  doublePrecision,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export interface BenchmarkEnvironment {
+  os: string;
+  driver: string;
+  runtime: string;
+  configuration: string;
+}
+
+export const hardwareKindEnum = pgEnum("hardware_kind", ["gpu", "cpu", "npu"]);
+
+export const dataSourceKindEnum = pgEnum("data_source_kind", [
+  "official",
+  "independent",
+  "aggregator",
+  "community",
+]);
+
+export const domainEntityEnum = pgEnum("domain_entity", [
+  "manufacturer",
+  "architecture",
+  "hardware",
+  "gpuSpecs",
+  "aiModel",
+  "modelVariant",
+  "benchmark",
+  "benchmarkResult",
+]);
+
+export const reviewStatusEnum = pgEnum("review_status", [
+  "pending",
+  "verified",
+  "rejected",
+]);
+
+const slugPattern = "^[a-z0-9]+(-[a-z0-9]+)*$";
+const httpUrlPattern = "^https?://";
+
+export const manufacturers = pgTable(
+  "manufacturers",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check(
+      "manufacturers_name_non_empty",
+      sql`length(btrim(${table.name})) > 0`,
+    ),
+    check(
+      "manufacturers_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+  ],
+);
+
+export const architectures = pgTable(
+  "architectures",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    manufacturerId: uuid("manufacturer_id")
+      .notNull()
+      .references(() => manufacturers.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("architectures_manufacturer_id_idx").on(table.manufacturerId),
+    check(
+      "architectures_name_non_empty",
+      sql`length(btrim(${table.name})) > 0`,
+    ),
+    check(
+      "architectures_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+  ],
+);
+
+export const hardware = pgTable(
+  "hardware",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    manufacturerId: uuid("manufacturer_id")
+      .notNull()
+      .references(() => manufacturers.id, { onDelete: "restrict" }),
+    kind: hardwareKindEnum("kind").notNull(),
+    releasedOn: date("released_on", { mode: "string" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("hardware_id_kind_unique").on(table.id, table.kind),
+    index("hardware_manufacturer_id_idx").on(table.manufacturerId),
+    index("hardware_kind_idx").on(table.kind),
+    check("hardware_name_non_empty", sql`length(btrim(${table.name})) > 0`),
+    check(
+      "hardware_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+  ],
+);
+
+export const gpuSpecs = pgTable(
+  "gpu_specs",
+  {
+    hardwareId: uuid("hardware_id").primaryKey(),
+    hardwareKind: hardwareKindEnum("hardware_kind").notNull().default("gpu"),
+    architectureId: uuid("architecture_id")
+      .notNull()
+      .references(() => architectures.id, { onDelete: "restrict" }),
+    memoryBytes: bigint("memory_bytes", { mode: "number" }).notNull(),
+    memoryType: text("memory_type").notNull(),
+    busWidthBits: integer("bus_width_bits"),
+    bandwidthGBps: doublePrecision("bandwidth_gbps"),
+    baseClockMHz: doublePrecision("base_clock_mhz"),
+    boostClockMHz: doublePrecision("boost_clock_mhz"),
+    boardPowerW: doublePrecision("board_power_w"),
+    shaderCores: integer("shader_cores"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: "gpu_specs_hardware_gpu_fk",
+      columns: [table.hardwareId, table.hardwareKind],
+      foreignColumns: [hardware.id, hardware.kind],
+    })
+      .onDelete("cascade")
+      .onUpdate("restrict"),
+    index("gpu_specs_architecture_id_idx").on(table.architectureId),
+    check("gpu_specs_hardware_kind_is_gpu", sql`${table.hardwareKind} = 'gpu'`),
+    check("gpu_specs_memory_bytes_positive", sql`${table.memoryBytes} > 0`),
+    check(
+      "gpu_specs_memory_type_non_empty",
+      sql`length(btrim(${table.memoryType})) > 0`,
+    ),
+    check(
+      "gpu_specs_bus_width_bits_positive",
+      sql`${table.busWidthBits} IS NULL OR ${table.busWidthBits} > 0`,
+    ),
+    check(
+      "gpu_specs_bandwidth_gbps_positive",
+      sql`${table.bandwidthGBps} IS NULL OR (${table.bandwidthGBps} > 0 AND ${table.bandwidthGBps} <> 'Infinity'::double precision AND ${table.bandwidthGBps} <> 'NaN'::double precision)`,
+    ),
+    check(
+      "gpu_specs_base_clock_mhz_positive",
+      sql`${table.baseClockMHz} IS NULL OR (${table.baseClockMHz} > 0 AND ${table.baseClockMHz} <> 'Infinity'::double precision AND ${table.baseClockMHz} <> 'NaN'::double precision)`,
+    ),
+    check(
+      "gpu_specs_boost_clock_mhz_positive",
+      sql`${table.boostClockMHz} IS NULL OR (${table.boostClockMHz} > 0 AND ${table.boostClockMHz} <> 'Infinity'::double precision AND ${table.boostClockMHz} <> 'NaN'::double precision)`,
+    ),
+    check(
+      "gpu_specs_board_power_w_positive",
+      sql`${table.boardPowerW} IS NULL OR (${table.boardPowerW} > 0 AND ${table.boardPowerW} <> 'Infinity'::double precision AND ${table.boardPowerW} <> 'NaN'::double precision)`,
+    ),
+    check(
+      "gpu_specs_shader_cores_positive",
+      sql`${table.shaderCores} IS NULL OR ${table.shaderCores} > 0`,
+    ),
+  ],
+);
+
+export const aiModels = pgTable(
+  "ai_models",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    developer: text("developer").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("ai_models_name_non_empty", sql`length(btrim(${table.name})) > 0`),
+    check(
+      "ai_models_developer_non_empty",
+      sql`length(btrim(${table.developer})) > 0`,
+    ),
+    check(
+      "ai_models_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+  ],
+);
+
+export const modelVariants = pgTable(
+  "model_variants",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    modelId: uuid("model_id")
+      .notNull()
+      .references(() => aiModels.id, { onDelete: "restrict" }),
+    parameters: bigint("parameters", { mode: "number" }),
+    precision: text("precision"),
+    contextTokens: bigint("context_tokens", { mode: "number" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("model_variants_model_id_idx").on(table.modelId),
+    check(
+      "model_variants_name_non_empty",
+      sql`length(btrim(${table.name})) > 0`,
+    ),
+    check(
+      "model_variants_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+    check(
+      "model_variants_parameters_positive",
+      sql`${table.parameters} IS NULL OR ${table.parameters} > 0`,
+    ),
+    check(
+      "model_variants_precision_non_empty",
+      sql`${table.precision} IS NULL OR length(btrim(${table.precision})) > 0`,
+    ),
+    check(
+      "model_variants_context_tokens_positive",
+      sql`${table.contextTokens} IS NULL OR ${table.contextTokens} > 0`,
+    ),
+  ],
+);
+
+export const benchmarks = pgTable(
+  "benchmarks",
+  {
+    id: uuid("id").primaryKey(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    version: text("version").notNull(),
+    metric: text("metric").notNull(),
+    unit: text("unit").notNull(),
+    higherIsBetter: boolean("higher_is_better").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    check("benchmarks_name_non_empty", sql`length(btrim(${table.name})) > 0`),
+    check(
+      "benchmarks_slug_format",
+      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
+    ),
+    check(
+      "benchmarks_version_non_empty",
+      sql`length(btrim(${table.version})) > 0`,
+    ),
+    check(
+      "benchmarks_metric_non_empty",
+      sql`length(btrim(${table.metric})) > 0`,
+    ),
+    check("benchmarks_unit_non_empty", sql`length(btrim(${table.unit})) > 0`),
+  ],
+);
+
+export const benchmarkResults = pgTable(
+  "benchmark_results",
+  {
+    id: uuid("id").primaryKey(),
+    benchmarkId: uuid("benchmark_id")
+      .notNull()
+      .references(() => benchmarks.id, { onDelete: "restrict" }),
+    hardwareId: uuid("hardware_id")
+      .notNull()
+      .references(() => hardware.id, { onDelete: "restrict" }),
+    variantId: uuid("variant_id").references(() => modelVariants.id, {
+      onDelete: "restrict",
+    }),
+    value: doublePrecision("value").notNull(),
+    scope: text("scope").notNull(),
+    environment: jsonb("environment").$type<BenchmarkEnvironment>().notNull(),
+    observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("benchmark_results_benchmark_id_idx").on(table.benchmarkId),
+    index("benchmark_results_hardware_id_idx").on(table.hardwareId),
+    index("benchmark_results_variant_id_idx").on(table.variantId),
+    index("benchmark_results_observed_at_idx").on(table.observedAt),
+    check(
+      "benchmark_results_value_finite",
+      sql`${table.value} <> 'Infinity'::double precision AND ${table.value} <> '-Infinity'::double precision AND ${table.value} <> 'NaN'::double precision`,
+    ),
+    check(
+      "benchmark_results_scope_non_empty",
+      sql`length(btrim(${table.scope})) > 0`,
+    ),
+    check(
+      "benchmark_results_environment_valid",
+      sql`jsonb_typeof(${table.environment}) = 'object'
+        AND coalesce(jsonb_typeof(${table.environment} -> 'os') = 'string' AND length(btrim(${table.environment} ->> 'os')) > 0, false)
+        AND coalesce(jsonb_typeof(${table.environment} -> 'driver') = 'string' AND length(btrim(${table.environment} ->> 'driver')) > 0, false)
+        AND coalesce(jsonb_typeof(${table.environment} -> 'runtime') = 'string' AND length(btrim(${table.environment} ->> 'runtime')) > 0, false)
+        AND coalesce(jsonb_typeof(${table.environment} -> 'configuration') = 'string' AND length(btrim(${table.environment} ->> 'configuration')) > 0, false)`,
+    ),
+  ],
+);
+
+export const dataSources = pgTable(
+  "data_sources",
+  {
+    id: uuid("id").primaryKey(),
+    kind: dataSourceKindEnum("kind").notNull(),
+    publisher: text("publisher").notNull(),
+    url: text("url").notNull(),
+    retrievedAt: timestamp("retrieved_at", { withTimezone: true }).notNull(),
+    locator: text("locator").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("data_sources_kind_idx").on(table.kind),
+    index("data_sources_retrieved_at_idx").on(table.retrievedAt),
+    check(
+      "data_sources_publisher_non_empty",
+      sql`length(btrim(${table.publisher})) > 0`,
+    ),
+    check(
+      "data_sources_url_http",
+      sql`${table.url} ~* ${sql.raw(`'${httpUrlPattern}'`)}`,
+    ),
+    check(
+      "data_sources_locator_non_empty",
+      sql`length(btrim(${table.locator})) > 0`,
+    ),
+  ],
+);
+
+export const dataRevisions = pgTable(
+  "data_revisions",
+  {
+    id: uuid("id").primaryKey(),
+    entity: domainEntityEnum("entity").notNull(),
+    recordId: uuid("record_id").notNull(),
+    field: text("field").notNull(),
+    value: jsonb("value").notNull(),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => dataSources.id, { onDelete: "restrict" }),
+    rawValue: text("raw_value").notNull(),
+    rawUnit: text("raw_unit"),
+    status: reviewStatusEnum("status").notNull().default("pending"),
+    reviewerId: uuid("reviewer_id"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    rejectionReason: text("rejection_reason"),
+    supersedesId: uuid("supersedes_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("data_revisions_id_target_unique").on(
+      table.id,
+      table.entity,
+      table.recordId,
+      table.field,
+    ),
+    foreignKey({
+      name: "data_revisions_supersedes_same_field_fk",
+      columns: [table.supersedesId, table.entity, table.recordId, table.field],
+      foreignColumns: [table.id, table.entity, table.recordId, table.field],
+    }).onDelete("restrict"),
+    index("data_revisions_target_idx").on(
+      table.entity,
+      table.recordId,
+      table.field,
+    ),
+    index("data_revisions_source_id_idx").on(table.sourceId),
+    index("data_revisions_status_idx").on(table.status),
+    uniqueIndex("data_revisions_verified_root_unique")
+      .on(table.entity, table.recordId, table.field)
+      .where(
+        sql`${table.status} = 'verified' AND ${table.supersedesId} IS NULL`,
+      ),
+    uniqueIndex("data_revisions_verified_supersedes_unique")
+      .on(table.supersedesId)
+      .where(
+        sql`${table.status} = 'verified' AND ${table.supersedesId} IS NOT NULL`,
+      ),
+    check(
+      "data_revisions_field_mutable",
+      sql`length(btrim(${table.field})) > 0
+        AND ${table.field} <> 'id'
+        AND NOT (${table.entity} = 'gpuSpecs' AND ${table.field} = 'hardwareId')`,
+    ),
+    check(
+      "data_revisions_raw_value_non_empty",
+      sql`length(btrim(${table.rawValue})) > 0`,
+    ),
+    check(
+      "data_revisions_raw_unit_non_empty",
+      sql`${table.rawUnit} IS NULL OR length(btrim(${table.rawUnit})) > 0`,
+    ),
+    check(
+      "data_revisions_no_self_supersede",
+      sql`${table.supersedesId} IS NULL OR ${table.supersedesId} <> ${table.id}`,
+    ),
+    check(
+      "data_revisions_review_state_valid",
+      sql`(
+        ${table.status} = 'pending'
+        AND ${table.reviewerId} IS NULL
+        AND ${table.reviewedAt} IS NULL
+        AND ${table.rejectionReason} IS NULL
+      ) OR (
+        ${table.status} = 'verified'
+        AND ${table.reviewerId} IS NOT NULL
+        AND ${table.reviewedAt} IS NOT NULL
+        AND ${table.rejectionReason} IS NULL
+      ) OR (
+        ${table.status} = 'rejected'
+        AND ${table.reviewerId} IS NOT NULL
+        AND ${table.reviewedAt} IS NOT NULL
+        AND ${table.rejectionReason} IS NOT NULL
+        AND length(btrim(${table.rejectionReason})) > 0
+      )`,
+    ),
+  ],
+);
+
+export const schema = {
+  hardwareKindEnum,
+  dataSourceKindEnum,
+  domainEntityEnum,
+  reviewStatusEnum,
+  manufacturers,
+  architectures,
+  hardware,
+  gpuSpecs,
+  aiModels,
+  modelVariants,
+  benchmarks,
+  benchmarkResults,
+  dataSources,
+  dataRevisions,
+};

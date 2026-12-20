@@ -52,9 +52,13 @@ bun run test
 bun run build
 ```
 
-Run database migration commands only after the domain schema is defined; supply
-DATABASE_URL to Drizzle Kit explicitly (for example
-`DATABASE_URL=postgres://matrixbase:matrixbase@localhost:5432/matrixbase bun run db:generate`).
+Run database migration and storage verification commands with `DATABASE_URL` set (for example from `.env`):
+
+```sh
+bun run db:generate
+bun run db:migrate
+bun run db:verify
+```
 
 ## Project structure
 
@@ -75,4 +79,5 @@ phase document for the initialization environment limitations.
 
 ## Phase 2
 
-See [M1 setup, domain contracts and evidence rules](docs/phase-2-m1.md).
+- [M1 setup, domain contracts and evidence rules](docs/phase-2-m1.md)
+- [M2 storage schema, migrations and constraint verification](docs/phase-2-m2.md)

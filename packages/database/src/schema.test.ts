@@ -1,0 +1,88 @@
+import { expect, test } from "bun:test";
+import { getTableColumns, getTableName } from "drizzle-orm";
+import {
+  aiModels,
+  architectures,
+  benchmarkResults,
+  benchmarks,
+  dataRevisions,
+  dataSourceKindEnum,
+  dataSources,
+  domainEntityEnum,
+  gpuSpecs,
+  hardware,
+  hardwareKindEnum,
+  manufacturers,
+  modelVariants,
+  reviewStatusEnum,
+  schema,
+} from "./schema";
+
+test("exports all M2 domain tables and enums with expected SQL names", () => {
+  const tableNames = [
+    manufacturers,
+    architectures,
+    hardware,
+    gpuSpecs,
+    aiModels,
+    modelVariants,
+    benchmarks,
+    benchmarkResults,
+    dataSources,
+    dataRevisions,
+  ].map((table) => getTableName(table));
+
+  expect(tableNames).toEqual([
+    "manufacturers",
+    "architectures",
+    "hardware",
+    "gpu_specs",
+    "ai_models",
+    "model_variants",
+    "benchmarks",
+    "benchmark_results",
+    "data_sources",
+    "data_revisions",
+  ]);
+
+  expect(hardwareKindEnum.enumValues).toEqual(["gpu", "cpu", "npu"]);
+  expect(dataSourceKindEnum.enumValues).toEqual([
+    "official",
+    "independent",
+    "aggregator",
+    "community",
+  ]);
+  expect(domainEntityEnum.enumValues).toEqual([
+    "manufacturer",
+    "architecture",
+    "hardware",
+    "gpuSpecs",
+    "aiModel",
+    "modelVariant",
+    "benchmark",
+    "benchmarkResult",
+  ]);
+  expect(reviewStatusEnum.enumValues).toEqual([
+    "pending",
+    "verified",
+    "rejected",
+  ]);
+  expect(Object.keys(schema)).toHaveLength(14);
+});
+
+test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {
+  expect(getTableColumns(gpuSpecs).memoryBytes.dataType).toBe("number");
+  expect(getTableColumns(gpuSpecs).memoryBytes.columnType).toBe("PgBigInt53");
+  expect(getTableColumns(modelVariants).parameters.columnType).toBe(
+    "PgBigInt53",
+  );
+  expect(getTableColumns(modelVariants).contextTokens.columnType).toBe(
+    "PgBigInt53",
+  );
+});
+
+test("gpu_specs primary key is hardware_id and enforces GPU hardware kind", () => {
+  const columns = getTableColumns(gpuSpecs);
+  expect(columns.hardwareId.primary).toBe(true);
+  expect(columns.hardwareKind.default).toBe("gpu");
+});
