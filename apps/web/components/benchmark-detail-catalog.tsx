@@ -17,6 +17,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { BenchmarkChart } from "./benchmark-chart";
@@ -83,6 +84,7 @@ export function BenchmarkDetailCatalog({
 }: {
   item: CatalogBenchmarkItem;
 }) {
+  const t = useTranslations("Benchmarks");
   const { benchmark, results } = item;
 
   const scopes = useMemo(() => {
@@ -133,7 +135,7 @@ export function BenchmarkDetailCatalog({
     () =>
       [
         columnHelper.accessor("hardwareName", {
-          header: "Hardware",
+          header: t("colHardware"),
           cell: (info) => (
             <div>
               <Link
@@ -149,14 +151,16 @@ export function BenchmarkDetailCatalog({
           ),
         }),
         columnHelper.accessor("variantName", {
-          header: "Model / Variant",
+          header: t("colModelVariant"),
           sortUndefined: "last",
           cell: (info) => {
             const { modelName, modelSlug } = info.row.original;
             const variantName = info.getValue();
             if (!modelName || !modelSlug) {
               return (
-                <span className="text-muted-foreground">Hardware-only</span>
+                <span className="text-muted-foreground">
+                  {t("hardwareOnly")}
+                </span>
               );
             }
             return (
@@ -185,7 +189,7 @@ export function BenchmarkDetailCatalog({
           ),
         }),
         columnHelper.accessor("scope", {
-          header: "Scope",
+          header: t("colScope"),
           cell: (info) => (
             <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
               {info.getValue()}
@@ -193,30 +197,38 @@ export function BenchmarkDetailCatalog({
           ),
         }),
         columnHelper.accessor("runtime", {
-          header: "Environment",
+          header: t("colEnvironment"),
           cell: (info) => (
             <div className="space-y-0.5 text-xs text-muted-foreground">
               <div>
-                <span className="font-medium text-foreground">Runtime:</span>{" "}
+                <span className="font-medium text-foreground">
+                  {t("runtimeLabel")}
+                </span>{" "}
                 {info.row.original.runtime}
               </div>
               <div>
-                <span className="font-medium text-foreground">Driver:</span>{" "}
+                <span className="font-medium text-foreground">
+                  {t("driverLabel")}
+                </span>{" "}
                 {info.row.original.driver}
               </div>
               <div>
-                <span className="font-medium text-foreground">OS:</span>{" "}
+                <span className="font-medium text-foreground">
+                  {t("osLabel")}
+                </span>{" "}
                 {info.row.original.os}
               </div>
               <div>
-                <span className="font-medium text-foreground">Config:</span>{" "}
+                <span className="font-medium text-foreground">
+                  {t("configLabel")}
+                </span>{" "}
                 {info.row.original.configuration}
               </div>
             </div>
           ),
         }),
         columnHelper.accessor("observedAt", {
-          header: "Observed",
+          header: t("colObserved"),
           cell: (info) => (
             <span className="text-xs tabular-nums text-muted-foreground">
               {info.getValue().slice(0, 10)}
@@ -224,7 +236,7 @@ export function BenchmarkDetailCatalog({
           ),
         }),
       ] as ColumnDef<typeof features, BenchmarkResultRow, unknown>[],
-    [benchmark.metric, benchmark.unit],
+    [benchmark.metric, benchmark.unit, t],
   );
 
   const table = useTable({
@@ -260,7 +272,7 @@ export function BenchmarkDetailCatalog({
     <div className="mt-8 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative flex-1 min-w-56">
-          <span className="sr-only">Filter benchmark results</span>
+          <span className="sr-only">{t("filterAria")}</span>
           <Search
             size={16}
             aria-hidden="true"
@@ -270,14 +282,14 @@ export function BenchmarkDetailCatalog({
             type="search"
             value={query}
             onChange={(e) => void setQuery(e.target.value)}
-            placeholder="Filter by hardware, model, runtime, or configuration…"
+            placeholder={t("filterPlaceholder")}
             className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </label>
 
         {scopes.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Scope</span>
+            <span className="text-muted-foreground">{t("scopeLabel")}</span>
             <select
               value={activeScope}
               onChange={(e) => void setScope(e.target.value)}
@@ -289,7 +301,7 @@ export function BenchmarkDetailCatalog({
                 </option>
               ))}
               {scopes.length > 1 && (
-                <option value="all">All scopes (table only)</option>
+                <option value="all">{t("allScopes")}</option>
               )}
             </select>
           </label>
@@ -308,9 +320,7 @@ export function BenchmarkDetailCatalog({
         </Card>
       ) : activeScope === "all" && scopes.length > 1 ? (
         <Card className="p-4 text-sm text-muted-foreground">
-          Select a single test scope above to compare results in the interactive
-          chart. MatrixBase never plots incomparable test scopes on the same
-          axis.
+          {t("singleScopeNotice")}
         </Card>
       ) : null}
 
@@ -357,7 +367,7 @@ export function BenchmarkDetailCatalog({
                     colSpan={columns.length}
                     className="px-4 py-8 text-center text-muted-foreground"
                   >
-                    No verified results match the current filter.
+                    {t("noMatch")}
                   </td>
                 </tr>
               ) : (

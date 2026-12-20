@@ -1,8 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import type { ComponentType } from "react";
 import type { PlotParams } from "react-plotly.js/factory";
+
+function ChartLoading() {
+  const t = useTranslations("Benchmarks");
+  return (
+    <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
+      {t("chartLoading")}
+    </div>
+  );
+}
 
 const Plot: ComponentType<PlotParams> = dynamic(
   async () => {
@@ -15,11 +25,7 @@ const Plot: ComponentType<PlotParams> = dynamic(
   },
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-72 items-center justify-center text-sm text-muted-foreground">
-        Loading interactive chart…
-      </div>
-    ),
+    loading: () => <ChartLoading />,
   },
 );
 
@@ -44,6 +50,8 @@ export function BenchmarkChart({
   scope,
   points,
 }: BenchmarkChartProps) {
+  const t = useTranslations("Common");
+
   if (points.length === 0) {
     return null;
   }
@@ -51,7 +59,7 @@ export function BenchmarkChart({
   const ordered = [...points].sort((a, b) =>
     higherIsBetter ? a.value - b.value : b.value - a.value,
   );
-
+  const direction = higherIsBetter ? t("higherIsBetter") : t("lowerIsBetter");
   const height = Math.max(240, ordered.length * 56 + 110);
 
   return (
@@ -82,7 +90,7 @@ export function BenchmarkChart({
           paper_bgcolor: "rgba(0,0,0,0)",
           plot_bgcolor: "rgba(0,0,0,0)",
           title: {
-            text: `${metric} — ${scope} (${higherIsBetter ? "Higher is better" : "Lower is better"})`,
+            text: `${metric} — ${scope} (${direction})`,
             font: { size: 14 },
           },
           xaxis: {

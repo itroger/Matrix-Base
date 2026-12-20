@@ -2,19 +2,16 @@
 
 import { EvidenceArtifactListResponse } from "@matrixbase/schemas";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { getApiV1RevisionsIdEvidence } from "../lib/generated/api";
 
 export function RevisionEvidence({ revisionId }: { revisionId: string }) {
+  const t = useTranslations("Review");
   const { data } = useQuery({
     queryKey: ["revision-evidence", revisionId],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/v1/revisions/${encodeURIComponent(revisionId)}/evidence`,
-        { cache: "no-store" },
-      );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const parsed = EvidenceArtifactListResponse.safeParse(
-        await response.json(),
-      );
+      const body = await getApiV1RevisionsIdEvidence(revisionId);
+      const parsed = EvidenceArtifactListResponse.safeParse(body);
       if (!parsed.success) throw new Error("Unexpected evidence response");
       return parsed.data.items;
     },
@@ -25,7 +22,7 @@ export function RevisionEvidence({ revisionId }: { revisionId: string }) {
 
   return (
     <div className="space-y-0.5 text-xs">
-      <span className="text-muted-foreground">Evidence snapshots:</span>
+      <span className="text-muted-foreground">{t("evidenceSnapshots")}</span>
       {data.map((item) => (
         <a
           key={item.id}

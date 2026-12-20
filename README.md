@@ -74,6 +74,8 @@ bun run audit:verify
 bun run semantic:reindex
 bun run semantic:verify
 bun run size:check
+bun run api:generate
+bun run api:check
 ```
 
 Semantic search defaults to the deterministic offline `local` embedding provider. For production neural embeddings set `EMBEDDING_PROVIDER=ai-sdk` with `AI_EMBEDDING_API_KEY` (or `AI_API_KEY`/`OPENAI_API_KEY`) and rebuild with `bun run semantic:reindex`. The grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` is configured.
@@ -134,5 +136,6 @@ phase document for the initialization environment limitations.
 ## Phase 5
 
 - [M12 pgvector semantic search, grounded AI assistant and TanStack Form editorial submission](docs/phase-5-m12.md)
+- [M13 Orval typed API client, complete bilingual localization and live catalog overview](docs/phase-5-m13.md)
 
 Operations and recovery documentation: [docs/operations.md](docs/operations.md).

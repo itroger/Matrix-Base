@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../messages/en.json";
 import { installRelativeFetchBase } from "../test/msw-bun";
 import { RevisionEvidence } from "./revision-evidence";
 
@@ -28,6 +30,16 @@ function makeClient() {
   });
 }
 
+function renderEvidence(revisionId: string) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <QueryClientProvider client={makeClient()}>
+        <RevisionEvidence revisionId={revisionId} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  );
+}
+
 test("RevisionEvidence renders archived evidence links from the API", async () => {
   const revisionId = crypto.randomUUID();
   const artifactId = crypto.randomUUID();
@@ -49,11 +61,7 @@ test("RevisionEvidence renders archived evidence links from the API", async () =
     ),
   );
 
-  render(
-    <QueryClientProvider client={makeClient()}>
-      <RevisionEvidence revisionId={revisionId} />
-    </QueryClientProvider>,
-  );
+  renderEvidence(revisionId);
 
   const link = await screen.findByRole("link", {
     name: /snapshot\.txt/,
@@ -70,11 +78,7 @@ test("RevisionEvidence stays hidden when the revision has no artifacts", async (
       return HttpResponse.json({ items: [] });
     }),
   );
-  const { container } = render(
-    <QueryClientProvider client={makeClient()}>
-      <RevisionEvidence revisionId={crypto.randomUUID()} />
-    </QueryClientProvider>,
-  );
+  const { container } = renderEvidence(crypto.randomUUID());
   await waitFor(() => expect(requested).toBe(true));
   expect(container.textContent).toBe("");
 });

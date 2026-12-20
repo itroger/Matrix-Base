@@ -5,7 +5,9 @@ import { useForm } from "@tanstack/react-form";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { ApiClientError } from "../lib/api-mutator";
 import { authClient } from "../lib/auth-client";
+import { postApiV1Revisions } from "../lib/generated/api";
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
@@ -70,32 +72,23 @@ export function SubmissionWorkbench() {
         }
         const revisionIds: string[] = [];
         for (const [field, fieldValue] of fieldEntries) {
-          const response = await fetch("/api/v1/revisions", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
+          try {
+            const created = await postApiV1Revisions({
               entity: "article",
               recordId: articleId,
               field,
               value: fieldValue,
               rawValue: fieldValue,
               source,
-            }),
-          });
-          if (!response.ok) {
-            let detail = `HTTP ${response.status}`;
-            try {
-              const body = (await response.json()) as {
-                error?: { code?: string; message?: string };
-              };
-              detail = `${body.error?.code ?? response.status}: ${body.error?.message ?? "Request failed"}`;
-            } catch {
-              // Ignore non-JSON error bodies.
-            }
+            });
+            revisionIds.push(created.id);
+          } catch (error) {
+            const detail =
+              error instanceof ApiClientError
+                ? `${error.info?.error?.code ?? error.status}: ${error.info?.error?.message ?? error.message}`
+                : "Request failed";
             throw new Error(`Failed to submit ${field} — ${detail}`);
           }
-          const created = (await response.json()) as { id: string };
-          revisionIds.push(created.id);
         }
         setSubmitted({ articleId, count: revisionIds.length });
         form.reset();

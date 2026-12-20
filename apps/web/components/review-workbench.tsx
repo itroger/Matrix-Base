@@ -30,9 +30,16 @@ import {
   UploadCloud,
   XCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { type FormEvent, useCallback, useMemo, useState } from "react";
+import { ApiClientError } from "../lib/api-mutator";
 import { authClient } from "../lib/auth-client";
+import {
+  getApiV1Revisions,
+  postApiV1Publish,
+  postApiV1RevisionsIdReview,
+} from "../lib/generated/api";
 import { RevisionComments } from "./revision-comments";
 import { RevisionEvidence } from "./revision-evidence";
 
@@ -103,6 +110,8 @@ export function ReviewWorkbench({
 }: {
   initialRevisions: DataRevision[];
 }) {
+  const t = useTranslations("Review");
+  const tCommon = useTranslations("Common");
   const sessionState = authClient.useSession();
   const user = sessionState.data?.user;
   const userRole =
@@ -148,9 +157,7 @@ export function ReviewWorkbench({
   } = useQuery({
     queryKey: ["revisions"],
     queryFn: async () => {
-      const res = await fetch("/api/v1/revisions", { cache: "no-store" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const parsed = RevisionListResponse.safeParse(await res.json());
+      const parsed = RevisionListResponse.safeParse(await getApiV1Revisions());
       if (!parsed.success) throw new Error("Unexpected revisions response");
       return parsed.data.items;
     },
@@ -163,16 +170,16 @@ export function ReviewWorkbench({
       if (result.error) {
         setFeedback({
           tone: "error",
-          text: "Could not reach MatrixBase API while refreshing revisions.",
+          text: t("refreshFailed"),
         });
       }
     } catch {
       setFeedback({
         tone: "error",
-        text: "Could not reach MatrixBase API while refreshing revisions.",
+        text: t("refreshFailed"),
       });
     }
-  }, [refetchRevisions]);
+  }, [refetchRevisions, t]);
 
   const handleAuthSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -186,7 +193,7 @@ export function ReviewWorkbench({
           password: passwordInput,
         });
         if (res.error) {
-          setAuthError(res.error.message ?? "Sign up failed");
+          setAuthError(res.error.message ?? t("signUpFailed"));
           return;
         }
       } else {
@@ -195,14 +202,14 @@ export function ReviewWorkbench({
           password: passwordInput,
         });
         if (res.error) {
-          setAuthError(res.error.message ?? "Invalid email or password");
+          setAuthError(res.error.message ?? t("invalidCredentials"));
           return;
         }
       }
       setPasswordInput("");
       await sessionState.refetch();
     } catch {
-      setAuthError("Authentication request failed");
+      setAuthError(t("authFailed"));
     } finally {
       setAuthBusy(false);
     }
@@ -218,32 +225,37 @@ export function ReviewWorkbench({
       setBusyId(revisionId);
       setFeedback(null);
       try {
-        const res = await fetch(`/api/v1/revisions/${revisionId}/review`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ decision: "verify" }),
-        });
-        const body = (await res.json()) as {
-          error?: { code?: string; message?: string };
-        };
-        if (!res.ok) {
-          if (res.status === 409) await refreshQueue();
+        try {
+          await postApiV1RevisionsIdReview(revisionId, {
+            decision: "verify",
+          });
+        } catch (error) {
+          const status = error instanceof ApiClientError ? error.status : 0;
+          const code =
+            error instanceof ApiClientError
+              ? error.info?.error?.code
+              : undefined;
+          const message =
+            error instanceof ApiClientError
+              ? (error.info?.error?.message ?? error.message)
+              : "Request failed";
+          if (status === 409) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `${res.status === 409 ? "Conflict" : "Verify rejected"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}${res.status === 409 ? " Queue refreshed." : ""}`,
+            text: `${t(status === 409 ? "conflict" : "verifyRejected")} (${code ?? status}): ${message}${status === 409 ? t("queueRefreshed") : ""}`,
           });
           return;
         }
         setFeedback({
           tone: "ok",
-          text: `Verified revision ${revisionId.slice(0, 8)}…`,
+          text: t("verifiedRevision", { id: `${revisionId.slice(0, 8)}…` }),
         });
         await refreshQueue();
       } finally {
         setBusyId(null);
       }
     },
-    [refreshQueue],
+    [refreshQueue, t],
   );
 
   const handleReject = useCallback(
@@ -252,26 +264,32 @@ export function ReviewWorkbench({
       if (!trimmed) {
         setFeedback({
           tone: "error",
-          text: "A non-empty rejection reason is required.",
+          text: t("rejectionReasonRequired"),
         });
         return;
       }
       setBusyId(revisionId);
       setFeedback(null);
       try {
-        const res = await fetch(`/api/v1/revisions/${revisionId}/review`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ decision: "reject", reason: trimmed }),
-        });
-        const body = (await res.json()) as {
-          error?: { code?: string; message?: string };
-        };
-        if (!res.ok) {
-          if (res.status === 409) await refreshQueue();
+        try {
+          await postApiV1RevisionsIdReview(revisionId, {
+            decision: "reject",
+            reason: trimmed,
+          });
+        } catch (error) {
+          const status = error instanceof ApiClientError ? error.status : 0;
+          const code =
+            error instanceof ApiClientError
+              ? error.info?.error?.code
+              : undefined;
+          const message =
+            error instanceof ApiClientError
+              ? (error.info?.error?.message ?? error.message)
+              : "Request failed";
+          if (status === 409) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `${res.status === 409 ? "Conflict" : "Reject failed"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}${res.status === 409 ? " Queue refreshed." : ""}`,
+            text: `${t(status === 409 ? "conflict" : "rejectFailed")} (${code ?? status}): ${message}${status === 409 ? t("queueRefreshed") : ""}`,
           });
           return;
         }
@@ -279,14 +297,14 @@ export function ReviewWorkbench({
         setRejectReason("");
         setFeedback({
           tone: "ok",
-          text: `Rejected revision ${revisionId.slice(0, 8)}…`,
+          text: t("rejectedRevision", { id: `${revisionId.slice(0, 8)}…` }),
         });
         await refreshQueue();
       } finally {
         setBusyId(null);
       }
     },
-    [refreshQueue],
+    [refreshQueue, t],
   );
 
   const handlePublish = useCallback(
@@ -295,43 +313,54 @@ export function ReviewWorkbench({
       setBusyId(key);
       setFeedback(null);
       try {
-        const res = await fetch("/api/v1/publish", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ entity, recordId }),
-        });
-        const body = (await res.json()) as {
-          provenance?: Record<string, string>;
-          error?: {
-            code?: string;
-            message?: string;
-            details?: { path?: string; message?: string }[];
-          };
-        };
-        if (!res.ok) {
-          const detailText = Array.isArray(body.error?.details)
-            ? body.error.details
-                .map((d) => `${d.path ?? "field"}: ${d.message ?? "invalid"}`)
+        try {
+          const published = await postApiV1Publish({
+            entity: entity as Parameters<typeof postApiV1Publish>[0]["entity"],
+            recordId,
+          });
+          const fieldCount = Object.keys(published.provenance ?? {}).length;
+          setFeedback({
+            tone: "ok",
+            text: t("publishedRecord", {
+              entity,
+              id: `${recordId.slice(0, 8)}…`,
+              count: fieldCount,
+            }),
+          });
+        } catch (error) {
+          const status = error instanceof ApiClientError ? error.status : 0;
+          const code =
+            error instanceof ApiClientError
+              ? error.info?.error?.code
+              : undefined;
+          const message =
+            error instanceof ApiClientError
+              ? (error.info?.error?.message ?? error.message)
+              : "Unable to publish";
+          const details =
+            error instanceof ApiClientError
+              ? error.info?.error?.details
+              : undefined;
+          const detailText = Array.isArray(details)
+            ? details
+                .map((detail) => {
+                  const entry = detail as { path?: string; message?: string };
+                  return `${entry.path ?? "field"}: ${entry.message ?? "invalid"}`;
+                })
                 .join("; ")
             : "";
-          const refreshed = res.status === 409 || res.status === 422;
+          const refreshed = status === 409 || status === 422;
           if (refreshed) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `${res.status === 409 ? "Conflict" : "Publish failed"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Unable to publish"}${detailText ? ` [${detailText}]` : ""}${refreshed ? " Queue refreshed." : ""}`,
+            text: `${t(status === 409 ? "conflict" : "publishFailed")} (${code ?? status}): ${message}${detailText ? ` [${detailText}]` : ""}${refreshed ? t("queueRefreshed") : ""}`,
           });
-          return;
         }
-        const fieldCount = Object.keys(body.provenance ?? {}).length;
-        setFeedback({
-          tone: "ok",
-          text: `Published ${entity} (${recordId.slice(0, 8)}…) from ${fieldCount} verified field revisions.`,
-        });
       } finally {
         setBusyId(null);
       }
     },
-    [refreshQueue],
+    [refreshQueue, t],
   );
 
   const counts = useMemo(() => {
@@ -400,7 +429,7 @@ export function ReviewWorkbench({
     () =>
       [
         columnHelper.accessor("entityField", {
-          header: "Target Field",
+          header: t("targetField"),
           cell: (info) => {
             const { revision } = info.row.original;
             const pubKey = `publish:${revision.entity}:${revision.recordId}`;
@@ -408,10 +437,12 @@ export function ReviewWorkbench({
               <div className="space-y-1">
                 <div className="font-semibold">{info.getValue()}</div>
                 <div className="font-mono text-xs text-muted-foreground">
-                  record: {revision.recordId.slice(0, 8)}…
+                  {t("recordLabel", {
+                    id: `${revision.recordId.slice(0, 8)}…`,
+                  })}
                 </div>
                 <div className="font-mono text-xs text-muted-foreground">
-                  rev: {revision.id.slice(0, 8)}…
+                  {t("revLabel", { id: `${revision.id.slice(0, 8)}…` })}
                 </div>
                 <RevisionEvidence revisionId={revision.id} />
                 <RevisionComments
@@ -428,7 +459,7 @@ export function ReviewWorkbench({
                     className="mt-1 inline-flex items-center gap-1 rounded border border-border bg-muted/50 px-2 py-1 text-xs font-medium hover:border-primary hover:text-primary disabled:opacity-50"
                   >
                     <UploadCloud size={12} aria-hidden="true" />
-                    Publish record
+                    {t("publishRecord")}
                   </button>
                 )}
               </div>
@@ -437,7 +468,7 @@ export function ReviewWorkbench({
         }),
         columnHelper.display({
           id: "claim",
-          header: "Proposed Value & Head Diff",
+          header: t("claim"),
           cell: (info) => {
             const {
               revision,
@@ -451,12 +482,15 @@ export function ReviewWorkbench({
                   {summarizeValue(revision.value)}
                 </div>
                 <div className="break-all text-xs text-muted-foreground">
-                  Raw: {summarizeValue(revision.rawValue)}
-                  {revision.rawUnit ? ` ${revision.rawUnit}` : ""}
+                  {tCommon("raw", {
+                    value: `${summarizeValue(revision.rawValue)}${revision.rawUnit ? ` ${revision.rawUnit}` : ""}`,
+                  })}
                 </div>
                 {activeHead && activeHead.id !== revision.id && (
                   <div className="rounded bg-muted/60 px-2 py-1 text-xs">
-                    <span className="text-muted-foreground">Current head:</span>{" "}
+                    <span className="text-muted-foreground">
+                      {t("currentHead")}
+                    </span>{" "}
                     <span className="font-mono break-all">
                       {summarizeValue(activeHead.value)}
                     </span>{" "}
@@ -469,15 +503,17 @@ export function ReviewWorkbench({
                   revision.review.status === "pending" && (
                     <div className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                       <AlertTriangle size={12} aria-hidden="true" />
-                      {competingPendingCount} competing pending claims
+                      {t("competingClaims", { count: competingPendingCount })}
                     </div>
                   )}
                 {stalePredecessor && (
                   <div className="inline-flex items-center gap-1 rounded bg-red-500/15 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
                     <AlertTriangle size={12} aria-hidden="true" />
                     {activeHead
-                      ? `Needs supersedesId ${activeHead.id.slice(0, 8)}…`
-                      : "Unexpected supersedesId without verified head"}
+                      ? t("needsSupersedes", {
+                          id: `${activeHead.id.slice(0, 8)}…`,
+                        })
+                      : t("unexpectedSupersedes")}
                   </div>
                 )}
               </div>
@@ -485,7 +521,7 @@ export function ReviewWorkbench({
           },
         }),
         columnHelper.accessor("retrievedAt", {
-          header: "Source Evidence",
+          header: t("sourceEvidence"),
           cell: (info) => {
             const { source } = info.row.original.revision;
             return (
@@ -498,7 +534,9 @@ export function ReviewWorkbench({
                 </div>
                 <div className="text-muted-foreground">{source.locator}</div>
                 <div className="tabular-nums text-muted-foreground">
-                  Retrieved {source.retrievedAt.slice(0, 19).replace("T", " ")}Z
+                  {t("retrieved", {
+                    date: `${source.retrievedAt.slice(0, 19).replace("T", " ")}Z`,
+                  })}
                 </div>
                 <a
                   href={source.url}
@@ -506,7 +544,7 @@ export function ReviewWorkbench({
                   rel="noreferrer"
                   className="inline-block text-primary underline-offset-2 hover:underline"
                 >
-                  Open primary source
+                  {t("openPrimarySource")}
                 </a>
               </div>
             );
@@ -514,7 +552,7 @@ export function ReviewWorkbench({
         }),
         columnHelper.display({
           id: "actions",
-          header: "Review Status & Actions",
+          header: t("actions"),
           cell: (info) => {
             const { revision } = info.row.original;
             const { review } = revision;
@@ -524,10 +562,12 @@ export function ReviewWorkbench({
                 <div className="space-y-0.5 text-xs">
                   <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 size={12} aria-hidden="true" />
-                    Verified
+                    {t("verified")}
                   </span>
                   <div className="text-muted-foreground">
-                    by {review.reviewerId.slice(0, 8)}…
+                    {t("byReviewer", {
+                      id: `${review.reviewerId.slice(0, 8)}…`,
+                    })}
                   </div>
                   <div className="tabular-nums text-muted-foreground">
                     {review.verifiedAt.slice(0, 19).replace("T", " ")}Z
@@ -541,13 +581,15 @@ export function ReviewWorkbench({
                 <div className="space-y-0.5 text-xs max-w-xs">
                   <span className="inline-flex items-center gap-1 rounded bg-red-500/15 px-2 py-0.5 font-semibold text-red-700 dark:text-red-400">
                     <XCircle size={12} aria-hidden="true" />
-                    Rejected
+                    {t("rejected")}
                   </span>
                   <div className="font-medium text-foreground">
-                    Reason: {review.reason}
+                    {t("reason", { reason: review.reason })}
                   </div>
                   <div className="text-muted-foreground">
-                    by {review.reviewerId.slice(0, 8)}…
+                    {t("byReviewer", {
+                      id: `${review.reviewerId.slice(0, 8)}…`,
+                    })}
                   </div>
                 </div>
               );
@@ -556,7 +598,7 @@ export function ReviewWorkbench({
             if (!canReview) {
               return (
                 <span className="inline-block rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-                  Pending review (reviewer role required)
+                  {t("pendingLocked")}
                 </span>
               );
             }
@@ -574,7 +616,7 @@ export function ReviewWorkbench({
                     className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                   >
                     <CheckCircle2 size={13} aria-hidden="true" />
-                    Verify
+                    {t("verify")}
                   </button>
                   <button
                     type="button"
@@ -586,7 +628,7 @@ export function ReviewWorkbench({
                     className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:border-red-500 hover:text-red-600 disabled:opacity-50"
                   >
                     <XCircle size={13} aria-hidden="true" />
-                    Reject
+                    {t("reject")}
                   </button>
                 </div>
 
@@ -596,7 +638,7 @@ export function ReviewWorkbench({
                       type="text"
                       value={rejectReason}
                       onChange={(e) => setRejectReason(e.target.value)}
-                      placeholder="Required rejection reason…"
+                      placeholder={t("rejectPlaceholder")}
                       className="w-full rounded border border-border bg-card px-2 py-1 text-xs focus:border-primary focus:outline-none"
                     />
                     <button
@@ -607,7 +649,7 @@ export function ReviewWorkbench({
                       }
                       className="rounded bg-red-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
                     >
-                      Confirm rejection
+                      {t("confirmRejection")}
                     </button>
                   </div>
                 )}
@@ -624,6 +666,8 @@ export function ReviewWorkbench({
       handleVerify,
       rejectOpenId,
       rejectReason,
+      t,
+      tCommon,
       user,
     ],
   );
@@ -641,7 +685,7 @@ export function ReviewWorkbench({
       <Card className="p-6">
         {sessionState.isPending ? (
           <p className="text-sm text-muted-foreground">
-            Checking Better Auth session…
+            {t("checkingSession")}
           </p>
         ) : user ? (
           <div className="space-y-3">
@@ -658,7 +702,7 @@ export function ReviewWorkbench({
                     </span>
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {user.email} · actor {user.id}
+                    {user.email} · {t("actorLabel", { id: user.id })}
                   </div>
                 </div>
               </div>
@@ -668,27 +712,27 @@ export function ReviewWorkbench({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:border-primary"
               >
                 <LogOut size={14} aria-hidden="true" />
-                Sign out
+                {t("signOut")}
               </button>
             </div>
             {!canReview && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
-                Self-registered Better Auth accounts default to the{" "}
-                <code>submitter</code> role (fail-closed). To authorize review
-                and publication privileges, run{" "}
-                <code>bun run auth:role -- {user.email} reviewer</code> and
-                refresh this page.
+                {t.rich("roleNotice", {
+                  email: user.email,
+                  c: (chunks) => <code>{chunks}</code>,
+                  cmd: (chunks) => <code>{chunks}</code>,
+                })}
               </div>
             )}
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 md:items-center">
             <div>
-              <h2 className="text-lg font-semibold">Reviewer Authentication</h2>
+              <h2 className="text-lg font-semibold">
+                {t("reviewerAuthTitle")}
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Sign in with a Better Auth reviewer account to verify or reject
-                pending field revisions and publish catalog records. Public
-                revision inspection remains read-only below.
+                {t("reviewerAuthBody")}
               </p>
             </div>
             <form onSubmit={handleAuthSubmit} className="space-y-3">
@@ -701,7 +745,7 @@ export function ReviewWorkbench({
                   }}
                   className={`rounded-md px-3 py-1.5 ${authMode === "signin" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                 >
-                  Sign in
+                  {t("signIn")}
                 </button>
                 <button
                   type="button"
@@ -711,7 +755,7 @@ export function ReviewWorkbench({
                   }}
                   className={`rounded-md px-3 py-1.5 ${authMode === "signup" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
                 >
-                  Create account
+                  {t("createAccount")}
                 </button>
               </div>
               {authMode === "signup" && (
@@ -720,7 +764,7 @@ export function ReviewWorkbench({
                   required
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Full name"
+                  placeholder={t("fullName")}
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 />
               )}
@@ -729,7 +773,7 @@ export function ReviewWorkbench({
                 required
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="Email address"
+                placeholder={t("email")}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
               />
               <input
@@ -738,7 +782,7 @@ export function ReviewWorkbench({
                 minLength={8}
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Password (min 8 characters)"
+                placeholder={t("password")}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
               />
               {authError && (
@@ -750,10 +794,10 @@ export function ReviewWorkbench({
                 className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
               >
                 {authBusy
-                  ? "Authenticating…"
+                  ? t("authenticating")
                   : authMode === "signin"
-                    ? "Sign in"
-                    : "Create submitter account"}
+                    ? t("signIn")
+                    : t("createSubmitterAccount")}
               </button>
             </form>
           </div>
@@ -777,10 +821,10 @@ export function ReviewWorkbench({
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
           {(
             [
-              ["pending", `Pending (${counts.pending})`],
-              ["verified", `Verified (${counts.verified})`],
-              ["rejected", `Rejected (${counts.rejected})`],
-              ["all", `All (${counts.total})`],
+              ["pending", t("statusPending", { count: counts.pending })],
+              ["verified", t("statusVerified", { count: counts.verified })],
+              ["rejected", t("statusRejected", { count: counts.rejected })],
+              ["all", t("statusAll", { count: counts.total })],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -809,13 +853,13 @@ export function ReviewWorkbench({
             aria-hidden="true"
             className={isRefreshing ? "animate-spin" : ""}
           />
-          Refresh queue
+          {t("refreshQueue")}
         </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative flex-1 min-w-56">
-          <span className="sr-only">Filter revisions</span>
+          <span className="sr-only">{t("filterRevisionsAria")}</span>
           <Search
             size={16}
             aria-hidden="true"
@@ -825,19 +869,19 @@ export function ReviewWorkbench({
             type="search"
             value={query}
             onChange={(e) => void setQuery(e.target.value)}
-            placeholder="Search by entity, field, record UUID, raw claim, or publisher…"
+            placeholder={t("searchPlaceholder")}
             className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </label>
 
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Entity</span>
+          <span className="text-muted-foreground">{t("entityLabel")}</span>
           <select
             value={entityFilter}
             onChange={(e) => void setEntityFilter(e.target.value)}
             className="rounded-lg border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none"
           >
-            <option value="all">All entities</option>
+            <option value="all">{t("allEntities")}</option>
             {ENTITIES.map((entity) => (
               <option key={entity} value={entity}>
                 {entity}
@@ -893,7 +937,7 @@ export function ReviewWorkbench({
                     colSpan={columns.length}
                     className="px-4 py-8 text-center text-muted-foreground"
                   >
-                    No revisions match the current queue filter.
+                    {t("noMatch")}
                   </td>
                 </tr>
               ) : (

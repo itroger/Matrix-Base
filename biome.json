@@ -10,7 +10,9 @@
       "!**/bun.lock",
       "!**/next-env.d.ts",
       "!**/drizzle/meta",
-      "!**/uv.lock"
+      "!**/uv.lock",
+      "apps/web/lib/generated",
+      "openapi.json"
     ]
   },
   "formatter": {

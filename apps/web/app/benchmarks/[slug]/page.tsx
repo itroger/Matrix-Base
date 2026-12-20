@@ -2,6 +2,7 @@ import type { DataRevision } from "@matrixbase/schemas";
 import { Card } from "@matrixbase/ui/components/card";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { BenchmarkDetailCatalog } from "../../../components/benchmark-detail-catalog";
 import {
@@ -17,6 +18,8 @@ export default async function BenchmarkDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const t = await getTranslations("Benchmarks");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogBenchmarkBySlug(slug);
 
   if (result.status === "not_found") {
@@ -25,16 +28,16 @@ export default async function BenchmarkDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-6xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
         <Link href="/benchmarks" className="text-sm font-medium text-primary">
-          ← Benchmarks
+          {t("backToBenchmarks")}
         </Link>
         <Card className="mt-8 p-8">
           <h1 className="text-xl font-semibold">
-            Catalog service is currently unavailable
+            {t("detailUnavailableTitle")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Unable to load benchmark results from the MatrixBase API.
+            {t("detailUnavailableBody")}
           </p>
         </Card>
       </main>
@@ -64,33 +67,42 @@ export default async function BenchmarkDetailPage({
   const benchmarkDefRev = provenance?.name
     ? benchmarkRevById.get(provenance.name)
     : benchmarkRevisions[0];
+  const direction = benchmark.higherIsBetter
+    ? tCommon("higherIsBetter")
+    : tCommon("lowerIsBetter");
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
       <Link href="/benchmarks" className="text-sm font-medium text-primary">
-        ← Benchmarks
+        {t("backToBenchmarks")}
       </Link>
 
       <header className="mt-8">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Version {benchmark.version} · {benchmark.metric} ({benchmark.unit}) ·{" "}
-          {benchmark.higherIsBetter ? "Higher is better" : "Lower is better"}
+          {tCommon("versionDirection", {
+            version: benchmark.version,
+            direction,
+          })}{" "}
+          · {benchmark.metric} ({benchmark.unit})
         </p>
         <h1 className="mt-1 text-4xl font-bold tracking-tight">
           {benchmark.name}
         </h1>
         {benchmarkDefRev && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Definition source ({benchmarkDefRev.source.kind}):{" "}
-            {benchmarkDefRev.source.publisher} —{" "}
-            {benchmarkDefRev.source.locator} ·{" "}
+            {t("definitionSource", {
+              kind: benchmarkDefRev.source.kind,
+              publisher: benchmarkDefRev.source.publisher,
+              locator: benchmarkDefRev.source.locator,
+            })}{" "}
+            ·{" "}
             <a
               href={benchmarkDefRev.source.url}
               target="_blank"
               rel="noreferrer"
               className="text-primary underline-offset-2 hover:underline"
             >
-              Reference
+              {tCommon("reference")}
             </a>
           </p>
         )}
@@ -98,14 +110,13 @@ export default async function BenchmarkDetailPage({
 
       {results.length === 0 ? (
         <Card className="mt-8 p-8 text-sm text-muted-foreground">
-          No verified benchmark results have been published for this benchmark
-          yet.
+          {t("noResults")}
         </Card>
       ) : (
         <Suspense
           fallback={
             <Card className="mt-8 p-8 text-sm text-muted-foreground">
-              Loading interactive chart and results table…
+              {t("loadingDetail")}
             </Card>
           }
         >
@@ -116,7 +127,7 @@ export default async function BenchmarkDetailPage({
       {results.length > 0 && (
         <Card className="mt-8 overflow-hidden">
           <div className="border-b border-border px-6 py-4">
-            <h2 className="text-lg font-semibold">Result Source Provenance</h2>
+            <h2 className="text-lg font-semibold">{t("provenanceTitle")}</h2>
           </div>
           <ul className="divide-y divide-border text-sm">
             {results.map((entry) => {
@@ -135,13 +146,17 @@ export default async function BenchmarkDetailPage({
                   {rev && (
                     <div className="mt-1 text-xs text-muted-foreground">
                       <span>
-                        Source ({rev.source.kind}): {rev.source.publisher} —{" "}
-                        {rev.source.locator}
+                        {tCommon("sourceProvenance", {
+                          kind: rev.source.kind,
+                          publisher: rev.source.publisher,
+                          locator: rev.source.locator,
+                        })}
                       </span>
                       {" · "}
                       <span>
-                        Raw: {rev.rawValue}
-                        {rev.rawUnit ? ` ${rev.rawUnit}` : ""}
+                        {tCommon("raw", {
+                          value: `${rev.rawValue}${rev.rawUnit ? ` ${rev.rawUnit}` : ""}`,
+                        })}
                       </span>
                       {" · "}
                       <a
@@ -150,7 +165,7 @@ export default async function BenchmarkDetailPage({
                         rel="noreferrer"
                         className="text-primary underline-offset-2 hover:underline"
                       >
-                        Reference
+                        {tCommon("reference")}
                       </a>
                     </div>
                   )}

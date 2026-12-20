@@ -2,6 +2,7 @@ import type { DataRevision } from "@matrixbase/schemas";
 import { Card } from "@matrixbase/ui/components/card";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import {
   fetchCatalogGpuBySlug,
   fetchVerifiedRevisions,
@@ -11,24 +12,14 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const SPEC_LABELS: Record<string, string> = {
-  architectureId: "Architecture",
-  memoryBytes: "Memory Capacity",
-  memoryType: "Memory Type",
-  busWidthBits: "Memory Bus Width",
-  bandwidthGBps: "Memory Bandwidth",
-  baseClockMHz: "Base Clock",
-  boostClockMHz: "Boost Clock",
-  boardPowerW: "Board Power",
-  shaderCores: "Shader Cores",
-};
-
 export default async function HardwareDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const t = await getTranslations("Hardware");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogGpuBySlug(slug);
 
   if (result.status === "not_found") {
@@ -37,16 +28,16 @@ export default async function HardwareDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
         <Link href="/hardware" className="text-sm font-medium text-primary">
-          ← Hardware
+          {t("backToHardware")}
         </Link>
         <Card className="mt-8 p-8">
           <h1 className="text-xl font-semibold">
-            Catalog service is currently unavailable
+            {t("detailUnavailableTitle")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Unable to load hardware specifications from the MatrixBase API.
+            {t("detailUnavailableBody")}
           </p>
         </Card>
       </main>
@@ -59,53 +50,61 @@ export default async function HardwareDetailPage({
   const revisionById = new Map<string, DataRevision>(
     revisions.map((rev) => [rev.id, rev]),
   );
+  const notPublished = tCommon("notPublished");
 
   const specRows: { key: string; label: string; display: string }[] = [
     {
       key: "memoryBytes",
-      label: "Memory Capacity",
-      display: `${formatMemoryBytes(specs.memoryBytes)} (${specs.memoryBytes.toLocaleString("en-US")} bytes)`,
+      label: t("specLabels.memoryCapacity"),
+      display: t("memoryDisplay", {
+        memory: formatMemoryBytes(specs.memoryBytes),
+        bytes: specs.memoryBytes.toLocaleString("en-US"),
+      }),
     },
-    { key: "memoryType", label: "Memory Type", display: specs.memoryType },
+    {
+      key: "memoryType",
+      label: t("specLabels.memoryType"),
+      display: specs.memoryType,
+    },
     {
       key: "busWidthBits",
-      label: "Memory Bus Width",
-      display: formatOptional(specs.busWidthBits, "bit"),
+      label: t("specLabels.busWidth"),
+      display: formatOptional(specs.busWidthBits, "bit", notPublished),
     },
     {
       key: "bandwidthGBps",
-      label: "Memory Bandwidth",
-      display: formatOptional(specs.bandwidthGBps, "GB/s"),
+      label: t("specLabels.memoryBandwidth"),
+      display: formatOptional(specs.bandwidthGBps, "GB/s", notPublished),
     },
     {
       key: "baseClockMHz",
-      label: "Base Clock",
-      display: formatOptional(specs.baseClockMHz, "MHz"),
+      label: t("specLabels.baseClock"),
+      display: formatOptional(specs.baseClockMHz, "MHz", notPublished),
     },
     {
       key: "boostClockMHz",
-      label: "Boost Clock",
-      display: formatOptional(specs.boostClockMHz, "MHz"),
+      label: t("specLabels.boostClock"),
+      display: formatOptional(specs.boostClockMHz, "MHz", notPublished),
     },
     {
       key: "boardPowerW",
-      label: "Board Power",
-      display: formatOptional(specs.boardPowerW, "W"),
+      label: t("specLabels.boardPower"),
+      display: formatOptional(specs.boardPowerW, "W", notPublished),
     },
     {
       key: "shaderCores",
-      label: "Shader Cores",
+      label: t("specLabels.shaderCores"),
       display:
         specs.shaderCores !== undefined
           ? specs.shaderCores.toLocaleString("en-US")
-          : "Not published",
+          : notPublished,
     },
   ];
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
       <Link href="/hardware" className="text-sm font-medium text-primary">
-        ← Hardware
+        {t("backToHardware")}
       </Link>
 
       <header className="mt-8">
@@ -118,14 +117,14 @@ export default async function HardwareDetailPage({
         </h1>
         {hardware.releasedOn && (
           <p className="mt-2 text-sm text-muted-foreground">
-            Released {hardware.releasedOn}
+            {t("released", { date: hardware.releasedOn })}
           </p>
         )}
       </header>
 
       <Card className="mt-8 overflow-hidden">
         <div className="border-b border-border px-6 py-4">
-          <h2 className="text-lg font-semibold">Verified Specifications</h2>
+          <h2 className="text-lg font-semibold">{t("verifiedSpecs")}</h2>
         </div>
         <dl className="divide-y divide-border">
           {specRows.map(({ key, label, display }) => {
@@ -140,20 +139,24 @@ export default async function HardwareDetailPage({
                 className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
               >
                 <dt className="text-sm font-medium text-muted-foreground">
-                  {SPEC_LABELS[key] ?? label}
+                  {label}
                 </dt>
                 <dd className="sm:col-span-2">
                   <div className="text-sm font-semibold">{display}</div>
                   {rev && (
                     <div className="mt-1 text-xs text-muted-foreground">
                       <span>
-                        Source ({rev.source.kind}): {rev.source.publisher} —{" "}
-                        {rev.source.locator}
+                        {tCommon("sourceProvenance", {
+                          kind: rev.source.kind,
+                          publisher: rev.source.publisher,
+                          locator: rev.source.locator,
+                        })}
                       </span>
                       {" · "}
                       <span>
-                        Raw: {rev.rawValue}
-                        {rev.rawUnit ? ` ${rev.rawUnit}` : ""}
+                        {tCommon("raw", {
+                          value: `${rev.rawValue}${rev.rawUnit ? ` ${rev.rawUnit}` : ""}`,
+                        })}
                       </span>
                       {" · "}
                       <a
@@ -162,7 +165,7 @@ export default async function HardwareDetailPage({
                         rel="noreferrer"
                         className="text-primary underline-offset-2 hover:underline"
                       >
-                        Reference
+                        {tCommon("reference")}
                       </a>
                     </div>
                   )}

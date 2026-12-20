@@ -18,6 +18,7 @@ export default async function TechnologyDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("Technologies");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogTechnologyBySlug(slug);
 
   if (result.status === "not_found") {
@@ -26,7 +27,7 @@ export default async function TechnologyDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
         <Link href="/technologies" className="text-sm font-medium text-primary">
           {t("backToTechnologies")}
         </Link>
@@ -47,7 +48,7 @@ export default async function TechnologyDetailPage({
   );
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
       <Link href="/technologies" className="text-sm font-medium text-primary">
         {t("backToTechnologies")}
       </Link>
@@ -85,7 +86,7 @@ export default async function TechnologyDetailPage({
                       rel="noreferrer"
                       className="text-primary underline-offset-2 hover:underline"
                     >
-                      Reference
+                      {tCommon("reference")}
                     </a>
                   </div>
                 </li>

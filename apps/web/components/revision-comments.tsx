@@ -3,7 +3,12 @@
 import { RevisionCommentListResponse } from "@matrixbase/schemas";
 import { useQuery } from "@tanstack/react-query";
 import { MessageSquare, Send } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import {
+  getApiV1RevisionsIdComments,
+  postApiV1RevisionsIdComments,
+} from "../lib/generated/api";
 
 export function RevisionComments({
   revisionId,
@@ -12,6 +17,7 @@ export function RevisionComments({
   revisionId: string;
   canComment: boolean;
 }) {
+  const t = useTranslations("Review");
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -25,14 +31,8 @@ export function RevisionComments({
   } = useQuery({
     queryKey: ["revision-comments", revisionId],
     queryFn: async () => {
-      const response = await fetch(
-        `/api/v1/revisions/${encodeURIComponent(revisionId)}/comments`,
-        { cache: "no-store" },
-      );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const parsed = RevisionCommentListResponse.safeParse(
-        await response.json(),
-      );
+      const body = await getApiV1RevisionsIdComments(revisionId);
+      const parsed = RevisionCommentListResponse.safeParse(body);
       if (!parsed.success) throw new Error("Unexpected comments response");
       return parsed.data.items;
     },
@@ -47,22 +47,11 @@ export function RevisionComments({
     setSubmitting(true);
     setFeedback(null);
     try {
-      const response = await fetch(
-        `/api/v1/revisions/${encodeURIComponent(revisionId)}/comments`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ body: trimmed }),
-        },
-      );
-      if (!response.ok) {
-        setFeedback("Failed to add comment");
-        return;
-      }
+      await postApiV1RevisionsIdComments(revisionId, { body: trimmed });
       setBody("");
       await refetch();
     } catch {
-      setFeedback("Could not reach MatrixBase API.");
+      setFeedback(t("apiUnreachable"));
     } finally {
       setSubmitting(false);
     }
@@ -78,18 +67,18 @@ export function RevisionComments({
       >
         <MessageSquare size={12} aria-hidden="true" />
         {open
-          ? "Hide comments"
+          ? t("hideComments")
           : comments.length > 0
-            ? `Comments (${comments.length})`
-            : "Comments"}
+            ? t("commentsCount", { count: comments.length })
+            : t("comments")}
         {open && isFetching ? " …" : ""}
       </button>
       {open && (
         <div className="mt-1 max-w-xs space-y-1.5 rounded-lg border border-border bg-muted/20 p-2">
           {isError ? (
-            <p className="text-muted-foreground">Comments unavailable.</p>
+            <p className="text-muted-foreground">{t("commentsUnavailable")}</p>
           ) : comments.length === 0 ? (
-            <p className="text-muted-foreground">No comments yet.</p>
+            <p className="text-muted-foreground">{t("noComments")}</p>
           ) : (
             comments.map((comment) => (
               <div key={comment.id} className="rounded bg-card px-2 py-1">
@@ -110,7 +99,7 @@ export function RevisionComments({
                 value={body}
                 maxLength={4000}
                 onChange={(event) => setBody(event.target.value)}
-                placeholder="Add a review comment…"
+                placeholder={t("addCommentPlaceholder")}
                 className="w-full rounded border border-border bg-card px-2 py-1 text-xs focus:border-primary focus:outline-none"
               />
               <div className="flex items-center justify-between gap-2">
@@ -120,7 +109,7 @@ export function RevisionComments({
                   className="inline-flex items-center gap-1 rounded bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   <Send size={11} aria-hidden="true" />
-                  Post comment
+                  {t("postComment")}
                 </button>
                 {feedback && (
                   <span className="text-[10px] text-red-600">{feedback}</span>
@@ -128,7 +117,7 @@ export function RevisionComments({
               </div>
             </form>
           ) : (
-            <p className="text-muted-foreground">Sign in to add a comment.</p>
+            <p className="text-muted-foreground">{t("signInToComment")}</p>
           )}
         </div>
       )}

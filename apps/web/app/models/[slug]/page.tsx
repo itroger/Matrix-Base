@@ -2,6 +2,7 @@ import type { DataRevision } from "@matrixbase/schemas";
 import { Card } from "@matrixbase/ui/components/card";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import {
   fetchCatalogModelBySlug,
   fetchVerifiedRevisions,
@@ -11,18 +12,23 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function RevisionMeta({ rev }: { rev: DataRevision | undefined }) {
+async function RevisionMeta({ rev }: { rev: DataRevision | undefined }) {
   if (!rev) return null;
+  const tCommon = await getTranslations("Common");
   return (
     <div className="mt-1 text-xs text-muted-foreground">
       <span>
-        Source ({rev.source.kind}): {rev.source.publisher} —{" "}
-        {rev.source.locator}
+        {tCommon("sourceProvenance", {
+          kind: rev.source.kind,
+          publisher: rev.source.publisher,
+          locator: rev.source.locator,
+        })}
       </span>
       {" · "}
       <span>
-        Raw: {rev.rawValue}
-        {rev.rawUnit ? ` ${rev.rawUnit}` : ""}
+        {tCommon("raw", {
+          value: `${rev.rawValue}${rev.rawUnit ? ` ${rev.rawUnit}` : ""}`,
+        })}
       </span>
       {" · "}
       <a
@@ -31,7 +37,7 @@ function RevisionMeta({ rev }: { rev: DataRevision | undefined }) {
         rel="noreferrer"
         className="text-primary underline-offset-2 hover:underline"
       >
-        Reference
+        {tCommon("reference")}
       </a>
     </div>
   );
@@ -43,6 +49,8 @@ export default async function ModelDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const t = await getTranslations("Models");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogModelBySlug(slug);
 
   if (result.status === "not_found") {
@@ -51,16 +59,16 @@ export default async function ModelDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-4xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
         <Link href="/models" className="text-sm font-medium text-primary">
-          ← AI Models
+          {t("backToModels")}
         </Link>
         <Card className="mt-8 p-8">
           <h1 className="text-xl font-semibold">
-            Catalog service is currently unavailable
+            {t("detailUnavailableTitle")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Unable to load AI model records from the MatrixBase API.
+            {t("detailUnavailableBody")}
           </p>
         </Card>
       </main>
@@ -93,47 +101,51 @@ export default async function ModelDetailPage({
   const developerRev = provenance?.developer
     ? modelRevById.get(provenance.developer)
     : undefined;
+  const notPublished = tCommon("notPublished");
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
       <Link href="/models" className="text-sm font-medium text-primary">
-        ← AI Models
+        {t("backToModels")}
       </Link>
 
       <header className="mt-8">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {model.developer} · AI Model
+          {t("metaLabel", { developer: model.developer })}
         </p>
         <h1 className="mt-1 text-4xl font-bold tracking-tight">{model.name}</h1>
         <RevisionMeta rev={modelNameRev ?? developerRev} />
       </header>
 
-      <section aria-label="Model Variants" className="mt-8 space-y-4">
+      <section aria-label={t("variantsAria")} className="mt-8 space-y-4">
         <h2 className="text-lg font-semibold">
-          Published Variants ({variants.length})
+          {t("publishedVariants", { count: variants.length })}
         </h2>
 
         {variants.length === 0 ? (
           <Card className="p-6 text-sm text-muted-foreground">
-            No published variants for this model yet.
+            {t("noVariants")}
           </Card>
         ) : (
           variants.map(({ variant, provenance: vProv }) => {
             const fields: { key: string; label: string; display: string }[] = [
               {
                 key: "parameters",
-                label: "Parameters",
-                display: formatParameters(variant.parameters),
+                label: t("parameters"),
+                display: formatParameters(variant.parameters, notPublished),
               },
               {
                 key: "precision",
-                label: "Weight Precision",
-                display: variant.precision ?? "Not published",
+                label: t("weightPrecision"),
+                display: variant.precision ?? notPublished,
               },
               {
                 key: "contextTokens",
-                label: "Context Window",
-                display: formatContextTokens(variant.contextTokens),
+                label: t("contextWindow"),
+                display: formatContextTokens(
+                  variant.contextTokens,
+                  notPublished,
+                ),
               },
             ];
 
@@ -142,7 +154,7 @@ export default async function ModelDetailPage({
                 <div className="border-b border-border px-6 py-4">
                   <h3 className="text-base font-semibold">{variant.name}</h3>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    slug: {variant.slug}
+                    {tCommon("slugLabel", { slug: variant.slug })}
                   </p>
                 </div>
                 <dl className="divide-y divide-border">

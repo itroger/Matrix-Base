@@ -37,6 +37,8 @@
     "semantic:verify": "bun apps/api/src/verify-m12.ts",
     "size:check": "bun scripts/check-build-size.ts",
     "e2e": "playwright test",
+    "api:generate": "bun scripts/export-openapi.ts && orval",
+    "api:check": "bun run api:generate && git diff --exit-code -- openapi.json apps/web/lib/generated",
     "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",
     "jobs:runs": "bun apps/api/src/jobs-cli.ts runs",
     "worker": "bun --env-file=.env apps/api/src/worker.ts",
@@ -46,6 +48,7 @@
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.1",
     "@types/bun": "1.4.5",
+    "orval": "7.21.0",
     "turbo": "2.11.17",
     "typescript": "5.9.3"
   },

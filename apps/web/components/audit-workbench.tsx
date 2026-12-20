@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { authClient } from "../lib/auth-client";
+import { getApiV1Audit } from "../lib/generated/api";
 
 const ACTIONS = [
   "",
@@ -31,14 +32,12 @@ export function AuditWorkbench() {
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["audit", action, query],
     queryFn: async () => {
-      const params = new URLSearchParams({ limit: "50" });
-      if (action) params.set("action", action);
-      if (query.trim()) params.set("targetId", query.trim());
-      const response = await fetch(`/api/v1/audit?${params.toString()}`, {
-        cache: "no-store",
+      const body = await getApiV1Audit({
+        limit: 50,
+        ...(action ? { action } : {}),
+        ...(query.trim() ? { targetId: query.trim() } : {}),
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const parsed = AuditEventListResponse.safeParse(await response.json());
+      const parsed = AuditEventListResponse.safeParse(body);
       if (!parsed.success) throw new Error("Unexpected audit response");
       return parsed.data.items;
     },

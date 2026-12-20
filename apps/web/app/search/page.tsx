@@ -33,6 +33,7 @@ export default async function SearchPage({
   searchParams: Promise<SearchPageParams>;
 }) {
   const t = await getTranslations("Search");
+  const tCommon = await getTranslations("Common");
   const params = await searchParams;
   const initialQuery = firstParam(params.q).trim().slice(0, 200);
   const typeParam = firstParam(params.type);
@@ -60,9 +61,9 @@ export default async function SearchPage({
     : undefined;
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
       <Link href="/" className="text-sm font-medium text-primary">
-        ← MatrixBase
+        {tCommon("backToMatrixBase")}
       </Link>
       <div className="mt-10">
         <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AuditPage() {
   const t = await getTranslations("Audit");
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
       <Link href="/" className="text-sm font-medium text-primary">
         {t("back")}
       </Link>

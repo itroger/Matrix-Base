@@ -8,6 +8,10 @@ test.describe("catalog browsing and presentation", () => {
     await expect(
       page.getByRole("heading", { name: /Understand computing/i }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Published catalog overview" }),
+    ).toBeVisible();
+    await expect(page.locator("#main-content")).toBeVisible();
 
     await page
       .getByRole("link", { name: "Hardware", exact: true })
@@ -70,6 +74,14 @@ test.describe("catalog browsing and presentation", () => {
     await page.getByRole("button", { name: "Switch language" }).click();
     await expect(
       page.getByRole("heading", { name: /用数据理解/ }),
+    ).toBeVisible();
+    await page.goto("/hardware");
+    await expect(page.getByRole("heading", { name: "硬件" })).toBeVisible();
+    await page.goto("/models");
+    await expect(page.getByRole("heading", { name: "AI 模型" })).toBeVisible();
+    await page.goto("/review");
+    await expect(
+      page.getByRole("heading", { name: "审核工作台" }),
     ).toBeVisible();
   });
 });

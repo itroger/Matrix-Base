@@ -18,6 +18,7 @@ export default async function MarketObservationDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("MarketObservations");
+  const tCommon = await getTranslations("Common");
   const result = await fetchMarketObservationBySlug(slug);
 
   if (result.status === "not_found") {
@@ -26,7 +27,7 @@ export default async function MarketObservationDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <Link
           href="/market-observations"
           className="text-sm font-medium text-primary"
@@ -53,7 +54,7 @@ export default async function MarketObservationDetailPage({
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link
         href="/market-observations"
         className="text-sm font-medium text-primary"
@@ -76,7 +77,10 @@ export default async function MarketObservationDetailPage({
       </header>
 
       <article className="mt-8 border-t border-border pt-2">
-        <MdxContent source={observation.body} />
+        <MdxContent
+          source={observation.body}
+          fallbackTitle={t("renderFallbackTitle")}
+        />
       </article>
 
       {Object.keys(provenance ?? {}).length > 0 && (
@@ -92,15 +96,19 @@ export default async function MarketObservationDetailPage({
                 <li key={field} className="px-6 py-4">
                   <div className="font-semibold">{field}</div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    ({rev.source.kind}) {rev.source.publisher} —{" "}
-                    {rev.source.locator} ·{" "}
+                    {tCommon("sourceProvenance", {
+                      kind: rev.source.kind,
+                      publisher: rev.source.publisher,
+                      locator: rev.source.locator,
+                    })}{" "}
+                    ·{" "}
                     <a
                       href={rev.source.url}
                       target="_blank"
                       rel="noreferrer"
                       className="text-primary underline-offset-2 hover:underline"
                     >
-                      Reference
+                      {tCommon("reference")}
                     </a>
                   </div>
                 </li>

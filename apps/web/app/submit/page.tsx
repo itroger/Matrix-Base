@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function SubmitPage() {
   const t = await getTranslations("Submit");
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
       <Link href="/" className="text-sm font-medium text-primary">
         {t("back")}
       </Link>

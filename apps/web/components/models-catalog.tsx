@@ -14,6 +14,7 @@ import {
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatContextTokens, formatParameters } from "../lib/api";
@@ -49,6 +50,9 @@ function serializeSortState(state: SortingState): string {
 }
 
 export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
+  const t = useTranslations("Models");
+  const tCommon = useTranslations("Common");
+  const notPublished = tCommon("notPublished");
   const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const [developer, setDeveloper] = useQueryState(
     "developer",
@@ -113,7 +117,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     () =>
       [
         columnHelper.accessor("modelName", {
-          header: "Model",
+          header: t("colModel"),
           cell: (info) => (
             <Link
               href={`/models/${info.row.original.modelSlug}`}
@@ -124,32 +128,32 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
           ),
         }),
         columnHelper.accessor("developer", {
-          header: "Developer",
+          header: t("colDeveloper"),
           cell: (info) => info.getValue(),
         }),
         columnHelper.accessor("variantName", {
-          header: "Variant",
+          header: t("colVariant"),
           cell: (info) => (
             <span className="font-medium">{info.getValue()}</span>
           ),
         }),
         columnHelper.accessor("parameters", {
-          header: "Parameters",
+          header: t("colParameters"),
           sortUndefined: "last",
-          cell: (info) => formatParameters(info.getValue()),
+          cell: (info) => formatParameters(info.getValue(), notPublished),
         }),
         columnHelper.accessor("precision", {
-          header: "Precision",
+          header: t("colPrecision"),
           sortUndefined: "last",
-          cell: (info) => info.getValue() ?? "Not published",
+          cell: (info) => info.getValue() ?? notPublished,
         }),
         columnHelper.accessor("contextTokens", {
-          header: "Context Window",
+          header: t("colContextWindow"),
           sortUndefined: "last",
-          cell: (info) => formatContextTokens(info.getValue()),
+          cell: (info) => formatContextTokens(info.getValue(), notPublished),
         }),
       ] as ColumnDef<typeof features, ModelVariantRow, unknown>[],
-    [],
+    [notPublished, t],
   );
 
   const table = useTable({
@@ -167,7 +171,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     <div className="mt-8 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative flex-1 min-w-56">
-          <span className="sr-only">Search models</span>
+          <span className="sr-only">{t("searchLabel")}</span>
           <Search
             size={16}
             aria-hidden="true"
@@ -177,19 +181,19 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
             type="search"
             value={query}
             onChange={(e) => void setQuery(e.target.value)}
-            placeholder="Filter by model, developer, variant, or precision…"
+            placeholder={t("placeholder")}
             className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
           />
         </label>
 
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">Developer</span>
+          <span className="text-muted-foreground">{t("developerLabel")}</span>
           <select
             value={developer}
             onChange={(e) => void setDeveloper(e.target.value)}
             className="rounded-lg border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none"
           >
-            <option value="all">All developers</option>
+            <option value="all">{t("allDevelopers")}</option>
             {developers.map((dev) => (
               <option key={dev} value={dev}>
                 {dev}
@@ -242,7 +246,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
                     colSpan={columns.length}
                     className="px-4 py-8 text-center text-muted-foreground"
                   >
-                    No model variants match the current filter.
+                    {t("noMatch")}
                   </td>
                 </tr>
               ) : (

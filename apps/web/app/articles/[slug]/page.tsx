@@ -18,6 +18,7 @@ export default async function ArticleDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("Articles");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogArticleBySlug(slug);
 
   if (result.status === "not_found") {
@@ -26,7 +27,7 @@ export default async function ArticleDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
         <Link href="/articles" className="text-sm font-medium text-primary">
           {t("backToArticles")}
         </Link>
@@ -47,7 +48,7 @@ export default async function ArticleDetailPage({
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/articles" className="text-sm font-medium text-primary">
         {t("backToArticles")}
       </Link>
@@ -98,15 +99,19 @@ export default async function ArticleDetailPage({
                 <li key={field} className="px-6 py-4">
                   <div className="font-semibold">{field}</div>
                   <div className="mt-1 text-xs text-muted-foreground">
-                    ({rev.source.kind}) {rev.source.publisher} —{" "}
-                    {rev.source.locator} ·{" "}
+                    {tCommon("sourceProvenance", {
+                      kind: rev.source.kind,
+                      publisher: rev.source.publisher,
+                      locator: rev.source.locator,
+                    })}{" "}
+                    ·{" "}
                     <a
                       href={rev.source.url}
                       target="_blank"
                       rel="noreferrer"
                       className="text-primary underline-offset-2 hover:underline"
                     >
-                      Reference
+                      {tCommon("reference")}
                     </a>
                   </div>
                 </li>

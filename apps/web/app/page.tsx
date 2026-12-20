@@ -11,10 +11,54 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import {
+  fetchCatalogArticles,
+  fetchCatalogBenchmarks,
+  fetchCatalogGpus,
+  fetchCatalogModels,
+  fetchCatalogTechnologies,
+  fetchMarketObservations,
+} from "../lib/api";
 
 export default async function Home() {
   const t = await getTranslations("Home");
   const tNav = await getTranslations("Nav");
+  const [gpus, models, benchmarks, technologies, articles, observations] =
+    await Promise.all([
+      fetchCatalogGpus(),
+      fetchCatalogModels(),
+      fetchCatalogBenchmarks(),
+      fetchCatalogTechnologies(),
+      fetchCatalogArticles(),
+      fetchMarketObservations(),
+    ]);
+  const stats = [
+    {
+      label: t("statHardware"),
+      count: gpus.status === "ok" ? gpus.data.length : null,
+    },
+    {
+      label: t("statModels"),
+      count: models.status === "ok" ? models.data.length : null,
+    },
+    {
+      label: t("statBenchmarks"),
+      count: benchmarks.status === "ok" ? benchmarks.data.length : null,
+    },
+    {
+      label: t("statTechnologies"),
+      count: technologies.status === "ok" ? technologies.data.length : null,
+    },
+    {
+      label: t("statArticles"),
+      count: articles.status === "ok" ? articles.data.length : null,
+    },
+    {
+      label: t("statMarket"),
+      count: observations.status === "ok" ? observations.data.length : null,
+    },
+  ];
+  const statsAvailable = stats.some((stat) => stat.count !== null);
   const sections = [
     {
       href: "/hardware",
@@ -65,7 +109,7 @@ export default async function Home() {
       <header className="border-b border-border bg-card">
         <nav
           className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-6 py-5"
-          aria-label="Main navigation"
+          aria-label={tNav("ariaLabel")}
         >
           <Link href="/" className="text-xl font-bold tracking-tight">
             Matrix<span className="text-primary">Base</span>
@@ -94,7 +138,7 @@ export default async function Home() {
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-6xl px-6 pt-20 pb-16">
+      <main id="main-content" className="mx-auto max-w-6xl px-6 pt-20 pb-16">
         <div className="max-w-3xl">
           <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
             {t("titleLine1")}
@@ -160,7 +204,33 @@ export default async function Home() {
             </Link>
           ))}
         </section>
-        <p className="mt-10 text-sm text-muted-foreground">{t("footerNote")}</p>
+        <section
+          aria-label={t("statsAria")}
+          className="mt-12 rounded-xl border border-border bg-card p-6"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">{t("statsTitle")}</h2>
+            <p className="text-xs text-muted-foreground">{t("statsNote")}</p>
+          </div>
+          {statsAvailable ? (
+            <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+              {stats.map((stat) => (
+                <div key={stat.label} className="rounded-lg bg-muted/50 p-3">
+                  <dt className="text-xs text-muted-foreground">
+                    {stat.label}
+                  </dt>
+                  <dd className="mt-1 text-2xl font-bold tabular-nums">
+                    {stat.count ?? "—"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-3 text-sm text-muted-foreground">
+              {t("statsUnavailable")}
+            </p>
+          )}
+        </section>
       </main>
       <footer className="mx-auto max-w-6xl border-t border-border px-6 py-5 text-sm text-muted-foreground">
         {t("footer")}

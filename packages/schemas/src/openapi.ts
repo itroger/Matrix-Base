@@ -33,11 +33,32 @@ import {
 import { DataRevision } from "./domain";
 import { HealthResponse } from "./index";
 
+function stripInternalDefs(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(stripInternalDefs);
+  }
+  if (typeof value !== "object" || value === null) {
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.$ref === "string" && record.$ref.startsWith("#/$defs/")) {
+    return {};
+  }
+  const result: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(record)) {
+    if (key === "$defs") continue;
+    result[key] = stripInternalDefs(entry);
+  }
+  return result;
+}
+
 function toSchema(schema: z.ZodType) {
-  return z.toJSONSchema(schema, {
-    target: "draft-2020-12",
-    unrepresentable: "any",
-  });
+  return stripInternalDefs(
+    z.toJSONSchema(schema, {
+      target: "draft-2020-12",
+      unrepresentable: "any",
+    }),
+  );
 }
 
 export function buildOpenApiDocument() {

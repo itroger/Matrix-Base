@@ -7,6 +7,8 @@ import { ArrowUpRight, Bot, Send } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { type FormEvent, useState } from "react";
+import { ApiClientError } from "../lib/api-mutator";
+import { postApiV1Assistant } from "../lib/generated/api";
 
 class AssistantRequestError extends Error {
   readonly status: number;
@@ -24,35 +26,23 @@ export function AssistantPanel() {
   const [question, setQuestion] = useState("");
   const mutation = useMutation({
     mutationFn: async (input: string) => {
-      const response = await fetch("/api/v1/assistant", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ question: input }),
-      });
-      if (!response.ok) {
-        let code: string | undefined;
-        try {
-          const body = (await response.json()) as {
-            error?: { code?: string; message?: string };
-          };
-          code = body.error?.code;
-        } catch {
-          // Ignore non-JSON error bodies.
+      try {
+        const body = await postApiV1Assistant({ question: input });
+        const parsed = AssistantAnswerSchema.safeParse(body);
+        if (!parsed.success) {
+          throw new AssistantRequestError("Unexpected assistant response", 200);
         }
-        throw new AssistantRequestError(
-          `Assistant request failed (${response.status})`,
-          response.status,
-          code,
-        );
+        return parsed.data;
+      } catch (error) {
+        if (error instanceof ApiClientError) {
+          throw new AssistantRequestError(
+            error.message,
+            error.status,
+            error.info?.error?.code,
+          );
+        }
+        throw error;
       }
-      const parsed = AssistantAnswerSchema.safeParse(await response.json());
-      if (!parsed.success) {
-        throw new AssistantRequestError(
-          "Unexpected assistant response",
-          response.status,
-        );
-      }
-      return parsed.data;
     },
   });
 

@@ -11,7 +11,7 @@ export default async function MarketObservationsPage() {
   const result = await fetchMarketObservations();
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
       <Link href="/" className="text-sm font-medium text-primary">
         {t("back")}
       </Link>

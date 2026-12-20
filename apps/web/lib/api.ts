@@ -28,6 +28,7 @@ import {
   SemanticSearchResponse as SemanticSearchResponseSchema,
   type Technology,
 } from "@matrixbase/schemas";
+import { getApiV1Search, getApiV1SearchSemantic } from "./generated/api";
 
 function getApiBaseUrl(): string {
   const key = "API_BASE_URL";
@@ -295,14 +296,16 @@ export async function fetchSearchClient(params: {
   type?: SearchType | "all";
   signal?: AbortSignal;
 }): Promise<SearchResponse> {
-  const response = await fetch(`/api/v1/search?${buildSearchQuery(params)}`, {
-    cache: "no-store",
-    ...(params.signal ? { signal: params.signal } : {}),
-  });
-  if (!response.ok) {
-    throw new Error(`Search request failed (${response.status})`);
-  }
-  const parsed = SearchResponseSchema.safeParse(await response.json());
+  const body = await getApiV1Search(
+    {
+      q: params.q,
+      limit: 20,
+      offset: 0,
+      ...(params.type && params.type !== "all" ? { type: params.type } : {}),
+    },
+    params.signal ? { signal: params.signal } : undefined,
+  );
+  const parsed = SearchResponseSchema.safeParse(body);
   if (!parsed.success) {
     throw new Error("Unexpected search response");
   }
@@ -314,17 +317,16 @@ export async function fetchSemanticSearchClient(params: {
   type?: SearchType | "all";
   signal?: AbortSignal;
 }): Promise<SemanticSearchResponse> {
-  const response = await fetch(
-    `/api/v1/search/semantic?${buildSearchQuery(params)}`,
+  const body = await getApiV1SearchSemantic(
     {
-      cache: "no-store",
-      ...(params.signal ? { signal: params.signal } : {}),
+      q: params.q,
+      limit: 20,
+      offset: 0,
+      ...(params.type && params.type !== "all" ? { type: params.type } : {}),
     },
+    params.signal ? { signal: params.signal } : undefined,
   );
-  if (!response.ok) {
-    throw new Error(`Semantic search request failed (${response.status})`);
-  }
-  const parsed = SemanticSearchResponseSchema.safeParse(await response.json());
+  const parsed = SemanticSearchResponseSchema.safeParse(body);
   if (!parsed.success) {
     throw new Error("Unexpected semantic search response");
   }
@@ -382,13 +384,17 @@ export function formatMemoryBytes(bytes: number): string {
 export function formatOptional(
   value: number | undefined,
   unit: string,
+  fallback = "Not published",
 ): string {
-  if (value === undefined) return "Not published";
+  if (value === undefined) return fallback;
   return `${value.toLocaleString("en-US")} ${unit}`;
 }
 
-export function formatParameters(count: number | undefined): string {
-  if (count === undefined) return "Not published";
+export function formatParameters(
+  count: number | undefined,
+  fallback = "Not published",
+): string {
+  if (count === undefined) return fallback;
   if (count >= 1_000_000_000) {
     const billions = count / 1_000_000_000;
     const formatted = Number.isInteger(billions)
@@ -406,8 +412,11 @@ export function formatParameters(count: number | undefined): string {
   return count.toLocaleString("en-US");
 }
 
-export function formatContextTokens(tokens: number | undefined): string {
-  if (tokens === undefined) return "Not published";
+export function formatContextTokens(
+  tokens: number | undefined,
+  fallback = "Not published",
+): string {
+  if (tokens === undefined) return fallback;
   if (tokens >= 1024 && tokens % 1024 === 0) {
     const k = tokens / 1024;
     if (k >= 1024 && k % 1024 === 0) {
