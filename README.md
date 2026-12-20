@@ -16,6 +16,7 @@ bun run start
 - API: http://localhost:4000/health
 - Version endpoint: http://localhost:4000/api/v1
 - API docs (Scalar): http://localhost:4000/api/v1/docs
+- Search: http://localhost:3000/search (run `bun run search:reindex` to build the Meilisearch index from published records)
 
 On macOS, double-click `start.command` or `stop.command` in Finder.
 From the repository root use `bun run start` and `bun run stop` on macOS or
@@ -64,6 +65,8 @@ bun run catalog:import
 bun run catalog:import:models
 bun run auth:verify
 bun run auth:role -- reviewer@example.org reviewer
+bun run search:reindex
+bun run search:verify
 ```
 
 ## Project structure
@@ -95,3 +98,7 @@ phase document for the initialization environment limitations.
 - [M5 first verified GPU catalog import and Scalar API docs](docs/phase-3-m5.md)
 - [M6 AI models and benchmarks catalog (TanStack Table, nuqs, Plotly.js)](docs/phase-3-m6.md)
 - [M7 Better Auth integration and Web review workbench](docs/phase-3-m7.md)
+
+## Phase 4
+
+- [M8 full-text search, derived index sync and Valkey catalog cache](docs/phase-4-m8.md)

@@ -5,6 +5,7 @@ import {
   PublishRecordRequest,
   ReviewDecisionRequest,
   RevisionQuery,
+  SearchQuery,
   SlugParam,
   UuidParam,
 } from "@matrixbase/schemas";
@@ -13,9 +14,11 @@ import { type Context, Hono } from "hono";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
 import type { CatalogService } from "./services/catalog-service";
+import type { SearchService } from "./services/search-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
+  search?: SearchService;
   resolveActor?: ActorResolver;
   authHandler?: (request: Request) => Promise<Response>;
 }
@@ -246,6 +249,37 @@ export function createApp(
       }
       const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
       return c.json(item, 200);
+    })
+    .get("/api/v1/search", async (c) => {
+      const rawQuery = {
+        ...(c.req.query("q") !== undefined ? { q: c.req.query("q") } : {}),
+        ...(c.req.query("type") !== undefined
+          ? { type: c.req.query("type") }
+          : {}),
+        ...(c.req.query("limit") !== undefined
+          ? { limit: c.req.query("limit") }
+          : {}),
+        ...(c.req.query("offset") !== undefined
+          ? { offset: c.req.query("offset") }
+          : {}),
+      };
+      const parsed = SearchQuery.safeParse(rawQuery);
+      if (!parsed.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid search query parameters",
+        );
+      }
+      if (!options.search) {
+        throw new ServiceError(
+          503,
+          "SEARCH_UNAVAILABLE",
+          "Search service is not configured",
+        );
+      }
+      const result = await options.search.search(parsed.data);
+      return c.json(result, 200);
     });
 
   app.onError((err, c) => {

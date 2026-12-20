@@ -5,6 +5,7 @@ import {
   Cpu,
   Layers3,
   Network,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -52,6 +53,9 @@ export default function Home() {
                 {title}
               </Link>
             ))}
+            <Link href="/search" className="hover:text-primary">
+              Search
+            </Link>
             <Link href="/review" className="hover:text-primary">
               Review
             </Link>
@@ -68,6 +72,33 @@ export default function Home() {
             Explore hardware, AI models, performance benchmarks and the
             technologies shaping modern computing.
           </p>
+          <search className="mt-7 block max-w-xl">
+            <form action="/search" className="flex flex-wrap gap-2">
+              <label htmlFor="site-search" className="sr-only">
+                Search MatrixBase
+              </label>
+              <div className="relative min-w-[220px] flex-1">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  size={16}
+                  aria-hidden="true"
+                />
+                <input
+                  id="site-search"
+                  name="q"
+                  type="search"
+                  placeholder="Search hardware, AI models, benchmarks…"
+                  className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
+              >
+                Search
+              </button>
+            </form>
+          </search>
         </div>
         <section
           aria-label="Explore MatrixBase"

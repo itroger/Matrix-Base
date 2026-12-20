@@ -1,5 +1,10 @@
 import { expect, test } from "bun:test";
-import { CreateRevisionRequest, ReviewDecisionRequest } from "./api";
+import {
+  CreateRevisionRequest,
+  ReviewDecisionRequest,
+  SearchQuery,
+  SearchResponse,
+} from "./api";
 
 const id = () => crypto.randomUUID();
 const baseRequest = {
@@ -35,6 +40,53 @@ test("CreateRevisionRequest rejects client-supplied review or status fields", ()
         reviewerId: id(),
         verifiedAt: "2026-01-02T00:00:00Z",
       },
+    }).success,
+  ).toBe(false);
+});
+
+test("SearchQuery trims terms, coerces pagination, and rejects invalid filters", () => {
+  expect(SearchQuery.parse({ q: "  rtx 4090  " })).toEqual({
+    q: "rtx 4090",
+    limit: 20,
+    offset: 0,
+  });
+  expect(
+    SearchQuery.parse({
+      q: "llama",
+      type: "aiModel",
+      limit: "5",
+      offset: "10",
+    }),
+  ).toEqual({ q: "llama", type: "aiModel", limit: 5, offset: 10 });
+  expect(SearchQuery.safeParse({ q: "   " }).success).toBe(false);
+  expect(SearchQuery.safeParse({ q: "rtx", type: "cpu" }).success).toBe(false);
+  expect(SearchQuery.safeParse({ q: "rtx", limit: "100" }).success).toBe(false);
+  expect(SearchQuery.safeParse({ q: "rtx", offset: "-1" }).success).toBe(false);
+});
+
+test("SearchResponse enforces strict published record metadata", () => {
+  const valid = {
+    query: "rtx",
+    items: [
+      {
+        type: "hardware",
+        recordId: id(),
+        slug: "fixture-gpu",
+        title: "Fixture GPU",
+        subtitle: "Fixture Corp · Fixture Arch",
+        summary: "24 GiB GDDR6X",
+        href: "/hardware/fixture-gpu",
+      },
+    ],
+    total: 1,
+    limit: 20,
+    offset: 0,
+  };
+  expect(SearchResponse.safeParse(valid).success).toBe(true);
+  expect(
+    SearchResponse.safeParse({
+      ...valid,
+      items: [{ ...valid.items[0], extra: true }],
     }).success,
   ).toBe(false);
 });

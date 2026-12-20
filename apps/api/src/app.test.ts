@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { HealthResponse } from "@matrixbase/schemas";
+import { HealthResponse, type SearchQuery } from "@matrixbase/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import type { CatalogService } from "./services/catalog-service";
+import type { SearchService } from "./services/search-service";
 
 const app = createApp(async () => false);
 
@@ -40,9 +41,11 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/catalog/models/{slug}"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/benchmarks"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeDefined();
+  expect(spec.paths["/api/v1/search"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
+  expect(spec.components.schemas.SearchResponse).toBeDefined();
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
@@ -230,4 +233,58 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   // Unconfigured Better Auth fails closed with 503
   const unconfiguredAuth = await authedApp.request("/api/auth/get-session");
   expect(unconfiguredAuth.status).toBe(503);
+});
+
+test("search endpoint validates query parameters and delegates to the search service", async () => {
+  const calls: SearchQuery[] = [];
+  const search: SearchService = {
+    async search(query) {
+      calls.push(query);
+      return {
+        query: query.q,
+        items: [
+          {
+            type: "hardware",
+            recordId: crypto.randomUUID(),
+            slug: "fixture-gpu",
+            title: "Fixture GPU",
+            subtitle: "Fixture Corp · Fixture Arch",
+            summary: "24 GiB GDDR6X",
+            href: "/hardware/fixture-gpu",
+          },
+        ],
+        total: 1,
+        limit: query.limit,
+        offset: query.offset,
+        processingTimeMs: 0,
+      };
+    },
+  };
+  const searchApp = createApp(async () => true, { search });
+
+  const ok = await searchApp.request(
+    "/api/v1/search?q=rtx&type=hardware&limit=5&offset=2",
+  );
+  expect(ok.status).toBe(200);
+  expect(await ok.json()).toMatchObject({
+    query: "rtx",
+    total: 1,
+    limit: 5,
+    offset: 2,
+  });
+  expect(calls).toEqual([{ q: "rtx", type: "hardware", limit: 5, offset: 2 }]);
+
+  expect((await searchApp.request("/api/v1/search")).status).toBe(400);
+  expect(
+    (await searchApp.request("/api/v1/search?q=rtx&type=cpu")).status,
+  ).toBe(400);
+  expect(
+    (await searchApp.request("/api/v1/search?q=rtx&limit=500")).status,
+  ).toBe(400);
+
+  const unconfigured = await app.request("/api/v1/search?q=rtx");
+  expect(unconfigured.status).toBe(503);
+  expect(await unconfigured.json()).toMatchObject({
+    error: { code: "SEARCH_UNAVAILABLE" },
+  });
 });

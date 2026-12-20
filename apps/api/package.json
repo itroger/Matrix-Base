@@ -11,7 +11,8 @@
     "verify:m3": "bun src/verify-m3.ts",
     "import:m5": "bun src/import-m5.ts",
     "import:m6": "bun src/import-m6.ts",
-    "verify:m7": "bun src/verify-m7.ts"
+    "verify:m7": "bun src/verify-m7.ts",
+    "verify:m8": "bun src/verify-m8.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.31",

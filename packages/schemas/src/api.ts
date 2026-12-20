@@ -195,6 +195,38 @@ export type CatalogBenchmarkListResponse = z.infer<
   typeof CatalogBenchmarkListResponse
 >;
 
+export const SearchTypeSchema = z.enum(["hardware", "aiModel", "benchmark"]);
+export type SearchType = z.infer<typeof SearchTypeSchema>;
+
+export const SearchQuery = z.strictObject({
+  q: z.string().trim().min(1).max(200),
+  type: SearchTypeSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
+});
+export type SearchQuery = z.infer<typeof SearchQuery>;
+
+export const SearchHit = z.strictObject({
+  type: SearchTypeSchema,
+  recordId: id,
+  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  title: name,
+  subtitle: name,
+  summary: name,
+  href: z.string().startsWith("/"),
+});
+export type SearchHit = z.infer<typeof SearchHit>;
+
+export const SearchResponse = z.strictObject({
+  query: z.string().trim().min(1).max(200),
+  items: z.array(SearchHit),
+  total: z.int().nonnegative(),
+  limit: z.int().positive(),
+  offset: z.int().nonnegative(),
+  processingTimeMs: z.number().nonnegative().optional(),
+});
+export type SearchResponse = z.infer<typeof SearchResponse>;
+
 export const ApiErrorResponse = z.strictObject({
   error: z.strictObject({
     code: name,

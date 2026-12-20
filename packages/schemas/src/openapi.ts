@@ -13,6 +13,7 @@ import {
   PublishRecordResponse,
   ReviewDecisionRequest,
   RevisionListResponse,
+  SearchResponse,
 } from "./api";
 import { DataRevision } from "./domain";
 import { HealthResponse } from "./index";
@@ -66,6 +67,7 @@ export function buildOpenApiDocument() {
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
         CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
         CatalogBenchmarkListResponse: toSchema(CatalogBenchmarkListResponse),
+        SearchResponse: toSchema(SearchResponse),
       },
     },
     paths: {
@@ -388,6 +390,74 @@ export function buildOpenApiDocument() {
                   schema: {
                     $ref: "#/components/schemas/CatalogBenchmarkListResponse",
                   },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/search": {
+        get: {
+          summary:
+            "Full-text search across published hardware, AI models and benchmarks",
+          parameters: [
+            {
+              name: "q",
+              in: "query",
+              required: true,
+              schema: { type: "string", minLength: 1, maxLength: 200 },
+            },
+            {
+              name: "type",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: ["hardware", "aiModel", "benchmark"],
+              },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 50,
+                default: 20,
+              },
+            },
+            {
+              name: "offset",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 0,
+                maximum: 1000,
+                default: 0,
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Search hits ordered by relevance",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/SearchResponse" },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid query parameters",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "503": {
+              description: "Search service or index unavailable",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
                 },
               },
             },

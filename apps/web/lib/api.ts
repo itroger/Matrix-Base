@@ -10,6 +10,8 @@ import {
   CatalogModelListResponse,
   type DataRevision,
   RevisionListResponse,
+  type SearchResponse,
+  SearchResponse as SearchResponseSchema,
 } from "@matrixbase/schemas";
 
 function getApiBaseUrl(): string {
@@ -138,6 +140,31 @@ export async function fetchCatalogBenchmarkBySlug(
     return { status: "unavailable" };
   }
   const parsed = CatalogBenchmarkItemSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data };
+}
+
+export async function fetchSearch(params: {
+  q: string;
+  type?: "hardware" | "aiModel" | "benchmark" | "all";
+  limit?: number;
+  offset?: number;
+}): Promise<FetchResult<SearchResponse>> {
+  const query = new URLSearchParams({
+    q: params.q,
+    limit: String(params.limit ?? 20),
+    offset: String(params.offset ?? 0),
+  });
+  if (params.type && params.type !== "all") {
+    query.set("type", params.type);
+  }
+  const response = await fetchJson(`/api/v1/search?${query.toString()}`);
+  if (!response?.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = SearchResponseSchema.safeParse(await response.json());
   if (!parsed.success) {
     return { status: "unavailable" };
   }

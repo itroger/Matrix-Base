@@ -9,7 +9,15 @@ import {
   createBetterAuthActorResolver,
   createMatrixBaseAuth,
 } from "./better-auth";
+import {
+  createCachedCatalogService,
+  createValkeyCache,
+} from "./services/cache-service";
 import { createCatalogService } from "./services/catalog-service";
+import {
+  createMeilisearchClient,
+  createSearchIndex,
+} from "./services/search-service";
 
 const port = Number(Bun.env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -38,8 +46,35 @@ if (auth) {
 }
 resolvers.push(createBearerActorResolver(Bun.env.REVIEWER_TOKENS));
 
+const rawCatalog = database ? createCatalogService(database.db) : undefined;
+const search =
+  rawCatalog && Bun.env.MEILI_URL
+    ? createSearchIndex({
+        catalog: rawCatalog,
+        meili: createMeilisearchClient({
+          baseUrl: Bun.env.MEILI_URL,
+          ...(Bun.env.MEILI_MASTER_KEY
+            ? { apiKey: Bun.env.MEILI_MASTER_KEY }
+            : {}),
+          ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
+        }),
+      })
+    : undefined;
+const cacheStore = Bun.env.VALKEY_URL
+  ? createValkeyCache(Bun.env.VALKEY_URL)
+  : undefined;
+const catalog = rawCatalog
+  ? createCachedCatalogService(rawCatalog, {
+      cache: cacheStore,
+      onPublished: search
+        ? (event) => search.syncPublishedRecord(event.entity, event.recordId)
+        : undefined,
+    })
+  : undefined;
+
 const app = createApp(database?.ready ?? (async () => false), {
-  catalog: database ? createCatalogService(database.db) : undefined,
+  catalog,
+  search,
   resolveActor: createCompositeActorResolver(resolvers),
   authHandler: auth ? (req) => auth.handler(req) : undefined,
 });
