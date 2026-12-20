@@ -93,6 +93,8 @@ bun run build
 bun run e2e
 ```
 
+The Playwright suite covers catalog browsing, side-by-side comparison, review, multi-domain submission, network loss during submission with idempotent retry, concurrent review conflict handling, anonymous/submitter permission boundaries, search/assistant dependency outage states and mobile viewport overflow. CI additionally runs `status:verify` and `submission:verify` in the integration job and `data:audit -- --strict` after E2E.
+
 Background jobs run in a separate worker process:
 
 ```sh

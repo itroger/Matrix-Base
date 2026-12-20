@@ -79,6 +79,8 @@ jobs:
       - run: bun run jobs:verify
       - run: bun run audit:verify
       - run: bun run semantic:verify
+      - run: bun run status:verify
+      - run: bun run submission:verify
 
   e2e:
     runs-on: ubuntu-latest
@@ -137,3 +139,4 @@ jobs:
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
+      - run: bun run data:audit -- --strict
