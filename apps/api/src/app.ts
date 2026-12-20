@@ -2,6 +2,7 @@ import {
   buildOpenApiDocument,
   CreateRevisionRequest,
   HealthResponse,
+  JobRunQuery,
   PublishRecordRequest,
   ReviewDecisionRequest,
   RevisionQuery,
@@ -14,11 +15,15 @@ import { type Context, Hono } from "hono";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
 import type { CatalogService } from "./services/catalog-service";
+import type { EvidenceService } from "./services/evidence-service";
+import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
   search?: SearchService;
+  evidence?: EvidenceService;
+  jobRuns?: JobRunReader;
   resolveActor?: ActorResolver;
   authHandler?: (request: Request) => Promise<Response>;
 }
@@ -67,6 +72,24 @@ function requireCatalog(catalog: CatalogService | undefined): CatalogService {
     );
   }
   return catalog;
+}
+
+function requireEvidence(
+  evidence: EvidenceService | undefined,
+): EvidenceService {
+  if (!evidence) {
+    throw new ServiceError(
+      503,
+      "EVIDENCE_UNAVAILABLE",
+      "Evidence storage is not configured",
+    );
+  }
+  return evidence;
+}
+
+function safeFilenameHeader(filename: string): string {
+  const ascii = filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
 export function createApp(
@@ -153,6 +176,90 @@ export function createApp(
       const body = await parseJsonBody(c, CreateRevisionRequest);
       const created = await catalog.submitRevision(body);
       return c.json(created, 201);
+    })
+    .get("/api/v1/revisions/:id/evidence", async (c) => {
+      const evidence = requireEvidence(options.evidence);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Revision ID must be a valid UUID",
+        );
+      }
+      const items = await evidence.listByRevision(parsedId.data);
+      return c.json({ items }, 200);
+    })
+    .post("/api/v1/revisions/:id/evidence", async (c) => {
+      await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
+      const evidence = requireEvidence(options.evidence);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Revision ID must be a valid UUID",
+        );
+      }
+      const bytes = new Uint8Array(await c.req.arrayBuffer());
+      const rawContentType = c.req.header("content-type");
+      const mediaType =
+        rawContentType?.split(";")[0]?.trim() || "application/octet-stream";
+      const filename = c.req.query("filename");
+      const artifact = await evidence.upload(parsedId.data, {
+        bytes,
+        mediaType,
+        ...(filename !== undefined ? { filename } : {}),
+      });
+      return c.json(artifact, 201);
+    })
+    .get("/api/v1/evidence/:id", async (c) => {
+      const evidence = requireEvidence(options.evidence);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Evidence ID must be a valid UUID",
+        );
+      }
+      const { artifact, bytes } = await evidence.get(parsedId.data);
+      return new Response(Buffer.from(bytes), {
+        status: 200,
+        headers: {
+          "content-type": artifact.mediaType,
+          "content-disposition": safeFilenameHeader(
+            artifact.originalFilename ?? `${artifact.id}.bin`,
+          ),
+          "x-content-type-options": "nosniff",
+          "cache-control": "private, max-age=0, must-revalidate",
+        },
+      });
+    })
+    .get("/api/v1/jobs/runs", async (c) => {
+      await requireRole(c, resolveActor, ["admin"]);
+      if (!options.jobRuns) {
+        throw new ServiceError(
+          503,
+          "JOB_HISTORY_UNAVAILABLE",
+          "Job run history storage is not configured",
+        );
+      }
+      const rawQuery = {
+        ...(c.req.query("queue") ? { queue: c.req.query("queue") } : {}),
+        ...(c.req.query("status") ? { status: c.req.query("status") } : {}),
+        ...(c.req.query("limit") ? { limit: c.req.query("limit") } : {}),
+      };
+      const parsed = JobRunQuery.safeParse(rawQuery);
+      if (!parsed.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid job run query parameters",
+        );
+      }
+      const items = await options.jobRuns.list(parsed.data);
+      return c.json({ items }, 200);
     })
     .get("/api/v1/revisions/:id", async (c) => {
       const catalog = requireCatalog(options.catalog);

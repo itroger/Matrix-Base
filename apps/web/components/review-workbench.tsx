@@ -33,6 +33,7 @@ import {
 import { parseAsString, useQueryState } from "nuqs";
 import { type FormEvent, useCallback, useMemo, useState } from "react";
 import { authClient } from "../lib/auth-client";
+import { RevisionEvidence } from "./revision-evidence";
 
 const ENTITIES: readonly DomainEntityName[] = [
   "manufacturer",
@@ -407,6 +408,7 @@ export function ReviewWorkbench({
                 <div className="font-mono text-xs text-muted-foreground">
                   rev: {revision.id.slice(0, 8)}…
                 </div>
+                <RevisionEvidence revisionId={revision.id} />
                 {canReview && (
                   <button
                     type="button"

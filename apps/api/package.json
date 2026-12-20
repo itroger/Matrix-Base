@@ -13,7 +13,10 @@
     "import:m6": "bun src/import-m6.ts",
     "verify:m7": "bun src/verify-m7.ts",
     "verify:m8": "bun src/verify-m8.ts",
-    "verify:m9": "bun src/verify-m9.ts"
+    "verify:m9": "bun src/verify-m9.ts",
+    "verify:m10": "bun src/verify-m10.ts",
+    "import:m10": "bun src/import-m10.ts",
+    "worker": "bun --env-file=../../.env src/worker.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.31",
@@ -21,7 +24,8 @@
     "@matrixbase/schemas": "workspace:*",
     "@scalar/hono-api-reference": "0.12.34",
     "better-auth": "1.7.31",
-    "hono": "4.13.27"
+    "hono": "4.13.27",
+    "pg-boss": "10.4.2"
   },
   "devDependencies": {
     "typescript": "5.9.3",

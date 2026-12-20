@@ -1,0 +1,29 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
+    "retrievedAt": "2026-12-20T17:30:00Z",
+    "locator": "Table 1: HGX H200, B200 and B300 GPU and per Node & Memory specifications — NVIDIA B200 SXM (180GB HBM3e, up to 8TB/s)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA B200 SXM",
+    "slug": "nvidia-b200-sxm"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "180",
+      "rawUnit": "GB",
+      "normalizedUnit": "GB"
+    },
+    "memoryType": "HBM3e"
+  }
+}

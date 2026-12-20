@@ -600,6 +600,85 @@ export const dataRevisions = pgTable(
   ],
 );
 
+export const evidenceArtifacts = pgTable(
+  "evidence_artifacts",
+  {
+    id: uuid("id").primaryKey(),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => dataRevisions.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    sha256: text("sha256").notNull(),
+    byteSize: bigint("byte_size", { mode: "number" }).notNull(),
+    mediaType: text("media_type").notNull(),
+    originalFilename: text("original_filename"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("evidence_artifacts_revision_id_idx").on(table.revisionId),
+    check(
+      "evidence_artifacts_storage_key_non_empty",
+      sql`length(btrim(${table.storageKey})) > 0`,
+    ),
+    check(
+      "evidence_artifacts_sha256_format",
+      sql`${table.sha256} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check("evidence_artifacts_byte_size_positive", sql`${table.byteSize} > 0`),
+    check(
+      "evidence_artifacts_media_type_non_empty",
+      sql`length(btrim(${table.mediaType})) > 0`,
+    ),
+    check(
+      "evidence_artifacts_filename_non_empty",
+      sql`${table.originalFilename} IS NULL OR length(btrim(${table.originalFilename})) > 0`,
+    ),
+  ],
+);
+
+export const jobRuns = pgTable(
+  "job_runs",
+  {
+    id: uuid("id").primaryKey(),
+    queue: text("queue").notNull(),
+    jobId: text("job_id").notNull(),
+    status: text("status").notNull().default("running"),
+    attempt: integer("attempt").notNull().default(1),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    result: jsonb("result"),
+    error: text("error"),
+    startedAt: timestamp("started_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("job_runs_queue_idx").on(table.queue),
+    index("job_runs_status_idx").on(table.status),
+    index("job_runs_started_at_idx").on(table.startedAt),
+    check("job_runs_queue_non_empty", sql`length(btrim(${table.queue})) > 0`),
+    check("job_runs_job_id_non_empty", sql`length(btrim(${table.jobId})) > 0`),
+    check(
+      "job_runs_status_valid",
+      sql`${table.status} IN ('running', 'succeeded', 'failed')`,
+    ),
+    check("job_runs_attempt_positive", sql`${table.attempt} > 0`),
+    check(
+      "job_runs_failed_requires_error",
+      sql`${table.status} <> 'failed' OR (${table.error} IS NOT NULL AND length(btrim(${table.error})) > 0)`,
+    ),
+    check(
+      "job_runs_completed_requires_finished_at",
+      sql`${table.status} = 'running' OR ${table.finishedAt} IS NOT NULL`,
+    ),
+  ],
+);
+
 export const authUsers = pgTable(
   "auth_users",
   {
@@ -709,6 +788,8 @@ export const schema = {
   marketObservations,
   dataSources,
   dataRevisions,
+  evidenceArtifacts,
+  jobRuns,
   authUsers,
   authSessions,
   authAccounts,

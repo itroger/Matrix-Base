@@ -22,6 +22,13 @@
       "when": 1797790418230,
       "tag": "0002_purple_silver_surfer",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797791377624,
+      "tag": "0003_nappy_iron_fist",
+      "breakpoints": true
     }
   ]
 }

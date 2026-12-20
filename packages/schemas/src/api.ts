@@ -283,6 +283,53 @@ export const SearchResponse = z.strictObject({
 });
 export type SearchResponse = z.infer<typeof SearchResponse>;
 
+export const EvidenceArtifact = z.strictObject({
+  id,
+  revisionId: id,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  byteSize: z.int().positive(),
+  mediaType: name,
+  originalFilename: name.optional(),
+  createdAt: instant,
+});
+export type EvidenceArtifact = z.infer<typeof EvidenceArtifact>;
+
+export const EvidenceArtifactListResponse = z.strictObject({
+  items: z.array(EvidenceArtifact),
+});
+export type EvidenceArtifactListResponse = z.infer<
+  typeof EvidenceArtifactListResponse
+>;
+
+export const JobRunStatusSchema = z.enum(["running", "succeeded", "failed"]);
+export type JobRunStatus = z.infer<typeof JobRunStatusSchema>;
+
+export const JobRun = z.strictObject({
+  id,
+  queue: name,
+  jobId: name,
+  status: JobRunStatusSchema,
+  attempt: z.int().positive(),
+  payload: z.record(z.string(), z.json()),
+  result: z.json().optional(),
+  error: name.optional(),
+  startedAt: instant,
+  finishedAt: instant.optional(),
+});
+export type JobRun = z.infer<typeof JobRun>;
+
+export const JobRunQuery = z.strictObject({
+  queue: name.optional(),
+  status: JobRunStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type JobRunQuery = z.infer<typeof JobRunQuery>;
+
+export const JobRunListResponse = z.strictObject({
+  items: z.array(JobRun),
+});
+export type JobRunListResponse = z.infer<typeof JobRunListResponse>;
+
 export const ApiErrorResponse = z.strictObject({
   error: z.strictObject({
     code: name,

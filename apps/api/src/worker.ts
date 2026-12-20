@@ -1,0 +1,69 @@
+import { createDatabase } from "@matrixbase/database";
+import { createProductionJobs, createProductionSchedules } from "./jobs";
+import { createCatalogService } from "./services/catalog-service";
+import { startJobRuntime } from "./services/job-queue";
+import {
+  createMeilisearchClient,
+  createSearchIndex,
+} from "./services/search-service";
+
+const connectionString = Bun.env.DATABASE_URL ?? "";
+if (!connectionString) {
+  throw new Error("DATABASE_URL is required to start the MatrixBase worker");
+}
+
+const database = createDatabase(connectionString);
+const searchIndex =
+  Bun.env.MEILI_URL && Bun.env.DATABASE_URL
+    ? createSearchIndex({
+        catalog: createCatalogService(database.db),
+        meili: createMeilisearchClient({
+          baseUrl: Bun.env.MEILI_URL,
+          ...(Bun.env.MEILI_MASTER_KEY
+            ? { apiKey: Bun.env.MEILI_MASTER_KEY }
+            : {}),
+          ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
+        }),
+      })
+    : undefined;
+
+const runtime = await startJobRuntime({
+  connectionString,
+  db: database.db,
+  jobs: createProductionJobs({ searchIndex }),
+  schedules: createProductionSchedules({
+    searchEnabled: Boolean(searchIndex),
+  }),
+  ...(Bun.env.PG_BOSS_SCHEMA ? { schema: Bun.env.PG_BOSS_SCHEMA } : {}),
+  pollingIntervalSeconds: Number(Bun.env.JOB_POLLING_INTERVAL_SECONDS ?? 2),
+});
+
+const schedules = await runtime.getSchedules();
+console.log(
+  JSON.stringify({
+    status: "worker-started",
+    queues: ["search-reindex", "ingestion-submit"],
+    searchIndexEnabled: Boolean(searchIndex),
+    schedules,
+  }),
+);
+
+let stopping = false;
+async function shutdown(signal: string): Promise<void> {
+  if (stopping) return;
+  stopping = true;
+  console.log(`Received ${signal}, stopping MatrixBase worker…`);
+  try {
+    await runtime.stop();
+  } finally {
+    await database.close();
+  }
+  process.exit(0);
+}
+
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});

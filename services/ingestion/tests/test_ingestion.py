@@ -198,7 +198,88 @@ class PipelineTests(unittest.TestCase):
             manifest = json.loads(path.read_text(encoding="utf-8"))
             bundle = build_gpu_revisions(manifest)
             self.assertEqual(manifest["source"]["kind"], "official")
-            self.assertGreaterEqual(len(bundle["revisions"]), 13)
+            # Manifests omit unknown optional specs; 12 is the required minimum.
+            self.assertGreaterEqual(len(bundle["revisions"]), 12)
+            fields = {(rev["entity"], rev["field"]) for rev in bundle["revisions"]}
+            self.assertIn(("gpuSpecs", "memoryBytes"), fields)
+            self.assertIn(("gpuSpecs", "memoryType"), fields)
+
+    def test_verified_benchmark_manifests_normalize_cleanly(self) -> None:
+        manifests_dir = (
+            Path(__file__).resolve().parents[1] / "manifests" / "benchmarks"
+        )
+        files = sorted(manifests_dir.glob("*.json"))
+        self.assertGreaterEqual(len(files), 1)
+        for path in files:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn(manifest["source"]["kind"], {"official", "independent"})
+            self.assertGreaterEqual(len(manifest["results"]), 1)
+            bundle = build_manifest_revisions(manifest)
+            fields = {(r["entity"], r["field"]): r for r in bundle["revisions"]}
+            for field in (
+                "name",
+                "slug",
+                "version",
+                "metric",
+                "unit",
+                "higherIsBetter",
+            ):
+                self.assertIn(("benchmark", field), fields)
+            for result_id in bundle["ids"]["resultIds"]:
+                env_rev = next(
+                    r
+                    for r in bundle["revisions"]
+                    if r["entity"] == "benchmarkResult"
+                    and r["recordId"] == result_id
+                    and r["field"] == "environment"
+                )
+                self.assertEqual(
+                    set(env_rev["value"].keys()),
+                    {"os", "driver", "runtime", "configuration"},
+                )
+                for value in env_rev["value"].values():
+                    self.assertTrue(value.strip())
+                self.assertIn(
+                    ("benchmarkResult", "value"),
+                    {
+                        (r["entity"], r["field"])
+                        for r in bundle["revisions"]
+                        if r["recordId"] == result_id
+                    },
+                )
+
+    def test_benchmark_environment_requires_all_fields(self) -> None:
+        fixture = {
+            "source": FIXTURE_MANIFEST["source"],
+            "benchmark": {
+                "name": "Fixture Throughput Suite",
+                "slug": "fixture-throughput-suite",
+                "version": "1.0",
+                "metric": "Throughput",
+                "unit": "tokens/s",
+                "higherIsBetter": True,
+            },
+            "results": [
+                {
+                    "hardwareSlug": "fixture-gpu-24g",
+                    "value": {"rawValue": "124.5", "rawUnit": "tokens/s"},
+                    "scope": "fixture",
+                    "observedAt": "2026-01-14T12:00:00Z",
+                    "environment": {
+                        "os": "Ubuntu 24.04",
+                        "driver": "  ",
+                        "runtime": "CUDA 12.6",
+                        "configuration": "ctx=4096",
+                    },
+                }
+            ],
+        }
+        with self.assertRaises(ValueError):
+            build_benchmark_revisions(fixture)
+        fixture["results"][0]["environment"]["driver"] = "565.57.01"
+        del fixture["results"][0]["environment"]["configuration"]
+        with self.assertRaises(KeyError):
+            build_benchmark_revisions(fixture)
 
     def test_verified_model_manifests_normalize_cleanly(self) -> None:
         manifests_dir = Path(__file__).resolve().parents[1] / "manifests" / "models"

@@ -63,11 +63,21 @@ bun run db:verify
 bun run api:verify
 bun run catalog:import
 bun run catalog:import:models
+bun run catalog:import:benchmarks
 bun run auth:verify
 bun run auth:role -- reviewer@example.org reviewer
 bun run search:reindex
 bun run search:verify
 bun run content:verify
+bun run jobs:verify
+```
+
+Background jobs run in a separate worker process:
+
+```sh
+bun run worker
+bun run jobs:trigger -- search-reindex
+bun run jobs:runs
 ```
 
 ## Project structure
@@ -104,3 +114,4 @@ phase document for the initialization environment limitations.
 
 - [M8 full-text search, derived index sync and Valkey catalog cache](docs/phase-4-m8.md)
 - [M9 reviewed MDX content domains, i18n, themes and TanStack Query](docs/phase-4-m9.md)
+- [M10 pg-boss background jobs, evidence object storage and verified benchmark import](docs/phase-4-m10.md)

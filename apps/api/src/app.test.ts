@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { HealthResponse, type SearchQuery } from "@matrixbase/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
+import { ServiceError } from "./errors";
 import type { CatalogService } from "./services/catalog-service";
+import type { EvidenceService } from "./services/evidence-service";
+import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 
 const app = createApp(async () => false);
@@ -50,12 +53,17 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
     spec.paths["/api/v1/catalog/market-observations/{slug}"],
   ).toBeDefined();
   expect(spec.paths["/api/v1/search"]).toBeDefined();
+  expect(spec.paths["/api/v1/revisions/{id}/evidence"]).toBeDefined();
+  expect(spec.paths["/api/v1/evidence/{id}"]).toBeDefined();
+  expect(spec.paths["/api/v1/jobs/runs"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogArticleListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogTechnologyItem).toBeDefined();
   expect(spec.components.schemas.SearchResponse).toBeDefined();
+  expect(spec.components.schemas.EvidenceArtifact).toBeDefined();
+  expect(spec.components.schemas.JobRunListResponse).toBeDefined();
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
@@ -285,6 +293,140 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   // Unconfigured Better Auth fails closed with 503
   const unconfiguredAuth = await authedApp.request("/api/auth/get-session");
   expect(unconfiguredAuth.status).toBe(503);
+});
+
+test("evidence and job run endpoints enforce roles and response headers", async () => {
+  const submitterToken = "evidence-submitter-token-1234";
+  const adminToken = "evidence-admin-token-12345678";
+  const revisionId = crypto.randomUUID();
+  const artifact = {
+    id: crypto.randomUUID(),
+    revisionId,
+    sha256: "a".repeat(64),
+    byteSize: 5,
+    mediaType: "text/plain",
+    originalFilename: "note.txt",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  const uploads: {
+    revisionId: string;
+    mediaType: string;
+    filename?: string;
+  }[] = [];
+  const evidence: EvidenceService = {
+    async upload(id, input) {
+      uploads.push({
+        revisionId: id,
+        mediaType: input.mediaType,
+        ...(input.filename ? { filename: input.filename } : {}),
+      });
+      return artifact;
+    },
+    async listByRevision(id) {
+      return id === revisionId ? [artifact] : [];
+    },
+    async get(id) {
+      if (id !== artifact.id) {
+        throw new ServiceError(404, "EVIDENCE_NOT_FOUND", "Not found");
+      }
+      return { artifact, bytes: new TextEncoder().encode("hello") };
+    },
+  };
+  const runQueries: unknown[] = [];
+  const jobRuns: JobRunReader = {
+    async list(query) {
+      runQueries.push(query);
+      return [];
+    },
+  };
+  const authedApp = createApp(async () => true, {
+    evidence,
+    jobRuns,
+    resolveActor: createBearerActorResolver(
+      JSON.stringify({
+        [submitterToken]: { actorId: crypto.randomUUID(), role: "submitter" },
+        [adminToken]: { actorId: crypto.randomUUID(), role: "admin" },
+      }),
+    ),
+  });
+
+  expect(
+    (
+      await authedApp.request(`/api/v1/revisions/${revisionId}/evidence`, {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: "hello",
+      })
+    ).status,
+  ).toBe(401);
+
+  const uploaded = await authedApp.request(
+    `/api/v1/revisions/${revisionId}/evidence?filename=note.txt`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${submitterToken}`,
+        "content-type": "text/plain; charset=utf-8",
+        "content-length": "5",
+      },
+      body: "hello",
+    },
+  );
+  expect(uploaded.status).toBe(201);
+  expect(await uploaded.json()).toEqual(artifact);
+  expect(uploads).toEqual([
+    { revisionId, mediaType: "text/plain", filename: "note.txt" },
+  ]);
+
+  const list = await authedApp.request(
+    `/api/v1/revisions/${revisionId}/evidence`,
+  );
+  expect(list.status).toBe(200);
+  expect(await list.json()).toEqual({ items: [artifact] });
+
+  const download = await authedApp.request(`/api/v1/evidence/${artifact.id}`);
+  expect(download.status).toBe(200);
+  expect(download.headers.get("content-type")).toBe("text/plain");
+  expect(download.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(download.headers.get("content-disposition")).toContain("note.txt");
+  expect(await download.text()).toBe("hello");
+
+  expect((await authedApp.request("/api/v1/evidence/not-a-uuid")).status).toBe(
+    400,
+  );
+  expect(
+    (await authedApp.request(`/api/v1/evidence/${crypto.randomUUID()}`)).status,
+  ).toBe(404);
+
+  expect((await authedApp.request("/api/v1/jobs/runs")).status).toBe(401);
+  expect(
+    (
+      await authedApp.request("/api/v1/jobs/runs", {
+        headers: { authorization: `Bearer ${submitterToken}` },
+      })
+    ).status,
+  ).toBe(403);
+  const runs = await authedApp.request(
+    "/api/v1/jobs/runs?queue=search-reindex&status=succeeded&limit=5",
+    { headers: { authorization: `Bearer ${adminToken}` } },
+  );
+  expect(runs.status).toBe(200);
+  expect(await runs.json()).toEqual({ items: [] });
+  expect(runQueries).toEqual([
+    { queue: "search-reindex", status: "succeeded", limit: 5 },
+  ]);
+  expect(
+    (
+      await authedApp.request("/api/v1/jobs/runs?status=unknown", {
+        headers: { authorization: `Bearer ${adminToken}` },
+      })
+    ).status,
+  ).toBe(400);
+
+  const unconfigured = createApp(async () => true);
+  expect(
+    (await unconfigured.request(`/api/v1/evidence/${artifact.id}`)).status,
+  ).toBe(503);
 });
 
 test("search endpoint validates query parameters and delegates to the search service", async () => {

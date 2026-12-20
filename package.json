@@ -30,6 +30,11 @@
     "search:reindex": "bun apps/api/src/reindex-search.ts",
     "search:verify": "bun apps/api/src/verify-m8.ts",
     "content:verify": "bun apps/api/src/verify-m9.ts",
+    "catalog:import:benchmarks": "bun apps/api/src/import-m10.ts",
+    "jobs:verify": "bun apps/api/src/verify-m10.ts",
+    "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",
+    "jobs:runs": "bun apps/api/src/jobs-cli.ts runs",
+    "worker": "bun --env-file=.env apps/api/src/worker.ts",
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
   },
   "devDependencies": {

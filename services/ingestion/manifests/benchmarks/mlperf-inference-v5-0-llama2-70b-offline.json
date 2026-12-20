@@ -1,0 +1,34 @@
+{
+  "source": {
+    "kind": "independent",
+    "publisher": "MLCommons",
+    "url": "https://github.com/mlcommons/inference_results_v5.0/tree/main/closed/NVIDIA/results/B200-SXM-180GBx1_TRT",
+    "retrievedAt": "2026-12-20T17:30:00Z",
+    "locator": "MLPerf Inference v5.0 Closed Division datacenter result 5.0-0055: llama2-70b-99 Offline (summary_results.json and result README.md system details)"
+  },
+  "benchmark": {
+    "name": "MLPerf Inference v5.0 Datacenter Llama 2 70B Offline",
+    "slug": "mlperf-inference-v5-0-llama2-70b-offline",
+    "version": "5.0",
+    "metric": "Offline throughput",
+    "unit": "tokens/s",
+    "higherIsBetter": true
+  },
+  "results": [
+    {
+      "hardwareSlug": "nvidia-b200-sxm",
+      "value": {
+        "rawValue": "12269.3",
+        "rawUnit": "tokens/s"
+      },
+      "scope": "MLPerf Inference v5.0 closed datacenter, llama2-70b-99, Offline, 1x NVIDIA B200-SXM-180GB, FP4, submission 5.0-0055",
+      "observedAt": "2025-04-02T00:00:00Z",
+      "environment": {
+        "os": "Ubuntu 24.04",
+        "driver": "NVIDIA Driver 570.82",
+        "runtime": "TensorRT 10.8, CUDA 12.8, cuDNN 8.9.7",
+        "configuration": "System NVIDIA DGX B200 (1x B200-SXM-180GB, TensorRT); platform B200-SXM-180GBx1_TRT; weight data type fp4; MLPerf Inference v5.0 Datacenter Offline scenario"
+      }
+    }
+  ]
+}

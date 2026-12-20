@@ -76,6 +76,10 @@ type TechnologyRow = typeof technologies.$inferSelect;
 type ArticleRow = typeof articles.$inferSelect;
 type MarketObservationRow = typeof marketObservations.$inferSelect;
 
+function jsonbParam(value: unknown) {
+  return sql`${JSON.stringify(value)}::text::jsonb`;
+}
+
 function toTechnology(row: TechnologyRow): Technology {
   return {
     id: row.id,
@@ -264,7 +268,7 @@ export function createCatalogService(db: Database): CatalogService {
             entity: input.entity,
             recordId: input.recordId,
             field: input.field,
-            value: input.value,
+            value: jsonbParam(input.value),
             sourceId: sourceRow.id,
             rawValue: input.rawValue,
             rawUnit: input.rawUnit ?? null,
@@ -656,7 +660,7 @@ export function createCatalogService(db: Database): CatalogService {
                 variantId: data.variantId ?? null,
                 value: data.value,
                 scope: data.scope,
-                environment: data.environment,
+                environment: jsonbParam(data.environment),
                 observedAt: new Date(data.observedAt),
               })
               .onConflictDoUpdate({
@@ -667,7 +671,7 @@ export function createCatalogService(db: Database): CatalogService {
                   variantId: data.variantId ?? null,
                   value: data.value,
                   scope: data.scope,
-                  environment: data.environment,
+                  environment: jsonbParam(data.environment),
                   observedAt: new Date(data.observedAt),
                 },
               });

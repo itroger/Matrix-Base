@@ -15,6 +15,9 @@ import {
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   CreateRevisionRequest,
+  EvidenceArtifact,
+  EvidenceArtifactListResponse,
+  JobRunListResponse,
   PublishRecordRequest,
   PublishRecordResponse,
   ReviewDecisionRequest,
@@ -82,6 +85,9 @@ export function buildOpenApiDocument() {
           CatalogMarketObservationListResponse,
         ),
         SearchResponse: toSchema(SearchResponse),
+        EvidenceArtifact: toSchema(EvidenceArtifact),
+        EvidenceArtifactListResponse: toSchema(EvidenceArtifactListResponse),
+        JobRunListResponse: toSchema(JobRunListResponse),
       },
     },
     paths: {
@@ -482,6 +488,116 @@ export function buildOpenApiDocument() {
                 },
               },
             },
+          },
+        },
+      },
+      "/api/v1/revisions/{id}/evidence": {
+        get: {
+          summary: "List archived raw evidence artifacts for a revision",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Evidence artifact metadata",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/EvidenceArtifactListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+        post: {
+          summary:
+            "Upload a raw evidence snapshot (bytes) for a revision into object storage",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+            {
+              name: "filename",
+              in: "query",
+              schema: { type: "string", maxLength: 255 },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/octet-stream": {
+                schema: { type: "string", format: "binary" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Evidence artifact stored and hashed",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/EvidenceArtifact" },
+                },
+              },
+            },
+            "400": { description: "Invalid revision ID or empty payload" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Insufficient permissions" },
+            "404": { description: "Revision not found" },
+            "413": { description: "Evidence payload exceeds maximum size" },
+            "503": { description: "Evidence storage unavailable" },
+          },
+        },
+      },
+      "/api/v1/evidence/{id}": {
+        get: {
+          summary: "Download a raw evidence artifact by UUID",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Raw evidence bytes",
+              content: {
+                "application/octet-stream": {
+                  schema: { type: "string", format: "binary" },
+                },
+              },
+            },
+            "404": { description: "Evidence artifact not found" },
+            "503": { description: "Evidence storage unavailable" },
+          },
+        },
+      },
+      "/api/v1/jobs/runs": {
+        get: {
+          summary: "List recent background job run records (admin)",
+          security: [{ bearerAuth: [] }],
+          responses: {
+            "200": {
+              description: "Recent job runs ordered newest first",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/JobRunListResponse" },
+                },
+              },
+            },
+            "401": { description: "Authentication required" },
+            "403": { description: "Admin role required" },
           },
         },
       },

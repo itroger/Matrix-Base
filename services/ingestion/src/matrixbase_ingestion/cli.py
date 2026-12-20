@@ -17,19 +17,19 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="matrixbase-ingestion",
-        description="Normalize verified hardware evidence manifests and submit pending revisions.",
+        description="Normalize verified evidence manifests (GPU, AI model, or benchmark) and submit pending revisions.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     submit_cmd = sub.add_parser(
         "submit",
-        help="Normalize one or more GPU manifest JSON files and submit pending revisions to the API.",
+        help="Normalize one or more GPU, AI model, or benchmark manifest JSON files and submit pending revisions to the API.",
     )
     submit_cmd.add_argument(
         "manifests",
         nargs="+",
         type=Path,
-        help="Path(s) to GPU manifest JSON file(s)",
+        help="Path(s) to evidence manifest JSON file(s)",
     )
     submit_cmd.add_argument(
         "--api-url",
