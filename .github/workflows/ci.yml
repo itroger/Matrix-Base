@@ -16,4 +16,121 @@ jobs:
       - run: bun run check
       - run: bun run typecheck
       - run: bun run test
+      - run: bun run ingestion:test
       - run: bun run build
+      - run: bun run size:check
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: matrixbase
+          POSTGRES_USER: matrixbase
+          POSTGRES_PASSWORD: matrixbase
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U matrixbase -d matrixbase"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      meilisearch:
+        image: getmeili/meilisearch:v1.16
+        env:
+          MEILI_ENV: development
+          MEILI_MASTER_KEY: matrixbase-local-development-key
+        ports:
+          - 7700:7700
+    env:
+      DATABASE_URL: postgres://matrixbase:matrixbase@127.0.0.1:5432/matrixbase
+      VALKEY_URL: redis://127.0.0.1:6379
+      MEILI_URL: http://127.0.0.1:7700
+      MEILI_MASTER_KEY: matrixbase-local-development-key
+      BETTER_AUTH_SECRET: matrixbase-ci-secret-key-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:4000
+      API_BASE_URL: http://127.0.0.1:4000
+      NO_PROXY: 127.0.0.1,localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:7700/health
+      - run: bun run db:migrate
+      - run: bun run db:verify
+      - run: bun run api:verify
+      - run: bun run auth:verify
+      - run: bun run search:reindex
+      - run: bun run search:verify
+      - run: bun run content:verify
+      - run: bun run jobs:verify
+      - run: bun run audit:verify
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: matrixbase
+          POSTGRES_USER: matrixbase
+          POSTGRES_PASSWORD: matrixbase
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U matrixbase -d matrixbase"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      meilisearch:
+        image: getmeili/meilisearch:v1.16
+        env:
+          MEILI_ENV: development
+          MEILI_MASTER_KEY: matrixbase-local-development-key
+        ports:
+          - 7700:7700
+    env:
+      DATABASE_URL: postgres://matrixbase:matrixbase@127.0.0.1:5432/matrixbase
+      VALKEY_URL: redis://127.0.0.1:6379
+      MEILI_URL: http://127.0.0.1:7700
+      MEILI_MASTER_KEY: matrixbase-local-development-key
+      BETTER_AUTH_SECRET: matrixbase-ci-secret-key-0123456789abcdef
+      BETTER_AUTH_URL: http://localhost:4000
+      API_BASE_URL: http://127.0.0.1:4000
+      NO_PROXY: 127.0.0.1,localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:7700/health
+      - run: bun run db:migrate
+      - run: bun run catalog:import
+      - run: bun run catalog:import:models
+      - run: bun run catalog:import:benchmarks
+      - run: bun run search:reindex
+      - run: bun run build
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run e2e

@@ -32,6 +32,9 @@
     "content:verify": "bun apps/api/src/verify-m9.ts",
     "catalog:import:benchmarks": "bun apps/api/src/import-m10.ts",
     "jobs:verify": "bun apps/api/src/verify-m10.ts",
+    "audit:verify": "bun apps/api/src/verify-m11.ts",
+    "size:check": "bun scripts/check-build-size.ts",
+    "e2e": "playwright test",
     "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",
     "jobs:runs": "bun apps/api/src/jobs-cli.ts runs",
     "worker": "bun --env-file=.env apps/api/src/worker.ts",
@@ -39,6 +42,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "^1.66.1",
     "@types/bun": "1.4.5",
     "turbo": "2.11.17",
     "typescript": "5.9.3"

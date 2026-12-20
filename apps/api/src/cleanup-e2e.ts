@@ -1,0 +1,66 @@
+import {
+  auditEvents,
+  authUsers,
+  createDatabase,
+  dataRevisions,
+  dataSources,
+  eq,
+  inArray,
+  technologies,
+} from "@matrixbase/database";
+
+interface CleanupPayload {
+  technologyId?: string;
+  revisionIds?: string[];
+  sourceId?: string;
+  email?: string;
+}
+
+const raw = process.argv[2];
+if (!raw) {
+  console.error("Usage: cleanup-e2e.ts '<json payload>'");
+  process.exit(1);
+}
+const payload = JSON.parse(raw) as CleanupPayload;
+const connectionString = Bun.env.DATABASE_URL ?? "";
+if (!connectionString) {
+  console.error("DATABASE_URL is required for cleanup-e2e.ts");
+  process.exit(1);
+}
+
+const database = createDatabase(connectionString);
+
+try {
+  const auditTargetIds = [
+    ...(payload.revisionIds ?? []),
+    ...(payload.technologyId ? [payload.technologyId] : []),
+  ];
+  if (auditTargetIds.length > 0) {
+    await database.db
+      .delete(auditEvents)
+      .where(inArray(auditEvents.targetId, auditTargetIds));
+  }
+  if (payload.revisionIds && payload.revisionIds.length > 0) {
+    await database.db
+      .delete(dataRevisions)
+      .where(inArray(dataRevisions.id, payload.revisionIds));
+  }
+  if (payload.technologyId) {
+    await database.db
+      .delete(technologies)
+      .where(eq(technologies.id, payload.technologyId));
+  }
+  if (payload.sourceId) {
+    await database.db
+      .delete(dataSources)
+      .where(eq(dataSources.id, payload.sourceId));
+  }
+  if (payload.email) {
+    await database.db
+      .delete(authUsers)
+      .where(eq(authUsers.email, payload.email));
+  }
+  console.log(JSON.stringify({ status: "cleaned" }));
+} finally {
+  await database.close();
+}

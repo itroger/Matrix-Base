@@ -679,6 +679,76 @@ export const jobRuns = pgTable(
   ],
 );
 
+export const revisionComments = pgTable(
+  "revision_comments",
+  {
+    id: uuid("id").primaryKey(),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => dataRevisions.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id").notNull(),
+    authorRole: text("author_role").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("revision_comments_revision_id_idx").on(table.revisionId),
+    index("revision_comments_created_at_idx").on(table.createdAt),
+    check(
+      "revision_comments_author_role_valid",
+      sql`${table.authorRole} IN ('submitter', 'reviewer', 'admin')`,
+    ),
+    check(
+      "revision_comments_body_non_empty",
+      sql`length(btrim(${table.body})) > 0 AND char_length(${table.body}) <= 4000`,
+    ),
+  ],
+);
+
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid("id").primaryKey(),
+    actorId: uuid("actor_id").notNull(),
+    actorRole: text("actor_role").notNull(),
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull(),
+    targetId: text("target_id").notNull(),
+    summary: text("summary").notNull(),
+    details: jsonb("details"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("audit_events_created_at_idx").on(table.createdAt),
+    index("audit_events_action_idx").on(table.action),
+    index("audit_events_target_id_idx").on(table.targetId),
+    check(
+      "audit_events_actor_role_valid",
+      sql`${table.actorRole} IN ('submitter', 'reviewer', 'admin')`,
+    ),
+    check(
+      "audit_events_action_non_empty",
+      sql`length(btrim(${table.action})) > 0`,
+    ),
+    check(
+      "audit_events_target_type_non_empty",
+      sql`length(btrim(${table.targetType})) > 0`,
+    ),
+    check(
+      "audit_events_target_id_non_empty",
+      sql`length(btrim(${table.targetId})) > 0`,
+    ),
+    check(
+      "audit_events_summary_non_empty",
+      sql`length(btrim(${table.summary})) > 0`,
+    ),
+  ],
+);
+
 export const authUsers = pgTable(
   "auth_users",
   {
@@ -790,6 +860,8 @@ export const schema = {
   dataRevisions,
   evidenceArtifacts,
   jobRuns,
+  revisionComments,
+  auditEvents,
   authUsers,
   authSessions,
   authAccounts,

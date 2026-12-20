@@ -330,6 +330,55 @@ export const JobRunListResponse = z.strictObject({
 });
 export type JobRunListResponse = z.infer<typeof JobRunListResponse>;
 
+export const RevisionComment = z.strictObject({
+  id,
+  revisionId: id,
+  authorId: id,
+  authorRole: ActorRoleSchema,
+  body: z.string().trim().min(1).max(4000),
+  createdAt: instant,
+});
+export type RevisionComment = z.infer<typeof RevisionComment>;
+
+export const CreateRevisionCommentRequest = z.strictObject({
+  body: z.string().trim().min(1).max(4000),
+});
+export type CreateRevisionCommentRequest = z.infer<
+  typeof CreateRevisionCommentRequest
+>;
+
+export const RevisionCommentListResponse = z.strictObject({
+  items: z.array(RevisionComment),
+});
+export type RevisionCommentListResponse = z.infer<
+  typeof RevisionCommentListResponse
+>;
+
+export const AuditEvent = z.strictObject({
+  id,
+  actorId: id,
+  actorRole: ActorRoleSchema,
+  action: name,
+  targetType: name,
+  targetId: name,
+  summary: name,
+  details: z.record(z.string(), z.json()).optional(),
+  createdAt: instant,
+});
+export type AuditEvent = z.infer<typeof AuditEvent>;
+
+export const AuditQuery = z.strictObject({
+  action: name.optional(),
+  targetId: name.optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+export type AuditQuery = z.infer<typeof AuditQuery>;
+
+export const AuditEventListResponse = z.strictObject({
+  items: z.array(AuditEvent),
+});
+export type AuditEventListResponse = z.infer<typeof AuditEventListResponse>;
+
 export const ApiErrorResponse = z.strictObject({
   error: z.strictObject({
     code: name,

@@ -10,11 +10,16 @@ import {
   createBetterAuthActorResolver,
   createMatrixBaseAuth,
 } from "./better-auth";
+import { createRequestLogger, startTelemetry } from "./observability";
 import {
   createCachedCatalogService,
   createValkeyCache,
 } from "./services/cache-service";
 import { createCatalogService } from "./services/catalog-service";
+import {
+  createAuditService,
+  createCommentService,
+} from "./services/collaboration-service";
 import {
   createEvidenceService,
   createLocalEvidenceStore,
@@ -102,14 +107,40 @@ const evidence = database
   ? createEvidenceService({ db: database.db, store: evidenceStore })
   : undefined;
 const jobRuns = database ? createJobRunReader(database.db) : undefined;
+const comments = database ? createCommentService(database.db) : undefined;
+const audit = database ? createAuditService(database.db) : undefined;
+const telemetry = startTelemetry({ serviceName: "matrixbase-api" });
 
 const app = createApp(database?.ready ?? (async () => false), {
   catalog,
   search,
   evidence,
+  comments,
+  audit,
   jobRuns,
   resolveActor: createCompositeActorResolver(resolvers),
   authHandler: auth ? (req) => auth.handler(req) : undefined,
+  requestLogger: createRequestLogger(),
 });
-Bun.serve({ port, hostname: "127.0.0.1", fetch: app.fetch });
-console.log(`MatrixBase API listening at http://localhost:${port}`);
+const hostname = Bun.env.API_HOST ?? "127.0.0.1";
+const server = Bun.serve({
+  port,
+  hostname,
+  fetch: app.fetch,
+});
+console.log(`MatrixBase API listening at http://${hostname}:${port}`);
+
+async function shutdown(signal: string): Promise<void> {
+  console.log(`Received ${signal}, stopping MatrixBase API…`);
+  server.stop(true);
+  await telemetry.shutdown().catch(() => undefined);
+  await database?.close();
+  process.exit(0);
+}
+
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});

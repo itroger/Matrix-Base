@@ -3,7 +3,12 @@ import { HealthResponse, type SearchQuery } from "@matrixbase/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { ServiceError } from "./errors";
+import type { RequestLogEntry } from "./observability";
 import type { CatalogService } from "./services/catalog-service";
+import type {
+  AuditService,
+  CommentService,
+} from "./services/collaboration-service";
 import type { EvidenceService } from "./services/evidence-service";
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
@@ -56,6 +61,8 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/revisions/{id}/evidence"]).toBeDefined();
   expect(spec.paths["/api/v1/evidence/{id}"]).toBeDefined();
   expect(spec.paths["/api/v1/jobs/runs"]).toBeDefined();
+  expect(spec.paths["/api/v1/revisions/{id}/comments"]).toBeDefined();
+  expect(spec.paths["/api/v1/audit"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
@@ -64,6 +71,8 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.components.schemas.SearchResponse).toBeDefined();
   expect(spec.components.schemas.EvidenceArtifact).toBeDefined();
   expect(spec.components.schemas.JobRunListResponse).toBeDefined();
+  expect(spec.components.schemas.RevisionComment).toBeDefined();
+  expect(spec.components.schemas.AuditEventListResponse).toBeDefined();
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
@@ -293,6 +302,197 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   // Unconfigured Better Auth fails closed with 503
   const unconfiguredAuth = await authedApp.request("/api/auth/get-session");
   expect(unconfiguredAuth.status).toBe(503);
+});
+
+test("request IDs, structured logging and security headers are applied", async () => {
+  const entries: RequestLogEntry[] = [];
+  const loggedApp = createApp(async () => false, {
+    requestLogger: (entry) => entries.push(entry),
+  });
+  const response = await loggedApp.request("/health", {
+    headers: { "x-request-id": "req-12345678" },
+  });
+  expect(response.status).toBe(200);
+  expect(response.headers.get("x-request-id")).toBe("req-12345678");
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(response.headers.get("x-frame-options")).toBe("DENY");
+  expect(response.headers.get("referrer-policy")).toBe(
+    "strict-origin-when-cross-origin",
+  );
+  expect(response.headers.get("permissions-policy")).toContain("camera=()");
+  expect(response.headers.get("cross-origin-resource-policy")).toBe(
+    "same-site",
+  );
+  expect(entries).toHaveLength(1);
+  expect(entries[0]).toMatchObject({
+    requestId: "req-12345678",
+    method: "GET",
+    path: "/health",
+    status: 200,
+  });
+  expect((entries[0]?.durationMs ?? -1) >= 0).toBe(true);
+
+  const generated = await loggedApp.request("/api/v1", {
+    headers: { "x-request-id": "bad id with spaces" },
+  });
+  const generatedId = generated.headers.get("x-request-id");
+  expect(generatedId).toBeTruthy();
+  expect(generatedId).not.toBe("bad id with spaces");
+});
+
+test("rate limiting rejects excess requests with retry headers", async () => {
+  const limitedApp = createApp(async () => true, {
+    rateLimit: { windowMs: 60_000, globalMax: 2, writeMax: 2, authMax: 2 },
+  });
+  expect((await limitedApp.request("/api/v1")).status).toBe(200);
+  expect((await limitedApp.request("/api/v1")).status).toBe(200);
+  const limited = await limitedApp.request("/api/v1");
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get("retry-after")).toBeTruthy();
+  expect(limited.headers.get("x-ratelimit-limit")).toBe("2");
+  expect(limited.headers.get("x-ratelimit-remaining")).toBe("0");
+  expect(await limited.json()).toMatchObject({
+    error: { code: "RATE_LIMITED" },
+  });
+  const otherClient = await limitedApp.request("/api/v1", {
+    headers: { "x-forwarded-for": "203.0.113.10" },
+  });
+  expect(otherClient.status).toBe(200);
+});
+
+test("revision comments and audit query endpoints enforce roles and validation", async () => {
+  const submitterToken = "comment-submitter-token-1234";
+  const reviewerToken = "comment-reviewer-token-1234";
+  const submitterId = crypto.randomUUID();
+  const reviewerId = crypto.randomUUID();
+  const revisionId = crypto.randomUUID();
+  const comment = {
+    id: crypto.randomUUID(),
+    revisionId,
+    authorId: submitterId,
+    authorRole: "submitter" as const,
+    body: "Please check the table footer",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  const auditInputs: Parameters<AuditService["append"]>[0][] = [];
+  const comments: CommentService = {
+    async listByRevision(id) {
+      return id === revisionId ? [comment] : [];
+    },
+    async create(id, body, author) {
+      return { ...comment, revisionId: id, body, authorId: author.actorId };
+    },
+  };
+  const audit: AuditService = {
+    async append(input) {
+      auditInputs.push(input);
+      return {
+        id: crypto.randomUUID(),
+        ...input,
+        createdAt: "2026-01-01T00:00:00.000Z",
+      };
+    },
+    async list(query) {
+      return [
+        {
+          id: crypto.randomUUID(),
+          actorId: reviewerId,
+          actorRole: "reviewer",
+          action: query.action ?? "record.publish",
+          targetType: "technology",
+          targetId: query.targetId ?? revisionId,
+          summary: "Published technology",
+          createdAt: "2026-01-02T00:00:00.000Z",
+        },
+      ];
+    },
+  };
+  const collabApp = createApp(async () => true, {
+    comments,
+    audit,
+    resolveActor: createBearerActorResolver(
+      JSON.stringify({
+        [submitterToken]: { actorId: submitterId, role: "submitter" },
+        [reviewerToken]: { actorId: reviewerId, role: "reviewer" },
+      }),
+    ),
+  });
+
+  const publicList = await collabApp.request(
+    `/api/v1/revisions/${revisionId}/comments`,
+  );
+  expect(publicList.status).toBe(200);
+  expect(await publicList.json()).toEqual({ items: [comment] });
+
+  expect(
+    (
+      await collabApp.request(`/api/v1/revisions/${revisionId}/comments`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ body: "hello" }),
+      })
+    ).status,
+  ).toBe(401);
+
+  const created = await collabApp.request(
+    `/api/v1/revisions/${revisionId}/comments`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${submitterToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ body: "  Please check the table footer  " }),
+    },
+  );
+  expect(created.status).toBe(201);
+  expect(await created.json()).toMatchObject({
+    body: "Please check the table footer",
+  });
+  expect(auditInputs[0]).toMatchObject({
+    actorId: submitterId,
+    actorRole: "submitter",
+    action: "comment.create",
+    targetType: "revision",
+    targetId: revisionId,
+  });
+
+  expect(
+    (
+      await collabApp.request(`/api/v1/revisions/${revisionId}/comments`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${submitterToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ body: "   " }),
+      })
+    ).status,
+  ).toBe(400);
+
+  expect((await collabApp.request("/api/v1/audit")).status).toBe(401);
+  expect(
+    (
+      await collabApp.request("/api/v1/audit", {
+        headers: { authorization: `Bearer ${submitterToken}` },
+      })
+    ).status,
+  ).toBe(403);
+  const auditResponse = await collabApp.request(
+    "/api/v1/audit?action=record.publish&limit=5",
+    { headers: { authorization: `Bearer ${reviewerToken}` } },
+  );
+  expect(auditResponse.status).toBe(200);
+  expect(await auditResponse.json()).toMatchObject({
+    items: [{ action: "record.publish", actorId: reviewerId }],
+  });
+  expect(
+    (
+      await collabApp.request("/api/v1/audit?limit=500", {
+        headers: { authorization: `Bearer ${reviewerToken}` },
+      })
+    ).status,
+  ).toBe(400);
 });
 
 test("evidence and job run endpoints enforce roles and response headers", async () => {

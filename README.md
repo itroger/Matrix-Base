@@ -70,6 +70,16 @@ bun run search:reindex
 bun run search:verify
 bun run content:verify
 bun run jobs:verify
+bun run audit:verify
+bun run size:check
+```
+
+End-to-end browser tests use Playwright (start from a built Web app with imported catalog data and a running local data stack):
+
+```sh
+bunx playwright install chromium
+bun run build
+bun run e2e
 ```
 
 Background jobs run in a separate worker process:
@@ -115,3 +125,6 @@ phase document for the initialization environment limitations.
 - [M8 full-text search, derived index sync and Valkey catalog cache](docs/phase-4-m8.md)
 - [M9 reviewed MDX content domains, i18n, themes and TanStack Query](docs/phase-4-m9.md)
 - [M10 pg-boss background jobs, evidence object storage and verified benchmark import](docs/phase-4-m10.md)
+- [M11 audit/comments collaboration, observability, security, CI/E2E and container operations](docs/phase-4-m11.md)
+
+Operations and recovery documentation: [docs/operations.md](docs/operations.md).

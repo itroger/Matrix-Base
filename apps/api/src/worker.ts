@@ -1,5 +1,6 @@
 import { createDatabase } from "@matrixbase/database";
 import { createProductionJobs, createProductionSchedules } from "./jobs";
+import { startTelemetry } from "./observability";
 import { createCatalogService } from "./services/catalog-service";
 import { startJobRuntime } from "./services/job-queue";
 import {
@@ -12,6 +13,7 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is required to start the MatrixBase worker");
 }
 
+const telemetry = startTelemetry({ serviceName: "matrixbase-worker" });
 const database = createDatabase(connectionString);
 const searchIndex =
   Bun.env.MEILI_URL && Bun.env.DATABASE_URL
@@ -56,6 +58,7 @@ async function shutdown(signal: string): Promise<void> {
   try {
     await runtime.stop();
   } finally {
+    await telemetry.shutdown().catch(() => undefined);
     await database.close();
   }
   process.exit(0);

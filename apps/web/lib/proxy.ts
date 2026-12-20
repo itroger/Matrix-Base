@@ -1,3 +1,5 @@
+import { logWebEvent } from "./logger";
+
 function getApiBaseUrl(): string {
   const key = "API_BASE_URL";
   return process.env[key] ?? "http://127.0.0.1:4000";
@@ -10,8 +12,11 @@ const FORWARDED_REQUEST_HEADERS = [
   "cookie",
   "origin",
   "referer",
+  "traceparent",
+  "tracestate",
   "user-agent",
   "x-forwarded-for",
+  "x-request-id",
 ] as const;
 
 export async function proxyToApi(request: Request): Promise<Response> {
@@ -20,6 +25,9 @@ export async function proxyToApi(request: Request): Promise<Response> {
     `${incomingUrl.pathname}${incomingUrl.search}`,
     getApiBaseUrl(),
   );
+  const requestId =
+    request.headers.get("x-request-id")?.trim() || crypto.randomUUID();
+  const startedAt = performance.now();
 
   const headers = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
@@ -28,6 +36,7 @@ export async function proxyToApi(request: Request): Promise<Response> {
       headers.set(name, value);
     }
   }
+  headers.set("x-request-id", requestId);
   if (!headers.has("origin")) {
     headers.set("origin", incomingUrl.origin);
   }
@@ -45,6 +54,17 @@ export async function proxyToApi(request: Request): Promise<Response> {
       signal: AbortSignal.timeout(8000),
     });
 
+    const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    if (upstream.status >= 500) {
+      logWebEvent("warn", "api_proxy_upstream_error", {
+        requestId,
+        method: request.method,
+        path: incomingUrl.pathname,
+        status: upstream.status,
+        durationMs,
+      });
+    }
+
     const responseHeaders = new Headers();
     const contentType = upstream.headers.get("content-type");
     if (contentType) {
@@ -54,6 +74,9 @@ export async function proxyToApi(request: Request): Promise<Response> {
     if (location) {
       responseHeaders.set("location", location);
     }
+    const upstreamRequestId = upstream.headers.get("x-request-id");
+    responseHeaders.set("x-request-id", upstreamRequestId ?? requestId);
+    responseHeaders.set("x-content-type-options", "nosniff");
     for (const cookie of upstream.headers.getSetCookie()) {
       responseHeaders.append("set-cookie", cookie);
     }
@@ -63,6 +86,13 @@ export async function proxyToApi(request: Request): Promise<Response> {
       headers: responseHeaders,
     });
   } catch {
+    const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;
+    logWebEvent("error", "api_proxy_failed", {
+      requestId,
+      method: request.method,
+      path: incomingUrl.pathname,
+      durationMs,
+    });
     return Response.json(
       {
         error: {
@@ -70,7 +100,13 @@ export async function proxyToApi(request: Request): Promise<Response> {
           message: "MatrixBase API is unreachable",
         },
       },
-      { status: 503 },
+      {
+        status: 503,
+        headers: {
+          "x-request-id": requestId,
+          "x-content-type-options": "nosniff",
+        },
+      },
     );
   }
 }

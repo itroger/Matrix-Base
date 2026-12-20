@@ -1,0 +1,103 @@
+# Operations, Security and Recovery Guide
+
+This guide covers configuration layering, production containers, observability, rate limiting, and backup/restore drills for MatrixBase.
+
+## Configuration layering
+
+| Layer               | File / source                          | Purpose                                                                                                          |
+| ------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Local development   | `.env` copied from `.env.example`      | Loopback Compose services, development-only credentials                                                          |
+| Production template | `.env.production.example`              | Placeholder variables and required production settings                                                           |
+| Secrets             | Deployment secret manager / CI secrets | Real database passwords, `BETTER_AUTH_SECRET`, `MEILI_MASTER_KEY`, `REVIEWER_TOKENS`, `INGESTION_TOKEN`, S3 keys |
+
+Rules:
+
+- Never commit `.env` or populated `.env.*` files; only templates are tracked.
+- `BETTER_AUTH_SECRET` must be at least 32 characters; Better Auth fails closed with `503 AUTH_UNAVAILABLE` when unset or short.
+- `REVIEWER_TOKENS` and `INGESTION_TOKEN` are optional and fail closed: write endpoints return `401` without valid credentials.
+- Derived services are disposable: Valkey cache entries expire within TTL and are generation-scoped; Meilisearch is rebuilt from PostgreSQL with `bun run search:reindex`.
+- `API_HOST` defaults to `127.0.0.1` locally; containers set `API_HOST=0.0.0.0`.
+
+## Production containers
+
+Multi-stage Dockerfiles live in `infrastructure/docker/`:
+
+```sh
+docker build -f infrastructure/docker/api.Dockerfile -t matrixbase-api:local .
+docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
+```
+
+- **API image**: installs workspace dependencies, bundles `apps/api/src/index.ts` with `bun build`, and ships only `dist/index.js` into `oven/bun:1.4.5` (non-root `bun` user, exposes `4000`).
+- **Web image**: builds the Next.js production bundle and runs `bun run start` from `apps/web` on port `3000` with `API_BASE_URL` pointing at the API service.
+- The worker is a separate process using the same repository/bundle: run `bun run worker` with the same `DATABASE_URL`, `MEILI_*`, and `JOBS_*` variables (or point the command at the deployed workspace in your platform).
+- `apps/web` never connects to PostgreSQL directly; all data and auth traffic flows through `API_BASE_URL` via Next Route Handler proxies.
+
+Health endpoints:
+
+- API liveness: `GET /health`
+- API readiness (PostgreSQL + pgvector): `GET /ready`
+- Web: `/`
+
+## Observability and structured logging
+
+- Request logging is implemented by Hono middleware in `apps/api/src/app.ts`: every API request emits a JSON log event with `requestId`, `method`, `path`, `status`, `durationMs`, `errorCode?`, and `traceId?`.
+- `x-request-id` is propagated: clients may supply a safe ID (`[a-zA-Z0-9._-]{8,128}`), otherwise the API generates a UUID and returns it. The Web proxy forwards `x-request-id` and W3C `traceparent`/`tracestate` headers to the API, and returns the upstream `x-request-id`.
+- Web proxy/server errors emit structured JSON logs from `apps/web/lib/logger.ts` (`matrixbase-web`).
+- OpenTelemetry spans (`matrixbase-api`) are created for API requests when telemetry is enabled, using `@opentelemetry/sdk-node` + OTLP HTTP exporter:
+  - `OTEL_ENABLED=true` or `OTEL_EXPORTER_OTLP_ENDPOINT` enables tracing.
+  - Optional `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` overrides the trace URL.
+  - The worker starts telemetry with service name `matrixbase-worker` when configured.
+- Rate limiting is in-memory per API instance, keyed by client IP (`x-forwarded-for` first hop / `x-real-ip`):
+  - Defaults: 600 requests/min global, 30/min on `/api/auth/*`, 120/min on non-GET/HEAD requests.
+  - Override with `RATE_LIMIT_MAX_REQUESTS`, `RATE_LIMIT_AUTH_MAX`, `RATE_LIMIT_WRITE_MAX`.
+  - Rejections return `429 RATE_LIMITED` with `Retry-After` and `X-RateLimit-*` headers.
+- Security headers: API sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Resource-Policy`, and `Cache-Control` on evidence downloads; Web sets equivalent headers in `next.config.ts` and disables `X-Powered-By`.
+
+## Backup and restore drill
+
+Authoritative state is **PostgreSQL** plus **raw evidence objects** (local archive or S3-compatible bucket). Valkey and Meilisearch are derived and do not require backups; rebuild/search cache after restore.
+
+### Backup
+
+```sh
+# 1. Logical PostgreSQL dump (custom format, compressed)
+docker compose exec -T postgres pg_dump -U matrixbase -Fc matrixbase \
+  > backups/matrixbase-$(date -u +%Y%m%dT%H%M%SZ).dump
+
+# 2. Evidence archive (skip if using S3-compatible storage with versioning/replication)
+tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
+
+# 3. For S3-compatible storage use your provider's sync/versioning, e.g.:
+# aws --endpoint-url "$EVIDENCE_S3_ENDPOINT" s3 sync s3://matrixbase-evidence/ ./evidence-backup/
+```
+
+### Restore drill (run quarterly or before schema releases)
+
+1. Start clean data services: `bun run db:up`.
+2. Restore PostgreSQL into a fresh database/user (or `pg_restore --clean --if-exists` if replacing):
+
+   ```sh
+   docker compose exec -T postgres createdb -U matrixbase matrixbase_restore
+   docker compose exec -T postgres pg_restore -U matrixbase -d matrixbase_restore --no-owner --exit-on-error \
+     < backups/matrixbase-<timestamp>.dump
+   ```
+
+   Then point `DATABASE_URL` at the restored database (or restore in place after stopping API/worker).
+3. Restore evidence objects to `.matrixbase/evidence` or the configured S3 bucket.
+4. Run migrations idempotently if needed: `bun run db:migrate`.
+5. Rebuild derived search and verify integrity:
+
+   ```sh
+   bun run search:reindex
+   bun run db:verify
+   bun run search:verify   # optional fixture test; cleans up after itself
+   ```
+
+6. Start API/worker, check `GET /ready` returns `200`, `GET /api/v1/catalog/gpus` returns published records, and evidence downloads match stored SHA-256 checksums (`GET /api/v1/evidence/:id`).
+7. Record the drill date, dump size, restore duration, and any checksum mismatches.
+
+### Notes
+
+- `evidence_artifacts` metadata lives in PostgreSQL and cascades with revisions; objects in the evidence store are immutable snapshots keyed by revision/artifact UUID.
+- Verify the dump is recent before restoring; keep at least one off-host copy in production.
+- After restoring, run `bun run search:reindex` before enabling search traffic because Meilisearch is rebuilt from published PostgreSQL records only.

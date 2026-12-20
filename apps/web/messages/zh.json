@@ -7,7 +7,8 @@
     "articles": "文章",
     "market": "市场",
     "search": "搜索",
-    "review": "审核"
+    "review": "审核",
+    "audit": "审计"
   },
   "Home": {
     "titleLine1": "用数据理解",
@@ -125,5 +126,30 @@
   },
   "Locale": {
     "switchLabel": "切换语言"
+  },
+  "Audit": {
+    "back": "← MatrixBase",
+    "title": "审计日志",
+    "description": "供审核员与管理员查看 API 记录的审核决定、发布、评论与证据上传事件。",
+    "signInTitle": "需要审核员权限",
+    "signInBody": "请在审核工作台使用审核员或管理员账户登录以查看审计事件。",
+    "signInLink": "打开审核工作台",
+    "loading": "正在检查会话…",
+    "unavailableTitle": "审计日志暂不可用",
+    "unavailableBody": "无法加载审计事件。请确认 API 与 PostgreSQL 服务正在运行且当前角色具备访问权限。",
+    "emptyTitle": "没有符合当前筛选条件的审计事件",
+    "emptyBody": "审核决定、发布、评论与证据上传事件将显示在此处。",
+    "filterLabel": "筛选审计事件",
+    "actionLabel": "操作",
+    "allActions": "全部操作",
+    "searchLabel": "搜索审计事件",
+    "refresh": "刷新",
+    "refreshing": "正在刷新…",
+    "colTime": "时间",
+    "colActor": "操作者",
+    "colAction": "操作",
+    "colTarget": "目标",
+    "colSummary": "摘要",
+    "showingCount": "共 {count} 条事件"
   }
 }

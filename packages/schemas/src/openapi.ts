@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ApiErrorResponse,
+  AuditEventListResponse,
   AuthActorResponse,
   CatalogArticleItem,
   CatalogArticleListResponse,
@@ -21,6 +22,8 @@ import {
   PublishRecordRequest,
   PublishRecordResponse,
   ReviewDecisionRequest,
+  RevisionComment,
+  RevisionCommentListResponse,
   RevisionListResponse,
   SearchResponse,
 } from "./api";
@@ -88,6 +91,9 @@ export function buildOpenApiDocument() {
         EvidenceArtifact: toSchema(EvidenceArtifact),
         EvidenceArtifactListResponse: toSchema(EvidenceArtifactListResponse),
         JobRunListResponse: toSchema(JobRunListResponse),
+        RevisionComment: toSchema(RevisionComment),
+        RevisionCommentListResponse: toSchema(RevisionCommentListResponse),
+        AuditEventListResponse: toSchema(AuditEventListResponse),
       },
     },
     paths: {
@@ -580,6 +586,107 @@ export function buildOpenApiDocument() {
             },
             "404": { description: "Evidence artifact not found" },
             "503": { description: "Evidence storage unavailable" },
+          },
+        },
+      },
+      "/api/v1/revisions/{id}/comments": {
+        get: {
+          summary: "List review discussion comments for a revision",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Revision comments ordered oldest first",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/RevisionCommentListResponse",
+                  },
+                },
+              },
+            },
+            "400": { description: "Invalid revision ID" },
+          },
+        },
+        post: {
+          summary: "Add a review discussion comment to a revision",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["body"],
+                  properties: {
+                    body: { type: "string", minLength: 1, maxLength: 4000 },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Comment created",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/RevisionComment" },
+                },
+              },
+            },
+            "400": { description: "Validation error" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Insufficient permissions" },
+            "404": { description: "Revision not found" },
+          },
+        },
+      },
+      "/api/v1/audit": {
+        get: {
+          summary: "Query audit events (reviewer/admin)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { name: "action", in: "query", schema: { type: "string" } },
+            { name: "targetId", in: "query", schema: { type: "string" } },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 100,
+                default: 50,
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Audit events ordered newest first",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/AuditEventListResponse",
+                  },
+                },
+              },
+            },
+            "400": { description: "Invalid query parameters" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Reviewer or admin role required" },
           },
         },
       },

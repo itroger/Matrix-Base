@@ -33,6 +33,7 @@ import {
 import { parseAsString, useQueryState } from "nuqs";
 import { type FormEvent, useCallback, useMemo, useState } from "react";
 import { authClient } from "../lib/auth-client";
+import { RevisionComments } from "./revision-comments";
 import { RevisionEvidence } from "./revision-evidence";
 
 const ENTITIES: readonly DomainEntityName[] = [
@@ -226,9 +227,10 @@ export function ReviewWorkbench({
           error?: { code?: string; message?: string };
         };
         if (!res.ok) {
+          if (res.status === 409) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `Verify rejected (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}`,
+            text: `${res.status === 409 ? "Conflict" : "Verify rejected"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}${res.status === 409 ? " Queue refreshed." : ""}`,
           });
           return;
         }
@@ -266,9 +268,10 @@ export function ReviewWorkbench({
           error?: { code?: string; message?: string };
         };
         if (!res.ok) {
+          if (res.status === 409) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `Reject failed (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}`,
+            text: `${res.status === 409 ? "Conflict" : "Reject failed"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Request failed"}${res.status === 409 ? " Queue refreshed." : ""}`,
           });
           return;
         }
@@ -311,9 +314,11 @@ export function ReviewWorkbench({
                 .map((d) => `${d.path ?? "field"}: ${d.message ?? "invalid"}`)
                 .join("; ")
             : "";
+          const refreshed = res.status === 409 || res.status === 422;
+          if (refreshed) await refreshQueue();
           setFeedback({
             tone: "error",
-            text: `Publish failed (${body.error?.code ?? res.status}): ${body.error?.message ?? "Unable to publish"}${detailText ? ` [${detailText}]` : ""}`,
+            text: `${res.status === 409 ? "Conflict" : "Publish failed"} (${body.error?.code ?? res.status}): ${body.error?.message ?? "Unable to publish"}${detailText ? ` [${detailText}]` : ""}${refreshed ? " Queue refreshed." : ""}`,
           });
           return;
         }
@@ -326,7 +331,7 @@ export function ReviewWorkbench({
         setBusyId(null);
       }
     },
-    [],
+    [refreshQueue],
   );
 
   const counts = useMemo(() => {
@@ -409,6 +414,10 @@ export function ReviewWorkbench({
                   rev: {revision.id.slice(0, 8)}…
                 </div>
                 <RevisionEvidence revisionId={revision.id} />
+                <RevisionComments
+                  revisionId={revision.id}
+                  canComment={Boolean(user)}
+                />
                 {canReview && (
                   <button
                     type="button"
@@ -615,6 +624,7 @@ export function ReviewWorkbench({
       handleVerify,
       rejectOpenId,
       rejectReason,
+      user,
     ],
   );
 
