@@ -3,7 +3,9 @@ import type { SearchQuery } from "@matrixbase/schemas";
 import { ServiceError } from "../errors";
 import {
   ASSISTANT_SYSTEM_PROMPT,
+  type AssistantUsage,
   createAssistantService,
+  validateAssistantCitations,
 } from "./assistant-service";
 import type { SearchService } from "./search-service";
 
@@ -115,4 +117,96 @@ test("assistant fails closed when unconfigured or the model errors", async () =>
     .catch((error: unknown) => error);
   expect(failed).toBeInstanceOf(ServiceError);
   expect((failed as ServiceError).code).toBe("AI_UNAVAILABLE");
+});
+
+test("citation validation requires in-range markers and rejects invented sources", () => {
+  expect(validateAssistantCitations("Answer [1] and [2].", 2)).toEqual({
+    valid: true,
+    referenced: [1, 2],
+    invalid: [],
+  });
+  expect(
+    validateAssistantCitations("Answer with no markers.", 2),
+  ).toMatchObject({
+    valid: false,
+    referenced: [],
+  });
+  expect(validateAssistantCitations("Answer [3].", 2)).toMatchObject({
+    valid: false,
+    invalid: [3],
+  });
+  expect(validateAssistantCitations("Answer [0].", 2)).toMatchObject({
+    valid: false,
+    invalid: [0],
+  });
+});
+
+test("assistant fails closed on missing or out-of-range citations and reports usage", async () => {
+  const search: SearchService = {
+    async search(query) {
+      return { query: query.q, items: [hit], total: 1, limit: 8, offset: 0 };
+    },
+  };
+  const usageEvents: AssistantUsage[] = [];
+  for (const answer of [
+    "MLPerf reported throughput without citing a source.",
+    "MLPerf reported throughput [9].",
+  ]) {
+    const assistant = createAssistantService({
+      search,
+      model: "test-model",
+      pricing: { inputCostPer1M: 1, outputCostPer1M: 2 },
+      onUsage: (usage) => usageEvents.push(usage),
+      generate: async () => ({
+        text: answer,
+        usage: { inputTokens: 1_000, outputTokens: 500, totalTokens: 1_500 },
+      }),
+    });
+    const error = await assistant
+      .ask("What did MLPerf report?")
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ServiceError);
+    expect((error as ServiceError).status).toBe(503);
+    expect((error as ServiceError).code).toBe("AI_CITATIONS_INVALID");
+  }
+  expect(usageEvents).toHaveLength(2);
+  expect(usageEvents[0]).toEqual({
+    model: "test-model",
+    inputTokens: 1_000,
+    outputTokens: 500,
+    totalTokens: 1_500,
+    estimatedCostUsd: 0.002,
+    citationValid: false,
+  });
+});
+
+test("assistant reports model token usage and estimated cost for cited answers", async () => {
+  const usageEvents: AssistantUsage[] = [];
+  const assistant = createAssistantService({
+    search: {
+      async search(query) {
+        return { query: query.q, items: [hit], total: 1, limit: 8, offset: 0 };
+      },
+    },
+    model: "test-model",
+    pricing: { inputCostPer1M: 1, outputCostPer1M: 2 },
+    onUsage: (usage) => usageEvents.push(usage),
+    generate: async () => ({
+      text: "MLPerf reported 12269.3 tokens/s [1].",
+      usage: { inputTokens: 2_000, outputTokens: 1_000, totalTokens: 3_000 },
+    }),
+  });
+  const result = await assistant.ask("What did MLPerf report?");
+  expect(result.grounded).toBe(true);
+  expect(result.citations).toEqual([hit]);
+  expect(usageEvents).toEqual([
+    {
+      model: "test-model",
+      inputTokens: 2_000,
+      outputTokens: 1_000,
+      totalTokens: 3_000,
+      estimatedCostUsd: 0.004,
+      citationValid: true,
+    },
+  ]);
 });

@@ -7,6 +7,8 @@ export const EMBEDDING_DIMENSIONS = SEMANTIC_EMBEDDING_DIMENSIONS;
 export interface EmbeddingProvider {
   readonly name: string;
   readonly dimensions: number;
+  /** False for the offline hashing fallback; production gates require true. */
+  readonly productionReady: boolean;
   embed(texts: string[]): Promise<number[][]>;
 }
 
@@ -30,6 +32,7 @@ export function createLocalHashEmbeddingProvider(
   return {
     name: `local-hash-v1-${dimensions}`,
     dimensions,
+    productionReady: false,
     async embed(texts) {
       return texts.map((text) => {
         const vector = new Float64Array(dimensions);
@@ -84,6 +87,7 @@ export function createAiSdkEmbeddingProvider(options: {
   return {
     name: `ai-sdk:${options.model}:${dimensions}`,
     dimensions,
+    productionReady: true,
     async embed(texts) {
       if (texts.length === 0) return [];
       const { embeddings } = await embedMany({

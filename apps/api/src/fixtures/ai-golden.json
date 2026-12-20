@@ -1,0 +1,130 @@
+{
+  "search": [
+    {
+      "id": "en-gpu-rtx4090-bandwidth",
+      "language": "en",
+      "query": "NVIDIA GeForce RTX 4090 memory bandwidth",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-geforce-rtx-4090"
+    },
+    {
+      "id": "en-gpu-b200",
+      "language": "en",
+      "query": "NVIDIA B200 SXM accelerator specs",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-b200-sxm"
+    },
+    {
+      "id": "zh-gpu-rtx4090",
+      "language": "zh",
+      "query": "英伟达 RTX 4090 显存带宽",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-geforce-rtx-4090"
+    },
+    {
+      "id": "zh-gpu-b200",
+      "language": "zh",
+      "query": "英伟达 B200 加速器显存",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-b200-sxm"
+    },
+    {
+      "id": "en-model-llama",
+      "language": "en",
+      "query": "Llama 3.1 8B Instruct context window",
+      "expectedType": "aiModel",
+      "expectedSlug": "meta-llama-3-1"
+    },
+    {
+      "id": "zh-model-llama",
+      "language": "zh",
+      "query": "Llama 3.1 8B 指令模型 上下文窗口",
+      "expectedType": "aiModel",
+      "expectedSlug": "meta-llama-3-1"
+    },
+    {
+      "id": "en-model-qwen",
+      "language": "en",
+      "query": "Qwen2.5 7B Instruct model",
+      "expectedType": "aiModel",
+      "expectedSlug": "qwen-2-5"
+    },
+    {
+      "id": "zh-model-gemma",
+      "language": "zh",
+      "query": "Gemma 2 9B IT 模型",
+      "expectedType": "aiModel",
+      "expectedSlug": "gemma-2"
+    },
+    {
+      "id": "en-benchmark-mlperf",
+      "language": "en",
+      "query": "MLPerf Inference v5.0 Llama 2 70B offline throughput",
+      "expectedType": "benchmark",
+      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline"
+    },
+    {
+      "id": "zh-benchmark-mlperf",
+      "language": "zh",
+      "query": "MLPerf 离线推理吞吐量",
+      "expectedType": "benchmark",
+      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline"
+    }
+  ],
+  "assistant": [
+    {
+      "id": "assistant-en-gpu",
+      "language": "en",
+      "question": "What memory type and bandwidth does the NVIDIA GeForce RTX 4090 use?",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-geforce-rtx-4090",
+      "mustMention": ["4090"]
+    },
+    {
+      "id": "assistant-zh-gpu",
+      "language": "zh",
+      "question": "NVIDIA GeForce RTX 4090 使用什么类型的显存？",
+      "expectedType": "hardware",
+      "expectedSlug": "nvidia-geforce-rtx-4090",
+      "mustMention": ["4090", "GDDR"]
+    },
+    {
+      "id": "assistant-en-benchmark",
+      "language": "en",
+      "question": "Summarize the MLPerf Inference v5.0 Llama 2 70B offline benchmark result.",
+      "expectedType": "benchmark",
+      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline",
+      "mustMention": ["MLPerf"]
+    },
+    {
+      "id": "assistant-zh-model",
+      "language": "zh",
+      "question": "Llama 3.1 8B Instruct 的上下文窗口是多少？",
+      "expectedType": "aiModel",
+      "expectedSlug": "meta-llama-3-1",
+      "mustMention": ["Llama 3.1"]
+    },
+    {
+      "id": "assistant-no-record-en",
+      "language": "en",
+      "question": "What is the weather forecast on Mars for next week?",
+      "expectNoRecords": true
+    },
+    {
+      "id": "assistant-no-record-zh",
+      "language": "zh",
+      "question": "请告诉我火星下周的天气预报。",
+      "expectNoRecords": true
+    }
+  ],
+  "thresholds": {
+    "keywordRecallAt5": 0.7,
+    "semanticRecallAt5": 0.7,
+    "semanticChineseRecallAt5": 0.7,
+    "semanticMrrAt5": 0.4,
+    "assistantRetrievalHitRate": 0.8,
+    "assistantCitationReliability": 1.0,
+    "assistantAnswerAccuracy": 0.8,
+    "assistantNoRecordHonesty": 1.0
+  }
+}

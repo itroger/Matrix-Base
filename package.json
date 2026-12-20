@@ -44,7 +44,8 @@
     "worker": "bun --env-file=.env apps/api/src/worker.ts",
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v",
     "status:verify": "bun apps/api/src/verify-m14.ts",
-    "submission:verify": "bun apps/api/src/verify-submission.ts"
+    "submission:verify": "bun apps/api/src/verify-submission.ts",
+    "ai:evaluate": "bun apps/api/src/evaluate-ai.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

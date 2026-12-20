@@ -109,3 +109,35 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
 - Verify the dump is recent before restoring; keep at least one off-host copy in production.
 - After restoring, run `bun run search:reindex` and `bun run semantic:reindex` before enabling search/AI traffic because both indexes are derived from published PostgreSQL records only.
 - The grounded AI assistant is optional and fail-closed: it returns `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured. Semantic embeddings default to the deterministic offline hashing provider; set `EMBEDDING_PROVIDER=ai-sdk` with an embedding API key for production neural embeddings, then run `bun run semantic:reindex` (the content hash includes the embedding model name, so changing models re-embeds changed rows).
+
+## AI production readiness, cost and rate-limit verification
+
+Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-1536`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured.
+
+Production configuration checklist:
+
+1. Configure a production embedding model through the Vercel AI SDK:
+   - `EMBEDDING_PROVIDER=ai-sdk`
+   - `AI_EMBEDDING_MODEL=text-embedding-3-small` (or another 1536-dimension OpenAI-compatible model; dimensions are validated on every embed call)
+   - `AI_EMBEDDING_API_KEY` (or shared `AI_API_KEY` / `OPENAI_API_KEY`)
+   - optional `AI_BASE_URL` for an OpenAI-compatible gateway
+2. Configure the assistant model and cost controls:
+   - `AI_API_KEY`, `AI_MODEL=gpt-4o-mini`, optional `AI_BASE_URL`
+   - `AI_MAX_OUTPUT_TOKENS=400` caps each completion
+   - `AI_INPUT_COST_PER_1M_TOKENS` and `AI_OUTPUT_COST_PER_1M_TOKENS` enable cost estimation in usage logs and strict evaluation gates
+   - `RATE_LIMIT_ASSISTANT_MAX=20` (requests/min per client IP; distributed through Valkey when `RATE_LIMIT_STORE=valkey` / `VALKEY_URL` is set, with local fallback)
+3. Rebuild semantic embeddings with the production model and evaluate:
+
+   ```sh
+   bun run semantic:reindex
+   bun run ai:evaluate -- --strict
+   ```
+
+`bun run ai:evaluate` is the bilingual production readiness report. It:
+
+- probes the configured embedding provider (dimensions, finite/non-zero vectors, latency) and verifies every `semantic_documents` row was embedded by the same provider name/model before trusting searches;
+- evaluates English and Chinese keyword and semantic search relevance (recall@5, MRR@5) against `apps/api/src/fixtures/ai-golden.json`;
+- when an assistant API key is configured, asks the grounded assistant each golden question and reports retrieval hit rate, citation reliability (answers must include valid in-range `[n]` markers for provided records), answer accuracy (expected record cited and required facts mentioned), no-record honesty (out-of-domain questions return the deterministic no-record answer without claiming a source), plus token usage and estimated USD cost from the configured prices;
+- in `--strict` mode exits non-zero if the embedding provider is not production-ready, the semantic index is out of sync, golden records are unpublished, any search/assistant metric is below the fixture thresholds, live assistant evaluation was skipped, or pricing/rate-limit/output-cap configuration is invalid.
+
+Update `apps/api/src/fixtures/ai-golden.json` when the published catalog or expected answer facts change. The assistant also rejects completions whose citation markers are missing or reference records outside the retrieved context (`503 AI_CITATIONS_INVALID`), and emits structured `assistant_token_usage` JSON logs (`model`, `inputTokens`, `outputTokens`, `estimatedCostUsd`, `citationValid`) for operational monitoring.

@@ -43,6 +43,7 @@ test("local embedding provider is deterministic, normalized, and lexical", async
 
 test("embedding provider selection fails closed for invalid configuration", () => {
   expect(createEmbeddingProviderFromEnv({}).name).toContain("local-hash");
+  expect(createEmbeddingProviderFromEnv({}).productionReady).toBe(false);
   expect(
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "local" }).name,
   ).toContain("local-hash");
@@ -52,11 +53,13 @@ test("embedding provider selection fails closed for invalid configuration", () =
   expect(() =>
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "unknown" }),
   ).toThrow(/Unsupported EMBEDDING_PROVIDER/);
-  expect(
-    createEmbeddingProviderFromEnv({
-      EMBEDDING_PROVIDER: "ai-sdk",
-      AI_EMBEDDING_API_KEY: "test-key",
-      AI_EMBEDDING_MODEL: "text-embedding-3-small",
-    }).name,
-  ).toBe(`ai-sdk:text-embedding-3-small:${EMBEDDING_DIMENSIONS}`);
+  const aiSdk = createEmbeddingProviderFromEnv({
+    EMBEDDING_PROVIDER: "ai-sdk",
+    AI_EMBEDDING_API_KEY: "test-key",
+    AI_EMBEDDING_MODEL: "text-embedding-3-small",
+  });
+  expect(aiSdk.name).toBe(
+    `ai-sdk:text-embedding-3-small:${EMBEDDING_DIMENSIONS}`,
+  );
+  expect(aiSdk.productionReady).toBe(true);
 });

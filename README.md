@@ -73,6 +73,7 @@ bun run jobs:verify
 bun run audit:verify
 bun run semantic:reindex
 bun run semantic:verify
+bun run ai:evaluate
 bun run status:verify
 bun run submission:verify
 bun run size:check
@@ -80,7 +81,7 @@ bun run api:generate
 bun run api:check
 ```
 
-Semantic search defaults to the deterministic offline `local` embedding provider. For production neural embeddings set `EMBEDDING_PROVIDER=ai-sdk` with `AI_EMBEDDING_API_KEY` (or `AI_API_KEY`/`OPENAI_API_KEY`) and rebuild with `bun run semantic:reindex`. The grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` is configured.
+Semantic search defaults to the deterministic offline `local` embedding provider. For production neural embeddings set `EMBEDDING_PROVIDER=ai-sdk` with `AI_EMBEDDING_API_KEY` (or `AI_API_KEY`/`OPENAI_API_KEY`) and rebuild with `bun run semantic:reindex`. The grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` is configured. Before production traffic, run `bun run ai:evaluate -- --strict` to verify the production embedding model, English/Chinese search relevance, assistant citation/answer accuracy, no-record honesty, token cost pricing and rate-limit configuration; see [docs/operations.md](docs/operations.md#ai-production-readiness-cost-and-rate-limit-verification).
 
 End-to-end browser tests use Playwright (start from a built Web app with imported catalog data and a running local data stack):
 
