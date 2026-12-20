@@ -1,0 +1,807 @@
+import {
+  aiModels,
+  and,
+  architectures,
+  benchmarkResults,
+  benchmarks,
+  type Database,
+  dataRevisions,
+  dataSources,
+  desc,
+  eq,
+  gpuSpecs,
+  hardware,
+  manufacturers,
+  modelVariants,
+  sql,
+} from "@matrixbase/database";
+import {
+  type CatalogGpuItem,
+  type CreateRevisionRequest,
+  type DataRevision,
+  type DomainEntityName,
+  domainEntities,
+  type PublishRecordResponse,
+  type ReviewDecisionRequest,
+  type RevisionQuery,
+} from "@matrixbase/schemas";
+import type { AuthenticatedActor } from "../auth";
+import { mapDatabaseError, ServiceError } from "../errors";
+
+export interface CatalogService {
+  submitRevision(input: CreateRevisionRequest): Promise<DataRevision>;
+  reviewRevision(
+    revisionId: string,
+    decision: ReviewDecisionRequest,
+    reviewer: AuthenticatedActor,
+  ): Promise<DataRevision>;
+  publishRecord(
+    entity: DomainEntityName,
+    recordId: string,
+  ): Promise<PublishRecordResponse>;
+  listRevisions(query: RevisionQuery): Promise<DataRevision[]>;
+  getRevision(revisionId: string): Promise<DataRevision>;
+  listCatalogGpus(): Promise<CatalogGpuItem[]>;
+  getCatalogGpuBySlug(slug: string): Promise<CatalogGpuItem>;
+}
+
+type RevisionRow = typeof dataRevisions.$inferSelect;
+type SourceRow = typeof dataSources.$inferSelect;
+
+function toDomainRevision(row: RevisionRow, source: SourceRow): DataRevision {
+  const review: DataRevision["review"] =
+    row.status === "verified"
+      ? {
+          status: "verified",
+          reviewerId: row.reviewerId as string,
+          verifiedAt: (row.reviewedAt as Date).toISOString(),
+        }
+      : row.status === "rejected"
+        ? {
+            status: "rejected",
+            reviewerId: row.reviewerId as string,
+            rejectedAt: (row.reviewedAt as Date).toISOString(),
+            reason: row.rejectionReason as string,
+          }
+        : { status: "pending" };
+
+  return {
+    id: row.id,
+    entity: row.entity,
+    recordId: row.recordId,
+    field: row.field,
+    value: row.value as DataRevision["value"],
+    source: {
+      id: source.id,
+      kind: source.kind,
+      publisher: source.publisher,
+      url: source.url,
+      retrievedAt: source.retrievedAt.toISOString(),
+      locator: source.locator,
+    },
+    rawValue: row.rawValue,
+    ...(row.rawUnit !== null ? { rawUnit: row.rawUnit } : {}),
+    review,
+    ...(row.supersedesId !== null ? { supersedesId: row.supersedesId } : {}),
+  };
+}
+
+function resolveVerifiedHeads(rows: RevisionRow[]): Map<string, RevisionRow> {
+  const supersededIds = new Set<string>();
+  for (const row of rows) {
+    if (row.supersedesId) {
+      supersededIds.add(row.supersedesId);
+    }
+  }
+
+  const heads = new Map<string, RevisionRow>();
+  for (const row of rows) {
+    if (!supersededIds.has(row.id)) {
+      heads.set(row.field, row);
+    }
+  }
+  return heads;
+}
+
+export function createCatalogService(db: Database): CatalogService {
+  async function runTx<T>(
+    fn: (
+      tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+    ) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await db.transaction(fn);
+    } catch (error) {
+      if (error instanceof ServiceError) throw error;
+      const mapped = mapDatabaseError(error);
+      if (mapped) throw mapped;
+      throw error;
+    }
+  }
+
+  return {
+    async submitRevision(input) {
+      return runTx(async (tx) => {
+        const revisionId = input.id ?? crypto.randomUUID();
+        const retrievedAt = new Date(input.source.retrievedAt);
+
+        const [existingSource] = await tx
+          .select()
+          .from(dataSources)
+          .where(eq(dataSources.id, input.source.id));
+
+        let sourceRow: SourceRow;
+        if (existingSource) {
+          const sameSnapshot =
+            existingSource.kind === input.source.kind &&
+            existingSource.publisher === input.source.publisher &&
+            existingSource.url === input.source.url &&
+            existingSource.locator === input.source.locator &&
+            existingSource.retrievedAt.getTime() === retrievedAt.getTime();
+          if (!sameSnapshot) {
+            throw new ServiceError(
+              409,
+              "SOURCE_CONFLICT",
+              "Source snapshot is immutable; assign a new source ID for a new retrieval",
+            );
+          }
+          sourceRow = existingSource;
+        } else {
+          const [inserted] = await tx
+            .insert(dataSources)
+            .values({
+              id: input.source.id,
+              kind: input.source.kind,
+              publisher: input.source.publisher,
+              url: input.source.url,
+              retrievedAt,
+              locator: input.source.locator,
+            })
+            .returning();
+          if (!inserted) {
+            throw new ServiceError(
+              503,
+              "WRITE_FAILED",
+              "Failed to store source",
+            );
+          }
+          sourceRow = inserted;
+        }
+
+        if (input.supersedesId) {
+          const [predecessor] = await tx
+            .select()
+            .from(dataRevisions)
+            .where(eq(dataRevisions.id, input.supersedesId));
+          if (!predecessor) {
+            throw new ServiceError(
+              404,
+              "PREDECESSOR_NOT_FOUND",
+              "Superseded revision does not exist",
+            );
+          }
+          if (
+            predecessor.entity !== input.entity ||
+            predecessor.recordId !== input.recordId ||
+            predecessor.field !== input.field
+          ) {
+            throw new ServiceError(
+              409,
+              "PREDECESSOR_MISMATCH",
+              "Superseded revision must target the same entity, record and field",
+            );
+          }
+        }
+
+        const [insertedRevision] = await tx
+          .insert(dataRevisions)
+          .values({
+            id: revisionId,
+            entity: input.entity,
+            recordId: input.recordId,
+            field: input.field,
+            value: input.value,
+            sourceId: sourceRow.id,
+            rawValue: input.rawValue,
+            rawUnit: input.rawUnit ?? null,
+            status: "pending",
+            reviewerId: null,
+            reviewedAt: null,
+            rejectionReason: null,
+            supersedesId: input.supersedesId ?? null,
+          })
+          .returning();
+
+        if (!insertedRevision) {
+          throw new ServiceError(
+            503,
+            "WRITE_FAILED",
+            "Failed to store revision",
+          );
+        }
+
+        return toDomainRevision(insertedRevision, sourceRow);
+      });
+    },
+
+    async reviewRevision(revisionId, decision, reviewer) {
+      return runTx(async (tx) => {
+        const [initial] = await tx
+          .select()
+          .from(dataRevisions)
+          .where(eq(dataRevisions.id, revisionId));
+        if (!initial) {
+          throw new ServiceError(
+            404,
+            "REVISION_NOT_FOUND",
+            "Revision not found",
+          );
+        }
+
+        const lockKey = `review:${initial.entity}:${initial.recordId}:${initial.field}`;
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
+        );
+
+        const [current] = await tx
+          .select()
+          .from(dataRevisions)
+          .where(eq(dataRevisions.id, revisionId));
+        if (!current) {
+          throw new ServiceError(
+            404,
+            "REVISION_NOT_FOUND",
+            "Revision not found",
+          );
+        }
+
+        if (current.status !== "pending") {
+          throw new ServiceError(
+            409,
+            "TERMINAL_STATUS",
+            "Revision decision is terminal; create a superseding revision for corrections",
+          );
+        }
+
+        const [sourceRow] = await tx
+          .select()
+          .from(dataSources)
+          .where(eq(dataSources.id, current.sourceId));
+        if (!sourceRow) {
+          throw new ServiceError(
+            404,
+            "SOURCE_NOT_FOUND",
+            "Revision source missing",
+          );
+        }
+
+        const now = new Date();
+        if (now.getTime() < sourceRow.retrievedAt.getTime()) {
+          throw new ServiceError(
+            409,
+            "CHRONOLOGY_ERROR",
+            "Review timestamp cannot precede source retrieval time",
+          );
+        }
+
+        if (decision.decision === "verify") {
+          const verifiedForField = await tx
+            .select()
+            .from(dataRevisions)
+            .where(
+              and(
+                eq(dataRevisions.entity, current.entity),
+                eq(dataRevisions.recordId, current.recordId),
+                eq(dataRevisions.field, current.field),
+                eq(dataRevisions.status, "verified"),
+              ),
+            );
+
+          const currentHead = resolveVerifiedHeads(verifiedForField).get(
+            current.field,
+          );
+
+          if (!currentHead) {
+            if (current.supersedesId !== null) {
+              throw new ServiceError(
+                409,
+                "STALE_PREDECESSOR",
+                "Initial verified revision for a field must not specify supersedesId",
+              );
+            }
+          } else if (current.supersedesId !== currentHead.id) {
+            throw new ServiceError(
+              409,
+              "STALE_PREDECESSOR",
+              "Verified replacement must supersede the current verified head revision",
+              { expectedSupersedesId: currentHead.id },
+            );
+          }
+
+          const [updated] = await tx
+            .update(dataRevisions)
+            .set({
+              status: "verified",
+              reviewerId: reviewer.actorId,
+              reviewedAt: now,
+              rejectionReason: null,
+            })
+            .where(eq(dataRevisions.id, current.id))
+            .returning();
+
+          if (!updated) {
+            throw new ServiceError(
+              503,
+              "WRITE_FAILED",
+              "Failed to verify revision",
+            );
+          }
+          return toDomainRevision(updated, sourceRow);
+        }
+
+        const [updated] = await tx
+          .update(dataRevisions)
+          .set({
+            status: "rejected",
+            reviewerId: reviewer.actorId,
+            reviewedAt: now,
+            rejectionReason: decision.reason,
+          })
+          .where(eq(dataRevisions.id, current.id))
+          .returning();
+
+        if (!updated) {
+          throw new ServiceError(
+            503,
+            "WRITE_FAILED",
+            "Failed to reject revision",
+          );
+        }
+        return toDomainRevision(updated, sourceRow);
+      });
+    },
+
+    async publishRecord(entity, recordId) {
+      return runTx(async (tx) => {
+        const lockKey = `publish:${entity}:${recordId}`;
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`,
+        );
+
+        const verifiedRows = await tx
+          .select()
+          .from(dataRevisions)
+          .where(
+            and(
+              eq(dataRevisions.entity, entity),
+              eq(dataRevisions.recordId, recordId),
+              eq(dataRevisions.status, "verified"),
+            ),
+          );
+
+        const heads = resolveVerifiedHeads(verifiedRows);
+        const candidate: Record<string, unknown> =
+          entity === "gpuSpecs" ? { hardwareId: recordId } : { id: recordId };
+        const provenance: Record<string, string> = {};
+
+        for (const [field, row] of heads) {
+          candidate[field] = row.value;
+          provenance[field] = row.id;
+        }
+
+        const parsed = domainEntities[entity].safeParse(candidate);
+        if (!parsed.success) {
+          throw new ServiceError(
+            422,
+            "INCOMPLETE_EVIDENCE",
+            "Verified field evidence is incomplete or invalid for publication",
+            parsed.error.issues.map((issue) => ({
+              path: issue.path.join("."),
+              message: issue.message,
+            })),
+          );
+        }
+
+        const now = new Date();
+        switch (entity) {
+          case "manufacturer": {
+            const data = domainEntities.manufacturer.parse(parsed.data);
+            await tx
+              .insert(manufacturers)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: manufacturers.id,
+                set: { name: data.name, slug: data.slug, updatedAt: now },
+              });
+            break;
+          }
+          case "architecture": {
+            const data = domainEntities.architecture.parse(parsed.data);
+            await tx
+              .insert(architectures)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                manufacturerId: data.manufacturerId,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: architectures.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  manufacturerId: data.manufacturerId,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "hardware": {
+            const data = domainEntities.hardware.parse(parsed.data);
+            await tx
+              .insert(hardware)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                manufacturerId: data.manufacturerId,
+                kind: data.kind,
+                releasedOn: data.releasedOn ?? null,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: hardware.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  manufacturerId: data.manufacturerId,
+                  kind: data.kind,
+                  releasedOn: data.releasedOn ?? null,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "gpuSpecs": {
+            const data = domainEntities.gpuSpecs.parse(parsed.data);
+            await tx
+              .insert(gpuSpecs)
+              .values({
+                hardwareId: data.hardwareId,
+                hardwareKind: "gpu",
+                architectureId: data.architectureId,
+                memoryBytes: data.memoryBytes,
+                memoryType: data.memoryType,
+                busWidthBits: data.busWidthBits ?? null,
+                bandwidthGBps: data.bandwidthGBps ?? null,
+                baseClockMHz: data.baseClockMHz ?? null,
+                boostClockMHz: data.boostClockMHz ?? null,
+                boardPowerW: data.boardPowerW ?? null,
+                shaderCores: data.shaderCores ?? null,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: gpuSpecs.hardwareId,
+                set: {
+                  architectureId: data.architectureId,
+                  memoryBytes: data.memoryBytes,
+                  memoryType: data.memoryType,
+                  busWidthBits: data.busWidthBits ?? null,
+                  bandwidthGBps: data.bandwidthGBps ?? null,
+                  baseClockMHz: data.baseClockMHz ?? null,
+                  boostClockMHz: data.boostClockMHz ?? null,
+                  boardPowerW: data.boardPowerW ?? null,
+                  shaderCores: data.shaderCores ?? null,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "aiModel": {
+            const data = domainEntities.aiModel.parse(parsed.data);
+            await tx
+              .insert(aiModels)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                developer: data.developer,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: aiModels.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  developer: data.developer,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "modelVariant": {
+            const data = domainEntities.modelVariant.parse(parsed.data);
+            await tx
+              .insert(modelVariants)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                modelId: data.modelId,
+                parameters: data.parameters ?? null,
+                precision: data.precision ?? null,
+                contextTokens: data.contextTokens ?? null,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: modelVariants.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  modelId: data.modelId,
+                  parameters: data.parameters ?? null,
+                  precision: data.precision ?? null,
+                  contextTokens: data.contextTokens ?? null,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "benchmark": {
+            const data = domainEntities.benchmark.parse(parsed.data);
+            await tx
+              .insert(benchmarks)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                version: data.version,
+                metric: data.metric,
+                unit: data.unit,
+                higherIsBetter: data.higherIsBetter,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: benchmarks.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  version: data.version,
+                  metric: data.metric,
+                  unit: data.unit,
+                  higherIsBetter: data.higherIsBetter,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "benchmarkResult": {
+            const data = domainEntities.benchmarkResult.parse(parsed.data);
+            await tx
+              .insert(benchmarkResults)
+              .values({
+                id: data.id,
+                benchmarkId: data.benchmarkId,
+                hardwareId: data.hardwareId,
+                variantId: data.variantId ?? null,
+                value: data.value,
+                scope: data.scope,
+                environment: data.environment,
+                observedAt: new Date(data.observedAt),
+              })
+              .onConflictDoUpdate({
+                target: benchmarkResults.id,
+                set: {
+                  benchmarkId: data.benchmarkId,
+                  hardwareId: data.hardwareId,
+                  variantId: data.variantId ?? null,
+                  value: data.value,
+                  scope: data.scope,
+                  environment: data.environment,
+                  observedAt: new Date(data.observedAt),
+                },
+              });
+            break;
+          }
+        }
+
+        return {
+          entity,
+          recordId,
+          record: parsed.data as Record<string, unknown>,
+          provenance,
+        };
+      });
+    },
+
+    async listRevisions(query) {
+      const conditions = [];
+      if (query.entity) conditions.push(eq(dataRevisions.entity, query.entity));
+      if (query.recordId)
+        conditions.push(eq(dataRevisions.recordId, query.recordId));
+      if (query.field) conditions.push(eq(dataRevisions.field, query.field));
+      if (query.status) conditions.push(eq(dataRevisions.status, query.status));
+
+      const rows = await db
+        .select({
+          revision: dataRevisions,
+          source: dataSources,
+        })
+        .from(dataRevisions)
+        .innerJoin(dataSources, eq(dataRevisions.sourceId, dataSources.id))
+        .where(conditions.length > 0 ? and(...conditions) : undefined)
+        .orderBy(desc(dataRevisions.createdAt));
+
+      return rows.map((row) => toDomainRevision(row.revision, row.source));
+    },
+
+    async getRevision(revisionId) {
+      const [row] = await db
+        .select({
+          revision: dataRevisions,
+          source: dataSources,
+        })
+        .from(dataRevisions)
+        .innerJoin(dataSources, eq(dataRevisions.sourceId, dataSources.id))
+        .where(eq(dataRevisions.id, revisionId));
+
+      if (!row) {
+        throw new ServiceError(404, "REVISION_NOT_FOUND", "Revision not found");
+      }
+      return toDomainRevision(row.revision, row.source);
+    },
+
+    async listCatalogGpus() {
+      const rows = await db
+        .select({
+          hardware,
+          manufacturer: manufacturers,
+          architecture: architectures,
+          specs: gpuSpecs,
+        })
+        .from(gpuSpecs)
+        .innerJoin(hardware, eq(gpuSpecs.hardwareId, hardware.id))
+        .innerJoin(manufacturers, eq(hardware.manufacturerId, manufacturers.id))
+        .innerJoin(architectures, eq(gpuSpecs.architectureId, architectures.id))
+        .where(eq(hardware.kind, "gpu"));
+
+      return rows.map((row) => ({
+        hardware: {
+          id: row.hardware.id,
+          name: row.hardware.name,
+          slug: row.hardware.slug,
+          manufacturerId: row.hardware.manufacturerId,
+          kind: row.hardware.kind,
+          ...(row.hardware.releasedOn !== null
+            ? { releasedOn: row.hardware.releasedOn }
+            : {}),
+        },
+        manufacturer: {
+          id: row.manufacturer.id,
+          name: row.manufacturer.name,
+          slug: row.manufacturer.slug,
+        },
+        architecture: {
+          id: row.architecture.id,
+          name: row.architecture.name,
+          slug: row.architecture.slug,
+          manufacturerId: row.architecture.manufacturerId,
+        },
+        specs: {
+          hardwareId: row.specs.hardwareId,
+          architectureId: row.specs.architectureId,
+          memoryBytes: row.specs.memoryBytes,
+          memoryType: row.specs.memoryType,
+          ...(row.specs.busWidthBits !== null
+            ? { busWidthBits: row.specs.busWidthBits }
+            : {}),
+          ...(row.specs.bandwidthGBps !== null
+            ? { bandwidthGBps: row.specs.bandwidthGBps }
+            : {}),
+          ...(row.specs.baseClockMHz !== null
+            ? { baseClockMHz: row.specs.baseClockMHz }
+            : {}),
+          ...(row.specs.boostClockMHz !== null
+            ? { boostClockMHz: row.specs.boostClockMHz }
+            : {}),
+          ...(row.specs.boardPowerW !== null
+            ? { boardPowerW: row.specs.boardPowerW }
+            : {}),
+          ...(row.specs.shaderCores !== null
+            ? { shaderCores: row.specs.shaderCores }
+            : {}),
+        },
+      }));
+    },
+
+    async getCatalogGpuBySlug(slug) {
+      const [row] = await db
+        .select({
+          hardware,
+          manufacturer: manufacturers,
+          architecture: architectures,
+          specs: gpuSpecs,
+        })
+        .from(gpuSpecs)
+        .innerJoin(hardware, eq(gpuSpecs.hardwareId, hardware.id))
+        .innerJoin(manufacturers, eq(hardware.manufacturerId, manufacturers.id))
+        .innerJoin(architectures, eq(gpuSpecs.architectureId, architectures.id))
+        .where(and(eq(hardware.kind, "gpu"), eq(hardware.slug, slug)));
+
+      if (!row) {
+        throw new ServiceError(404, "GPU_NOT_FOUND", "GPU record not found");
+      }
+
+      const verifiedSpecRevisions = await db
+        .select()
+        .from(dataRevisions)
+        .where(
+          and(
+            eq(dataRevisions.entity, "gpuSpecs"),
+            eq(dataRevisions.recordId, row.hardware.id),
+            eq(dataRevisions.status, "verified"),
+          ),
+        );
+
+      const provenance: Record<string, string> = {};
+      for (const [field, rev] of resolveVerifiedHeads(verifiedSpecRevisions)) {
+        provenance[field] = rev.id;
+      }
+
+      return {
+        hardware: {
+          id: row.hardware.id,
+          name: row.hardware.name,
+          slug: row.hardware.slug,
+          manufacturerId: row.hardware.manufacturerId,
+          kind: row.hardware.kind,
+          ...(row.hardware.releasedOn !== null
+            ? { releasedOn: row.hardware.releasedOn }
+            : {}),
+        },
+        manufacturer: {
+          id: row.manufacturer.id,
+          name: row.manufacturer.name,
+          slug: row.manufacturer.slug,
+        },
+        architecture: {
+          id: row.architecture.id,
+          name: row.architecture.name,
+          slug: row.architecture.slug,
+          manufacturerId: row.architecture.manufacturerId,
+        },
+        specs: {
+          hardwareId: row.specs.hardwareId,
+          architectureId: row.specs.architectureId,
+          memoryBytes: row.specs.memoryBytes,
+          memoryType: row.specs.memoryType,
+          ...(row.specs.busWidthBits !== null
+            ? { busWidthBits: row.specs.busWidthBits }
+            : {}),
+          ...(row.specs.bandwidthGBps !== null
+            ? { bandwidthGBps: row.specs.bandwidthGBps }
+            : {}),
+          ...(row.specs.baseClockMHz !== null
+            ? { baseClockMHz: row.specs.baseClockMHz }
+            : {}),
+          ...(row.specs.boostClockMHz !== null
+            ? { boostClockMHz: row.specs.boostClockMHz }
+            : {}),
+          ...(row.specs.boardPowerW !== null
+            ? { boardPowerW: row.specs.boardPowerW }
+            : {}),
+          ...(row.specs.shaderCores !== null
+            ? { shaderCores: row.specs.shaderCores }
+            : {}),
+        },
+        provenance,
+      };
+    },
+  };
+}

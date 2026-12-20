@@ -1,7 +1,76 @@
-import { HealthResponse } from "@matrixbase/schemas";
-import { Hono } from "hono";
+import {
+  buildOpenApiDocument,
+  CreateRevisionRequest,
+  HealthResponse,
+  PublishRecordRequest,
+  ReviewDecisionRequest,
+  RevisionQuery,
+  SlugParam,
+  UuidParam,
+} from "@matrixbase/schemas";
+import { type Context, Hono } from "hono";
+import { type ActorResolver, requireRole } from "./auth";
+import { ServiceError } from "./errors";
+import type { CatalogService } from "./services/catalog-service";
 
-export function createApp(probe: () => Promise<boolean>) {
+export interface AppOptions {
+  catalog?: CatalogService;
+  resolveActor?: ActorResolver;
+}
+
+interface SafeParser<T> {
+  safeParse(input: unknown):
+    | { success: true; data: T }
+    | {
+        success: false;
+        error: { issues: { path: PropertyKey[]; message: string }[] };
+      };
+}
+
+async function parseJsonBody<T>(c: Context, schema: SafeParser<T>): Promise<T> {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    throw new ServiceError(
+      400,
+      "INVALID_JSON",
+      "Request body must be valid JSON",
+    );
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ServiceError(
+      400,
+      "VALIDATION_ERROR",
+      "Request payload failed validation",
+      parsed.error.issues.map((issue) => ({
+        path: issue.path.join("."),
+        message: issue.message,
+      })),
+    );
+  }
+  return parsed.data;
+}
+
+function requireCatalog(catalog: CatalogService | undefined): CatalogService {
+  if (!catalog) {
+    throw new ServiceError(
+      503,
+      "SERVICE_UNAVAILABLE",
+      "Catalog storage is not configured",
+    );
+  }
+  return catalog;
+}
+
+export function createApp(
+  probe: () => Promise<boolean>,
+  options: AppOptions = {},
+) {
+  const resolveActor: ActorResolver = options.resolveActor ?? (() => null);
+  const openApiDocument = buildOpenApiDocument();
+
   const app = new Hono()
     .get("/ready", async (c) => {
       try {
@@ -14,7 +83,120 @@ export function createApp(probe: () => Promise<boolean>) {
     .get("/health", (c) =>
       c.json(HealthResponse.parse({ status: "ok", service: "matrixbase-api" })),
     )
-    .get("/api/v1", (c) => c.json({ service: "MatrixBase", version: "v1" }));
+    .get("/api/v1", (c) => c.json({ service: "MatrixBase", version: "v1" }))
+    .get("/api/v1/openapi.json", (c) => c.json(openApiDocument))
+    .get("/api/v1/revisions", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const rawQuery = {
+        ...(c.req.query("entity") ? { entity: c.req.query("entity") } : {}),
+        ...(c.req.query("recordId")
+          ? { recordId: c.req.query("recordId") }
+          : {}),
+        ...(c.req.query("field") ? { field: c.req.query("field") } : {}),
+        ...(c.req.query("status") ? { status: c.req.query("status") } : {}),
+      };
+      const parsed = RevisionQuery.safeParse(rawQuery);
+      if (!parsed.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid query parameters",
+        );
+      }
+      const items = await catalog.listRevisions(parsed.data);
+      return c.json({ items }, 200);
+    })
+    .post("/api/v1/revisions", async (c) => {
+      await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
+      const catalog = requireCatalog(options.catalog);
+      const body = await parseJsonBody(c, CreateRevisionRequest);
+      const created = await catalog.submitRevision(body);
+      return c.json(created, 201);
+    })
+    .get("/api/v1/revisions/:id", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Revision ID must be a valid UUID",
+        );
+      }
+      const revision = await catalog.getRevision(parsedId.data);
+      return c.json(revision, 200);
+    })
+    .post("/api/v1/revisions/:id/review", async (c) => {
+      const reviewer = await requireRole(c, resolveActor, [
+        "reviewer",
+        "admin",
+      ]);
+      const catalog = requireCatalog(options.catalog);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Revision ID must be a valid UUID",
+        );
+      }
+      const decision = await parseJsonBody(c, ReviewDecisionRequest);
+      const updated = await catalog.reviewRevision(
+        parsedId.data,
+        decision,
+        reviewer,
+      );
+      return c.json(updated, 200);
+    })
+    .post("/api/v1/publish", async (c) => {
+      await requireRole(c, resolveActor, ["reviewer", "admin"]);
+      const catalog = requireCatalog(options.catalog);
+      const body = await parseJsonBody(c, PublishRecordRequest);
+      const published = await catalog.publishRecord(body.entity, body.recordId);
+      return c.json(published, 200);
+    })
+    .get("/api/v1/catalog/gpus", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogGpus();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/gpus/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid GPU slug format",
+        );
+      }
+      const item = await catalog.getCatalogGpuBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    });
+
+  app.onError((err, c) => {
+    if (err instanceof ServiceError) {
+      return c.json(
+        {
+          error: {
+            code: err.code,
+            message: err.message,
+            ...(err.details !== undefined ? { details: err.details } : {}),
+          },
+        },
+        err.status,
+      );
+    }
+    return c.json(
+      {
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "An unexpected server error occurred",
+        },
+      },
+      500,
+    );
+  });
 
   app.notFound((c) =>
     c.json({ error: { code: "NOT_FOUND", message: "Route not found" } }, 404),

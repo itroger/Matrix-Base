@@ -7,7 +7,8 @@
     "start": "bun --env-file=../../.env src/index.ts",
     "build": "bun build src/index.ts --target=bun --outdir=dist",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "verify:m3": "bun src/verify-m3.ts"
   },
   "dependencies": {
     "hono": "4.13.27",

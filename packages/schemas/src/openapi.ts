@@ -1,0 +1,300 @@
+import { z } from "zod";
+import {
+  ApiErrorResponse,
+  CatalogGpuItem,
+  CatalogGpuListResponse,
+  CreateRevisionRequest,
+  PublishRecordRequest,
+  PublishRecordResponse,
+  ReviewDecisionRequest,
+  RevisionListResponse,
+} from "./api";
+import { DataRevision } from "./domain";
+import { HealthResponse } from "./index";
+
+function toSchema(schema: z.ZodType) {
+  return z.toJSONSchema(schema, {
+    target: "draft-2020-12",
+    unrepresentable: "any",
+  });
+}
+
+export function buildOpenApiDocument() {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "MatrixBase API",
+      version: "0.1.0",
+      description:
+        "Data-driven hardware, AI model, and benchmark catalog API with field-level provenance and review workflows.",
+    },
+    servers: [{ url: "/" }],
+    components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: "http",
+          scheme: "bearer",
+          description:
+            "Server-issued bearer token mapped to a verified actor identity and role (submitter, reviewer, admin).",
+        },
+      },
+      schemas: {
+        HealthResponse: toSchema(HealthResponse),
+        ApiErrorResponse: toSchema(ApiErrorResponse),
+        DataRevision: toSchema(DataRevision),
+        CreateRevisionRequest: toSchema(CreateRevisionRequest),
+        ReviewDecisionRequest: toSchema(ReviewDecisionRequest),
+        PublishRecordRequest: toSchema(PublishRecordRequest),
+        PublishRecordResponse: toSchema(PublishRecordResponse),
+        RevisionListResponse: toSchema(RevisionListResponse),
+        CatalogGpuItem: toSchema(CatalogGpuItem),
+        CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
+      },
+    },
+    paths: {
+      "/health": {
+        get: {
+          summary: "Process liveness check",
+          responses: {
+            "200": {
+              description: "Process is alive",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/HealthResponse" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/ready": {
+        get: {
+          summary: "Database and pgvector readiness check",
+          responses: {
+            "200": { description: "PostgreSQL with pgvector is ready" },
+            "503": { description: "Database unavailable" },
+          },
+        },
+      },
+      "/api/v1": {
+        get: {
+          summary: "API version metadata",
+          responses: {
+            "200": { description: "API service and version info" },
+          },
+        },
+      },
+      "/api/v1/openapi.json": {
+        get: {
+          summary: "OpenAPI 3.1 specification",
+          responses: {
+            "200": { description: "OpenAPI 3.1 JSON document" },
+          },
+        },
+      },
+      "/api/v1/revisions": {
+        get: {
+          summary: "List field revisions",
+          parameters: [
+            { name: "entity", in: "query", schema: { type: "string" } },
+            {
+              name: "recordId",
+              in: "query",
+              schema: { type: "string", format: "uuid" },
+            },
+            { name: "field", in: "query", schema: { type: "string" } },
+            {
+              name: "status",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: ["pending", "verified", "rejected"],
+              },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Matching revisions",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/RevisionListResponse" },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid query parameters",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+          },
+        },
+        post: {
+          summary: "Submit a new pending field revision",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreateRevisionRequest" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Revision stored as pending",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DataRevision" },
+                },
+              },
+            },
+            "400": { description: "Validation error" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Insufficient permissions" },
+            "409": { description: "Source snapshot or predecessor conflict" },
+          },
+        },
+      },
+      "/api/v1/revisions/{id}": {
+        get: {
+          summary: "Get a single field revision by UUID",
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Revision details with frozen source",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DataRevision" },
+                },
+              },
+            },
+            "404": { description: "Revision not found" },
+          },
+        },
+      },
+      "/api/v1/revisions/{id}/review": {
+        post: {
+          summary: "Verify or reject a pending field revision (terminal)",
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ReviewDecisionRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Revision transitioned to verified or rejected",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DataRevision" },
+                },
+              },
+            },
+            "400": { description: "Validation error" },
+            "401": { description: "Authentication required" },
+            "403": { description: "Reviewer role required" },
+            "404": { description: "Revision not found" },
+            "409": {
+              description:
+                "Terminal status, chronology error, or stale predecessor",
+            },
+          },
+        },
+      },
+      "/api/v1/publish": {
+        post: {
+          summary: "Atomically publish verified field revisions for a record",
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/PublishRecordRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Record published from verified revisions",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/PublishRecordResponse",
+                  },
+                },
+              },
+            },
+            "401": { description: "Authentication required" },
+            "403": { description: "Reviewer role required" },
+            "409": { description: "Unique constraint conflict" },
+            "422": {
+              description: "Incomplete verified evidence or invalid reference",
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/gpus": {
+        get: {
+          summary: "List published GPUs",
+          responses: {
+            "200": {
+              description: "Published GPU catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogGpuListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/gpus/{slug}": {
+        get: {
+          summary: "Get a published GPU by slug with verified field provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published GPU record",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogGpuItem" },
+                },
+              },
+            },
+            "404": { description: "GPU not found" },
+          },
+        },
+      },
+    },
+  };
+}

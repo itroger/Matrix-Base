@@ -20,5 +20,6 @@ export function createDatabase(connectionString: string) {
   };
 }
 
+export { and, desc, eq, inArray, sql } from "drizzle-orm";
 export type Database = ReturnType<typeof createDatabase>["db"];
 export * from "./schema";

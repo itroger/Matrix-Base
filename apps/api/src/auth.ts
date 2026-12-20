@@ -1,0 +1,56 @@
+import { BearerTokenMap } from "@matrixbase/schemas";
+import type { Context } from "hono";
+import { ServiceError } from "./errors";
+
+export type ReviewerRole = "submitter" | "reviewer" | "admin";
+
+export interface AuthenticatedActor {
+  actorId: string;
+  role: ReviewerRole;
+}
+
+export type ActorResolver = (
+  c: Context,
+) => Promise<AuthenticatedActor | null> | AuthenticatedActor | null;
+
+export function createBearerActorResolver(
+  rawJson: string | undefined,
+): ActorResolver {
+  let tokens: Record<string, AuthenticatedActor> = {};
+  if (rawJson && rawJson.trim().length > 0) {
+    const parsed = BearerTokenMap.safeParse(JSON.parse(rawJson));
+    if (!parsed.success) {
+      throw new Error(
+        "REVIEWER_TOKENS must be a JSON map of token (>=16 chars) to { actorId, role }",
+      );
+    }
+    tokens = parsed.data;
+  }
+
+  return (c) => {
+    const header = c.req.header("authorization");
+    if (!header?.startsWith("Bearer ")) return null;
+    const token = header.slice("Bearer ".length).trim();
+    if (!token || !Object.hasOwn(tokens, token)) return null;
+    return tokens[token] ?? null;
+  };
+}
+
+export async function requireRole(
+  c: Context,
+  resolveActor: ActorResolver,
+  allowedRoles: readonly ReviewerRole[],
+): Promise<AuthenticatedActor> {
+  const actor = await resolveActor(c);
+  if (!actor) {
+    throw new ServiceError(401, "UNAUTHORIZED", "Authentication required");
+  }
+  if (!allowedRoles.includes(actor.role)) {
+    throw new ServiceError(
+      403,
+      "FORBIDDEN",
+      "Insufficient permissions for this operation",
+    );
+  }
+  return actor;
+}

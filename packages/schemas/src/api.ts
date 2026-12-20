@@ -1,0 +1,147 @@
+import { z } from "zod";
+import {
+  AiModel,
+  Architecture,
+  Benchmark,
+  BenchmarkResult,
+  DataRevision,
+  DataSource,
+  GpuSpecs,
+  Hardware,
+  Manufacturer,
+  ModelVariant,
+} from "./domain";
+
+const id = z.uuid();
+const name = z.string().trim().min(1);
+const instant = z.iso.datetime();
+
+export const UuidParam = id;
+export const SlugParam = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+export const BearerTokenMap = z.record(
+  z.string().min(16),
+  z.strictObject({
+    actorId: id,
+    role: z.enum(["submitter", "reviewer", "admin"]),
+  }),
+);
+
+export const domainEntities = {
+  manufacturer: Manufacturer,
+  architecture: Architecture,
+  hardware: Hardware,
+  gpuSpecs: GpuSpecs,
+  aiModel: AiModel,
+  modelVariant: ModelVariant,
+  benchmark: Benchmark,
+  benchmarkResult: BenchmarkResult,
+} as const;
+
+export type DomainEntityName = keyof typeof domainEntities;
+
+export const DomainEntityNameSchema = z.enum(
+  Object.keys(domainEntities) as [DomainEntityName, ...DomainEntityName[]],
+);
+
+export const ReviewStatusSchema = z.enum(["pending", "verified", "rejected"]);
+export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
+
+export const CreateRevisionRequest = z
+  .strictObject({
+    id: id.optional(),
+    entity: DomainEntityNameSchema,
+    recordId: id,
+    field: name,
+    value: z.json(),
+    source: DataSource,
+    rawValue: name,
+    rawUnit: name.optional(),
+    supersedesId: id.optional(),
+  })
+  .superRefine((r, ctx) => {
+    const fields: Record<string, z.ZodType> = domainEntities[r.entity].shape;
+    const invalid = (path: string, message: string) =>
+      ctx.addIssue({ code: "custom", path: [path], message });
+
+    if (
+      !Object.hasOwn(fields, r.field) ||
+      r.field === "id" ||
+      (r.entity === "gpuSpecs" && r.field === "hardwareId")
+    ) {
+      invalid("field", "Expected a mutable domain field");
+    } else if (!fields[r.field]?.safeParse(r.value).success) {
+      invalid("value", "Value must match the domain field");
+    }
+
+    if (r.id && r.supersedesId === r.id) {
+      invalid("supersedesId", "Cannot supersede itself");
+    }
+  });
+export type CreateRevisionRequest = z.infer<typeof CreateRevisionRequest>;
+
+export const ReviewDecisionRequest = z.discriminatedUnion("decision", [
+  z.strictObject({
+    decision: z.literal("verify"),
+  }),
+  z.strictObject({
+    decision: z.literal("reject"),
+    reason: name,
+  }),
+]);
+export type ReviewDecisionRequest = z.infer<typeof ReviewDecisionRequest>;
+
+export const PublishRecordRequest = z.strictObject({
+  entity: DomainEntityNameSchema,
+  recordId: id,
+});
+export type PublishRecordRequest = z.infer<typeof PublishRecordRequest>;
+
+export const RevisionQuery = z.strictObject({
+  entity: DomainEntityNameSchema.optional(),
+  recordId: id.optional(),
+  field: name.optional(),
+  status: ReviewStatusSchema.optional(),
+});
+export type RevisionQuery = z.infer<typeof RevisionQuery>;
+
+export const RevisionListResponse = z.strictObject({
+  items: z.array(DataRevision),
+});
+export type RevisionListResponse = z.infer<typeof RevisionListResponse>;
+
+export const PublishRecordResponse = z.strictObject({
+  entity: DomainEntityNameSchema,
+  recordId: id,
+  record: z.record(z.string(), z.unknown()),
+  provenance: z.record(z.string(), id),
+});
+export type PublishRecordResponse = z.infer<typeof PublishRecordResponse>;
+
+export const CatalogGpuItem = z.strictObject({
+  hardware: Hardware,
+  manufacturer: Manufacturer,
+  architecture: Architecture,
+  specs: GpuSpecs,
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogGpuItem = z.infer<typeof CatalogGpuItem>;
+
+export const CatalogGpuListResponse = z.strictObject({
+  items: z.array(CatalogGpuItem),
+});
+export type CatalogGpuListResponse = z.infer<typeof CatalogGpuListResponse>;
+
+export const ApiErrorResponse = z.strictObject({
+  error: z.strictObject({
+    code: name,
+    message: name,
+    details: z.unknown().optional(),
+  }),
+});
+export type ApiErrorResponse = z.infer<typeof ApiErrorResponse>;
+
+export const ApiVersionResponse = z.strictObject({
+  service: z.literal("MatrixBase"),
+  version: z.literal("v1"),
+  timestamp: instant.optional(),
+});
