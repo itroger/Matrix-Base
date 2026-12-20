@@ -23,6 +23,7 @@
     "db:migrate": "bun --filter @matrixbase/database db:migrate",
     "db:verify": "bun --filter @matrixbase/database db:verify",
     "api:verify": "bun --filter @matrixbase/api verify:m3",
+    "catalog:import": "bun apps/api/src/import-m5.ts",
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
   },
   "devDependencies": {

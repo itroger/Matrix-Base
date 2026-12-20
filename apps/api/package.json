@@ -8,12 +8,14 @@
     "build": "bun build src/index.ts --target=bun --outdir=dist",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
-    "verify:m3": "bun src/verify-m3.ts"
+    "verify:m3": "bun src/verify-m3.ts",
+    "import:m5": "bun src/import-m5.ts"
   },
   "dependencies": {
-    "hono": "4.13.27",
     "@matrixbase/database": "workspace:*",
-    "@matrixbase/schemas": "workspace:*"
+    "@matrixbase/schemas": "workspace:*",
+    "@scalar/hono-api-reference": "0.12.34",
+    "hono": "4.13.27"
   },
   "devDependencies": {
     "typescript": "5.9.3",

@@ -15,6 +15,7 @@ bun run start
 - Web: http://localhost:3000
 - API: http://localhost:4000/health
 - Version endpoint: http://localhost:4000/api/v1
+- API docs (Scalar): http://localhost:4000/api/v1/docs
 
 On macOS, double-click `start.command` or `stop.command` in Finder.
 From the repository root use `bun run start` and `bun run stop` on macOS or
@@ -58,6 +59,8 @@ Run database migration and storage verification commands with `DATABASE_URL` set
 bun run db:generate
 bun run db:migrate
 bun run db:verify
+bun run api:verify
+bun run catalog:import
 ```
 
 ## Project structure
@@ -83,3 +86,7 @@ phase document for the initialization environment limitations.
 - [M2 storage schema, migrations and constraint verification](docs/phase-2-m2.md)
 - [M3 review workflow, atomic publication and OpenAPI](docs/phase-2-m3.md)
 - [M4 Web hardware catalog and Python ingestion pipeline](docs/phase-2-m4.md)
+
+## Phase 3
+
+- [M5 first verified GPU catalog import and Scalar API docs](docs/phase-3-m5.md)

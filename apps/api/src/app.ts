@@ -8,6 +8,7 @@ import {
   SlugParam,
   UuidParam,
 } from "@matrixbase/schemas";
+import { Scalar } from "@scalar/hono-api-reference";
 import { type Context, Hono } from "hono";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
@@ -85,6 +86,13 @@ export function createApp(
     )
     .get("/api/v1", (c) => c.json({ service: "MatrixBase", version: "v1" }))
     .get("/api/v1/openapi.json", (c) => c.json(openApiDocument))
+    .get(
+      "/api/v1/docs",
+      Scalar({
+        url: "/api/v1/openapi.json",
+        pageTitle: "MatrixBase API Reference",
+      }),
+    )
     .get("/api/v1/revisions", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const rawQuery = {

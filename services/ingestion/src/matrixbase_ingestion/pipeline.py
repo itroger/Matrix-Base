@@ -58,7 +58,12 @@ def _revision(
     source: dict[str, Any],
     raw_unit: str | None = None,
 ) -> dict[str, Any]:
+    rev_id = deterministic_uuid(
+        "revision",
+        f"{source['id']}|{entity}|{record_id}|{field}|{json.dumps(value, sort_keys=True)}|{raw_value}|{raw_unit or ''}",
+    )
     payload: dict[str, Any] = {
+        "id": rev_id,
         "entity": entity,
         "recordId": record_id,
         "field": field,
@@ -188,7 +193,11 @@ def build_gpu_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
     mem_claim = s_data["memory"]
     mem_raw_value = _require_non_empty(mem_claim["rawValue"], "gpuSpecs.memory.rawValue")
     mem_raw_unit = _require_non_empty(mem_claim["rawUnit"], "gpuSpecs.memory.rawUnit")
-    mem_bytes = parse_memory_bytes(mem_raw_value, mem_raw_unit)
+    mem_norm_unit = _require_non_empty(
+        mem_claim.get("normalizedUnit", mem_raw_unit),
+        "gpuSpecs.memory.normalizedUnit",
+    )
+    mem_bytes = parse_memory_bytes(mem_raw_value, mem_norm_unit)
     mem_type = _require_non_empty(s_data["memoryType"], "gpuSpecs.memoryType")
 
     revisions.extend(
@@ -279,6 +288,22 @@ def build_gpu_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _fetch_existing_revision(
+    api_base_url: str,
+    revision_id: str,
+    timeout_seconds: float,
+) -> dict[str, Any] | None:
+    url = f"{api_base_url.rstrip('/')}/api/v1/revisions/{revision_id}"
+    req = urllib.request.Request(url, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            if resp.status == 200:
+                return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError:
+        return None
+    return None
+
+
 def submit_revisions(
     revisions: list[dict[str, Any]],
     *,
@@ -286,7 +311,11 @@ def submit_revisions(
     bearer_token: str,
     timeout_seconds: float = 10.0,
 ) -> list[dict[str, Any]]:
-    """Submit normalized revisions as pending to the MatrixBase API."""
+    """Submit normalized revisions as pending to the MatrixBase API.
+
+    Idempotently reuses an already-stored revision when its deterministic UUID
+    and payload match an identical prior submission.
+    """
     endpoint = f"{api_base_url.rstrip('/')}/api/v1/revisions"
     created: list[dict[str, Any]] = []
 
@@ -310,6 +339,21 @@ def submit_revisions(
                 created.append(json.loads(resp.read().decode("utf-8")))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
+            rev_id = payload.get("id")
+            if exc.code == 409 and isinstance(rev_id, str):
+                existing = _fetch_existing_revision(
+                    api_base_url, rev_id, timeout_seconds
+                )
+                if (
+                    existing is not None
+                    and existing.get("entity") == payload["entity"]
+                    and existing.get("recordId") == payload["recordId"]
+                    and existing.get("field") == payload["field"]
+                    and existing.get("value") == payload["value"]
+                    and existing.get("source", {}).get("id") == payload["source"]["id"]
+                ):
+                    created.append(existing)
+                    continue
             raise RuntimeError(
                 f"API rejected {payload['entity']}.{payload['field']} ({exc.code}): {detail}"
             ) from exc

@@ -30,11 +30,21 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
     components: { schemas: Record<string, unknown> };
   };
   expect(spec.openapi).toBe("3.1.0");
+  expect(spec.paths["/api/v1/docs"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeDefined();
   expect(spec.paths["/api/v1/publish"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/gpus"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
+});
+
+test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
+  const response = await app.request("/api/v1/docs");
+  expect(response.status).toBe(200);
+  expect(response.headers.get("content-type")).toContain("text/html");
+  const html = await response.text();
+  expect(html).toContain("MatrixBase API Reference");
+  expect(html).toContain("/api/v1/openapi.json");
 });
 
 test("unknown route returns a JSON 404", async () => {

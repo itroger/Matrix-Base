@@ -669,7 +669,8 @@ export function createCatalogService(db: Database): CatalogService {
         .innerJoin(hardware, eq(gpuSpecs.hardwareId, hardware.id))
         .innerJoin(manufacturers, eq(hardware.manufacturerId, manufacturers.id))
         .innerJoin(architectures, eq(gpuSpecs.architectureId, architectures.id))
-        .where(eq(hardware.kind, "gpu"));
+        .where(eq(hardware.kind, "gpu"))
+        .orderBy(desc(hardware.releasedOn), hardware.slug);
 
       return rows.map((row) => ({
         hardware: {

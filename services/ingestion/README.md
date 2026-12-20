@@ -5,7 +5,8 @@ Verified data acquisition, deterministic unit normalization, and pending revisio
 ## Design rules
 
 - Every submission targets `POST /api/v1/revisions` and enters PostgreSQL as `pending` — ingestion never auto-approves or auto-publishes records.
-- Binary capacities (`GiB`, `MiB`) convert with powers of 2; decimal capacities (`GB`, `MB`) convert with powers of 10. Ambiguous units raise `AmbiguousUnitError` so they are held for review.
+- Binary capacities (`GiB`, `MiB`) convert with powers of 2; decimal capacities (`GB`, `MB`) convert with powers of 10. When a vendor datasheet prints marketing `GB` for binary JEDEC DRAM, `gpuSpecs.memory.normalizedUnit` (`"GiB"`) converts via `2^30` while preserving `rawUnit: "GB"`. Ambiguous units raise `AmbiguousUnitError` so they are held for review.
+- Deterministic UUIDv5 identifiers make repeated submissions of identical source snapshots idempotent.
 - Omitted optional specifications are left out rather than substituted with `0`.
 - Raw values (`rawValue`, `rawUnit`) and frozen source snapshots (`publisher`, `url`, `retrievedAt`, `locator`) are preserved alongside normalized values.
 

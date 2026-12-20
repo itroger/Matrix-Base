@@ -92,6 +92,14 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      "/api/v1/docs": {
+        get: {
+          summary: "Interactive Scalar API reference",
+          responses: {
+            "200": { description: "Scalar HTML API documentation page" },
+          },
+        },
+      },
       "/api/v1/revisions": {
         get: {
           summary: "List field revisions",

@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import io
 import json
+from pathlib import Path
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 from matrixbase_ingestion import (
@@ -129,6 +131,71 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(received[0][0], "Bearer test-submitter-token-1234")
         self.assertEqual(received[0][1], "http://127.0.0.1:4000/api/v1/revisions")
         self.assertEqual(received[0][2]["entity"], "manufacturer")
+
+    def test_normalized_unit_preserves_vendor_raw_unit(self) -> None:
+        manifest = json.loads(json.dumps(FIXTURE_MANIFEST))
+        manifest["gpuSpecs"]["memory"] = {
+            "rawValue": "24",
+            "rawUnit": "GB",
+            "normalizedUnit": "GiB",
+        }
+        bundle = build_gpu_revisions(manifest)
+        fields = {(r["entity"], r["field"]): r for r in bundle["revisions"]}
+        mem = fields[("gpuSpecs", "memoryBytes")]
+        self.assertEqual(mem["value"], 24 * 1024**3)
+        self.assertEqual(mem["rawValue"], "24")
+        self.assertEqual(mem["rawUnit"], "GB")
+
+    def test_submit_revisions_is_idempotent_on_matching_409(self) -> None:
+        bundle = build_gpu_revisions(FIXTURE_MANIFEST)
+        target = bundle["revisions"][0]
+
+        class FakeGetResponse:
+            status = 200
+
+            def __enter__(self) -> FakeGetResponse:
+                return self
+
+            def __exit__(self, *args: object) -> None:
+                return None
+
+            def read(self) -> bytes:
+                return json.dumps(
+                    {
+                        **target,
+                        "review": {"status": "verified", "reviewerId": "00000000-0000-4000-8000-000000000009", "verifiedAt": "2026-01-16T00:00:00Z"},
+                    }
+                ).encode("utf-8")
+
+        def fake_urlopen(req, timeout: float = 10.0):  # type: ignore[no-untyped-def]
+            if req.get_method() == "POST":
+                raise urllib.error.HTTPError(
+                    req.full_url,
+                    409,
+                    "Conflict",
+                    hdrs=None,  # type: ignore[arg-type]
+                    fp=io.BytesIO(b'{"error":{"code":"CONFLICT"}}'),
+                )
+            return FakeGetResponse()
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            reused = submit_revisions(
+                [target],
+                api_base_url="http://127.0.0.1:4000",
+                bearer_token="test-submitter-token-1234",
+            )
+        self.assertEqual(len(reused), 1)
+        self.assertEqual(reused[0]["id"], target["id"])
+
+    def test_verified_gpu_manifests_normalize_cleanly(self) -> None:
+        manifests_dir = Path(__file__).resolve().parents[1] / "manifests" / "gpus"
+        files = sorted(manifests_dir.glob("*.json"))
+        self.assertGreaterEqual(len(files), 3)
+        for path in files:
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            bundle = build_gpu_revisions(manifest)
+            self.assertEqual(manifest["source"]["kind"], "official")
+            self.assertGreaterEqual(len(bundle["revisions"]), 13)
 
 
 if __name__ == "__main__":
