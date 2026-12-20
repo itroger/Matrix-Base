@@ -15,6 +15,7 @@ import {
   CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   CreateRevisionRequest,
@@ -103,6 +104,7 @@ export function buildOpenApiDocument() {
         PublishRecordResponse: toSchema(PublishRecordResponse),
         RevisionListResponse: toSchema(RevisionListResponse),
         CatalogGpuItem: toSchema(CatalogGpuItem),
+        CatalogQualityReport: toSchema(CatalogQualityReport),
         CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
         CatalogModelItem: toSchema(CatalogModelItem),
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
@@ -417,6 +419,23 @@ export function buildOpenApiDocument() {
             "422": {
               description: "Incomplete verified evidence or invalid reference",
             },
+          },
+        },
+      },
+      "/api/v1/catalog/quality": {
+        get: {
+          summary:
+            "Published catalog counts, field completeness, provenance coverage, freshness and derived index consistency",
+          responses: {
+            "200": {
+              description: "Catalog data quality and scale report",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogQualityReport" },
+                },
+              },
+            },
+            "503": { description: "Catalog quality storage unavailable" },
           },
         },
       },

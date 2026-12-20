@@ -21,6 +21,7 @@ import {
   createCachedCatalogService,
   createValkeyCache,
 } from "./services/cache-service";
+import { createCatalogQualityService } from "./services/catalog-quality-service";
 import { createCatalogService } from "./services/catalog-service";
 import {
   createAuditService,
@@ -149,6 +150,13 @@ const jobRuns = database ? createJobRunReader(database.db) : undefined;
 const comments = database ? createCommentService(database.db) : undefined;
 const audit = database ? createAuditService(database.db) : undefined;
 const submissions = database ? createSubmissionService(database.db) : undefined;
+const quality = database
+  ? createCatalogQualityService({
+      db: database.db,
+      ...(meiliClient ? { meili: meiliClient } : {}),
+      embeddingProviderName: embeddingProvider.name,
+    })
+  : undefined;
 const telemetry = startTelemetry({ serviceName: "matrixbase-api" });
 const databaseProbe = database?.ready ?? (async () => false);
 let draining = false;
@@ -188,6 +196,7 @@ const statusDependencies = [
 
 const app = createApp(readinessProbe, {
   catalog,
+  quality,
   submissions,
   search,
   semanticSearch,

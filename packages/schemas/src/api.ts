@@ -528,3 +528,104 @@ export const SystemStatusResponse = z.strictObject({
   dependencies: z.array(SystemDependencyStatus),
 });
 export type SystemStatusResponse = z.infer<typeof SystemStatusResponse>;
+
+const qualityCoverage = z.number().min(0).max(1);
+
+export const CatalogQualityFieldCoverage = z.strictObject({
+  field: name,
+  optional: z.boolean(),
+  present: z.int().nonnegative(),
+  coverage: qualityCoverage,
+});
+export type CatalogQualityFieldCoverage = z.infer<
+  typeof CatalogQualityFieldCoverage
+>;
+
+export const CatalogQualityCompleteness = z.strictObject({
+  entity: name,
+  records: z.int().nonnegative(),
+  optionalFields: z.int().nonnegative(),
+  populatedOptionalFields: z.int().nonnegative(),
+  optionalCoverage: qualityCoverage,
+  fields: z.array(CatalogQualityFieldCoverage),
+});
+export type CatalogQualityCompleteness = z.infer<
+  typeof CatalogQualityCompleteness
+>;
+
+export const CatalogQualitySearchIndex = z.strictObject({
+  exists: z.boolean(),
+  inSync: z.boolean(),
+  expectedDocuments: z.int().nonnegative(),
+  indexedDocuments: z.int().nonnegative(),
+  missingCount: z.int().nonnegative(),
+  extraCount: z.int().nonnegative(),
+  contentMismatchCount: z.int().nonnegative(),
+  missingIds: z.array(name),
+  extraIds: z.array(name),
+  contentMismatchIds: z.array(name),
+});
+export type CatalogQualitySearchIndex = z.infer<
+  typeof CatalogQualitySearchIndex
+>;
+
+export const CatalogQualitySemanticIndex = z.strictObject({
+  inSync: z.boolean(),
+  expectedDocuments: z.int().nonnegative(),
+  indexedDocuments: z.int().nonnegative(),
+  configuredModel: name.nullable(),
+  indexedModels: z.array(name),
+  modelMatches: z.boolean(),
+  missingCount: z.int().nonnegative(),
+  extraCount: z.int().nonnegative(),
+  missingIds: z.array(name),
+  extraIds: z.array(name),
+});
+export type CatalogQualitySemanticIndex = z.infer<
+  typeof CatalogQualitySemanticIndex
+>;
+
+export const CatalogQualityReport = z.strictObject({
+  generatedAt: instant,
+  published: z.strictObject({
+    gpus: z.int().nonnegative(),
+    aiModels: z.int().nonnegative(),
+    modelVariants: z.int().nonnegative(),
+    benchmarks: z.int().nonnegative(),
+    benchmarkResults: z.int().nonnegative(),
+    technologies: z.int().nonnegative(),
+    articles: z.int().nonnegative(),
+    marketObservations: z.int().nonnegative(),
+  }),
+  completeness: z.array(CatalogQualityCompleteness),
+  provenance: z.strictObject({
+    publishedFields: z.int().nonnegative(),
+    fieldsWithVerifiedProvenance: z.int().nonnegative(),
+    coverage: qualityCoverage,
+    recordsWithFullProvenance: z.int().nonnegative(),
+    recordsChecked: z.int().nonnegative(),
+    activeVerifiedRevisions: z.int().nonnegative(),
+    sources: z.strictObject({
+      total: z.int().nonnegative(),
+      official: z.int().nonnegative(),
+      independent: z.int().nonnegative(),
+      aggregator: z.int().nonnegative(),
+      community: z.int().nonnegative(),
+      referencedByActiveRevisions: z.int().nonnegative(),
+    }),
+  }),
+  freshness: z.strictObject({
+    latestPublishedAt: instant.nullable(),
+    latestVerifiedAt: instant.nullable(),
+    latestSourceRetrievedAt: instant.nullable(),
+    byEntity: z.array(
+      z.strictObject({
+        entity: name,
+        latestPublishedAt: instant.nullable(),
+      }),
+    ),
+  }),
+  searchIndex: CatalogQualitySearchIndex.optional(),
+  semanticIndex: CatalogQualitySemanticIndex.optional(),
+});
+export type CatalogQualityReport = z.infer<typeof CatalogQualityReport>;

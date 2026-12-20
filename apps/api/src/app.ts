@@ -2,6 +2,7 @@ import {
   AssistantQuestion,
   AuditQuery,
   buildOpenApiDocument,
+  CatalogQualityReport,
   CreateRevisionCommentRequest,
   CreateRevisionRequest,
   CreateSubmissionRequest,
@@ -24,6 +25,7 @@ import { ServiceError } from "./errors";
 import type { RequestLogEntry } from "./observability";
 import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import type { AssistantService } from "./services/assistant-service";
+import type { CatalogQualityService } from "./services/catalog-quality-service";
 import type { CatalogService } from "./services/catalog-service";
 import type {
   AuditService,
@@ -41,6 +43,7 @@ import type { SubmissionService } from "./services/submission-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
+  quality?: CatalogQualityService;
   submissions?: SubmissionService;
   search?: SearchService;
   semanticSearch?: SemanticSearchService;
@@ -720,6 +723,17 @@ export function createApp(
         },
       });
       return c.json(published, 200);
+    })
+    .get("/api/v1/catalog/quality", async (c) => {
+      if (!options.quality) {
+        throw new ServiceError(
+          503,
+          "QUALITY_UNAVAILABLE",
+          "Catalog quality reporting is not configured",
+        );
+      }
+      const report = await options.quality.getReport();
+      return c.json(CatalogQualityReport.parse(report), 200);
     })
     .get("/api/v1/catalog/gpus", async (c) => {
       const catalog = requireCatalog(options.catalog);

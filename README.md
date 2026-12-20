@@ -68,6 +68,7 @@ bun run auth:verify
 bun run auth:role -- reviewer@example.org reviewer
 bun run search:reindex
 bun run search:verify
+bun run data:audit
 bun run content:verify
 bun run jobs:verify
 bun run audit:verify
@@ -77,6 +78,7 @@ bun run ai:evaluate
 bun run status:verify
 bun run submission:verify
 bun run size:check
+bun run data:audit -- --strict
 bun run api:generate
 bun run api:check
 ```

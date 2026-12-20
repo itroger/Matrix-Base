@@ -9,6 +9,13 @@ import {
   inArray,
   technologies,
 } from "@matrixbase/database";
+import { createCatalogService } from "./services/catalog-service";
+import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
+import {
+  createMeilisearchClient,
+  createSearchIndex,
+} from "./services/search-service";
+import { createSemanticService } from "./services/semantic-service";
 
 interface CleanupPayload {
   technologyId?: string;
@@ -83,6 +90,29 @@ try {
       .delete(authUsers)
       .where(eq(authUsers.email, payload.email));
   }
+
+  // Direct fixture deletion bypasses publish hooks; rebuild derived indexes
+  // so E2E cleanup cannot leave stale search or semantic documents behind.
+  const catalog = createCatalogService(database.db);
+  if (Bun.env.MEILI_URL) {
+    const searchIndex = createSearchIndex({
+      catalog,
+      meili: createMeilisearchClient({
+        baseUrl: Bun.env.MEILI_URL,
+        ...(Bun.env.MEILI_MASTER_KEY
+          ? { apiKey: Bun.env.MEILI_MASTER_KEY }
+          : {}),
+        ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
+      }),
+    });
+    await searchIndex.reindex();
+  }
+  const semantic = createSemanticService({
+    db: database.db,
+    catalog,
+    provider: createEmbeddingProviderFromEnv(),
+  });
+  await semantic.reindex();
   console.log(JSON.stringify({ status: "cleaned" }));
 } finally {
   await database.close();

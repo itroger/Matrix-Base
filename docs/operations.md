@@ -141,3 +141,23 @@ Production configuration checklist:
 - in `--strict` mode exits non-zero if the embedding provider is not production-ready, the semantic index is out of sync, golden records are unpublished, any search/assistant metric is below the fixture thresholds, live assistant evaluation was skipped, or pricing/rate-limit/output-cap configuration is invalid.
 
 Update `apps/api/src/fixtures/ai-golden.json` when the published catalog or expected answer facts change. The assistant also rejects completions whose citation markers are missing or reference records outside the retrieved context (`503 AI_CITATIONS_INVALID`), and emits structured `assistant_token_usage` JSON logs (`model`, `inputTokens`, `outputTokens`, `estimatedCostUsd`, `citationValid`) for operational monitoring.
+
+## Catalog data quality and scale audit
+
+Use the live audit to confirm actual catalog scale and integrity rather than assuming imported fixtures represent production content:
+
+```sh
+bun run data:audit            # human-readable report
+bun run data:audit -- --json  # machine-readable CatalogQualityReport JSON
+bun run data:audit -- --strict # exits non-zero on index drift or empty catalog
+```
+
+The report is also available from `GET /api/v1/catalog/quality`. It queries PostgreSQL (and Meilisearch/semantic documents when configured) and reports:
+
+- **Published scale**: published GPU, AI model, model variant, benchmark, benchmark result, technology, article and market observation counts.
+- **Field completeness**: per-entity required/optional field coverage; for GPUs this breaks out bus width, bandwidth, base/boost clocks, board power and shader cores, and for model variants parameters, precision and context window. Entities with no published records show `0%` coverage, never an invented value.
+- **Provenance and source coverage**: published field values backed by active verified revision heads, records with full field provenance, active verified revision count, and source counts by kind (`official`, `independent`, `aggregator`, `community`) plus sources referenced by active heads.
+- **Freshness**: latest published record update per entity/table, latest verified revision timestamp, and latest source retrieval timestamp.
+- **Derived index consistency**: Meilisearch document count, missing/extra/content-mismatch IDs compared with freshly built published search documents; semantic pgvector document set and embedding model name compared with the configured embedding provider (`bun run semantic:reindex` / `bun run search:reindex` fix drift).
+
+Run `bun run data:audit -- --strict` after imports, restores, deployments and periodically in production monitoring. Strict mode fails when Meilisearch or semantic pgvector is out of sync with published PostgreSQL records or when no GPU/model/benchmark records are published. E2E cleanup now rebuilds both derived indexes after deleting fixtures so test runs do not leave stale search/semantic records behind.

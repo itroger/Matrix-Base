@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  CatalogQualityReport,
   type CreateSubmissionRequest,
   CreateSubmissionResponse,
   HealthResponse,
@@ -53,6 +54,7 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/revisions"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeDefined();
   expect(spec.paths["/api/v1/publish"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/quality"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/gpus"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/models"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/models/{slug}"]).toBeDefined();
@@ -75,6 +77,7 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/search/semantic"]).toBeDefined();
   expect(spec.paths["/api/v1/assistant"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
+  expect(spec.components.schemas.CatalogQualityReport).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogArticleListResponse).toBeDefined();
@@ -1015,4 +1018,74 @@ test("batch submission endpoint enforces auth, validation and status codes", asy
   expect(replayed.status).toBe(200);
   const replayedBody = CreateSubmissionResponse.parse(await replayed.json());
   expect(replayedBody.replayed).toBe(true);
+});
+
+test("catalog quality endpoint fails closed when unconfigured and returns a validated report", async () => {
+  const unavailable = await app.request("/api/v1/catalog/quality");
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toMatchObject({
+    error: { code: "QUALITY_UNAVAILABLE" },
+  });
+
+  const report = {
+    generatedAt: "2026-01-01T00:00:00.000Z",
+    published: {
+      gpus: 1,
+      aiModels: 0,
+      modelVariants: 0,
+      benchmarks: 0,
+      benchmarkResults: 0,
+      technologies: 0,
+      articles: 0,
+      marketObservations: 0,
+    },
+    completeness: [
+      {
+        entity: "gpuSpecs",
+        records: 1,
+        optionalFields: 1,
+        populatedOptionalFields: 1,
+        optionalCoverage: 1,
+        fields: [
+          { field: "busWidthBits", optional: true, present: 1, coverage: 1 },
+        ],
+      },
+    ],
+    provenance: {
+      publishedFields: 1,
+      fieldsWithVerifiedProvenance: 1,
+      coverage: 1,
+      recordsWithFullProvenance: 1,
+      recordsChecked: 1,
+      activeVerifiedRevisions: 1,
+      sources: {
+        total: 1,
+        official: 1,
+        independent: 0,
+        aggregator: 0,
+        community: 0,
+        referencedByActiveRevisions: 1,
+      },
+    },
+    freshness: {
+      latestPublishedAt: "2026-01-01T00:00:00.000Z",
+      latestVerifiedAt: "2026-01-01T00:00:00.000Z",
+      latestSourceRetrievedAt: "2026-01-01T00:00:00.000Z",
+      byEntity: [
+        { entity: "gpuSpecs", latestPublishedAt: "2026-01-01T00:00:00.000Z" },
+      ],
+    },
+  };
+  const qualityApp = createApp(async () => true, {
+    quality: {
+      async getReport() {
+        return report;
+      },
+    },
+  });
+  const response = await qualityApp.request("/api/v1/catalog/quality");
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(CatalogQualityReport.safeParse(body).success).toBe(true);
+  expect(body).toMatchObject({ published: { gpus: 1 } });
 });

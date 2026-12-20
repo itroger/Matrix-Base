@@ -287,6 +287,11 @@ export interface MeilisearchOptions {
   timeoutMs?: number;
 }
 
+export interface MeilisearchIndexSnapshot {
+  exists: boolean;
+  documents: Record<string, unknown>[];
+}
+
 export interface MeilisearchClient {
   readonly indexUid: string;
   search(query: SearchQuery): Promise<{
@@ -300,6 +305,7 @@ export interface MeilisearchClient {
   upsertDocuments(documents: SearchDocument[]): Promise<void>;
   deleteDocument(documentId: string): Promise<void>;
   health(): Promise<boolean>;
+  inspectIndex(): Promise<MeilisearchIndexSnapshot>;
 }
 
 interface MeilisearchTask {
@@ -490,6 +496,36 @@ export function createMeilisearchClient(
         );
         await awaitMutation(response);
       }
+    },
+
+    async inspectIndex() {
+      const existing = await request(
+        `/indexes/${indexUid}`,
+        { method: "GET" },
+        true,
+      );
+      if (!existing) return { exists: false, documents: [] };
+      const documents: Record<string, unknown>[] = [];
+      const pageSize = 1_000;
+      for (let offset = 0; offset < 100_000; offset += pageSize) {
+        const response = await request(
+          `/indexes/${indexUid}/documents?limit=${pageSize}&offset=${offset}&fields=id,type,recordId,slug,title,subtitle,summary,href,keywords`,
+          { method: "GET" },
+          true,
+        );
+        if (!response) break;
+        const payload = (await response.json()) as {
+          results?: unknown[];
+        };
+        const results = Array.isArray(payload.results) ? payload.results : [];
+        for (const result of results) {
+          if (typeof result === "object" && result !== null) {
+            documents.push(result as Record<string, unknown>);
+          }
+        }
+        if (results.length < pageSize) break;
+      }
+      return { exists: true, documents };
     },
 
     async health() {

@@ -22,6 +22,7 @@ import type {
   CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   CreateRevisionRequest,
@@ -277,6 +278,22 @@ export const postApiV1Publish = async (
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },
     body: JSON.stringify(publishRecordRequest),
+  });
+};
+
+/**
+ * @summary Published catalog counts, field completeness, provenance coverage, freshness and derived index consistency
+ */
+export const getGetApiV1CatalogQualityUrl = () => {
+  return `/api/v1/catalog/quality`;
+};
+
+export const getApiV1CatalogQuality = async (
+  options?: RequestInit,
+): Promise<CatalogQualityReport> => {
+  return apiClient<CatalogQualityReport>(getGetApiV1CatalogQualityUrl(), {
+    ...options,
+    method: "GET",
   });
 };
 
