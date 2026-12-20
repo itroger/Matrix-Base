@@ -110,6 +110,27 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
 - After restoring, run `bun run search:reindex` and `bun run semantic:reindex` before enabling search/AI traffic because both indexes are derived from published PostgreSQL records only.
 - The grounded AI assistant is optional and fail-closed: it returns `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured. Semantic embeddings default to the deterministic offline hashing provider; set `EMBEDDING_PROVIDER=ai-sdk` with an embedding API key for production neural embeddings, then run `bun run semantic:reindex` (the content hash includes the embedding model name, so changing models re-embeds changed rows).
 
+### Automated backup/restore, stress and soak drills
+
+The manual drills above are scripted so they can be executed against a local Compose stack or a disposable staging environment:
+
+```sh
+bun run ops:backup-drill              # human-readable restore drill result
+bun run ops:backup-drill -- --json    # JSON report
+bun run ops:stress -- --duration 15 --concurrency 20
+bun run ops:soak -- --duration 3600 --interval 60 --concurrency 8
+```
+
+- `ops:backup-drill` runs `pg_dump --format=custom`, restores into a temporary database, re-applies migrations idempotently, runs `db:verify` constraints against the restored copy, compares every public table's row count and ordered content digest with the source, confirms the pgvector extension, verifies a local evidence archive when present, and drops the temporary database in all cases. It requires PostgreSQL client tools (`pg_dump`, `pg_restore`, `psql`) and a role allowed to create temporary databases. S3 evidence backups remain provider-side responsibility.
+- `ops:stress` and `ops:soak` start the real API process on a dedicated port with generous rate limits unless `--base-url` targets an already-running environment, then exercise liveness/readiness, dependency status, catalog lists/details, revisions listing, Meilisearch keyword search and (for local embeddings unless `--allow-ai` is set) semantic search. They report throughput, error rate, p50/p95/p99/max latency per endpoint, API RSS samples, post-load readiness and graceful shutdown exit code. Soak mode checks steady-state RSS growth after the first sampling interval against `--max-rss-growth-mb` (default 64 MB) instead of counting initial runtime allocation. Both exit non-zero on request errors, failed readiness or soak memory regressions.
+- For production validation, point `--base-url` at staging and use a longer soak (at least 1 hour, optionally 24 hours for release candidates) with rate limits matching production; review the endpoint latency and RSS timeline before promotion.
+
+Recorded local drill results (2026-12-20 UTC, local Compose PostgreSQL 18 + pgvector, Valkey 8, Meilisearch 1.16, sample catalog):
+
+- Backup/restore: 148,085-byte dump restored; 23 tables / 149 rows matched by count and content digest; migrations re-applied idempotently; storage constraints and pgvector verified; temporary database dropped; evidence archive skipped (local evidence directory empty).
+- Stress (8 s, concurrency 16): 132,388 requests, 16,542.9 req/s, 0 errors, p50 0.92 ms / p95 1.69 ms / p99 2.25 ms / max 17.50 ms, ready after load, graceful stop exit 0.
+- Soak (20 s, concurrency 6): 199,688 requests, 9,983.8 req/s, 0 errors, p50 0.55 ms / p95 1.12 ms / p99 1.48 ms, ready after load, steady-state RSS growth 19.4 MB (98.6 MB total including initial runtime allocation), graceful stop exit 0.
+
 ## AI production readiness, cost and rate-limit verification
 
 Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-1536`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured.

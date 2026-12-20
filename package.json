@@ -46,7 +46,10 @@
     "status:verify": "bun apps/api/src/verify-m14.ts",
     "submission:verify": "bun apps/api/src/verify-submission.ts",
     "ai:evaluate": "bun apps/api/src/evaluate-ai.ts",
-    "data:audit": "bun apps/api/src/audit-data.ts"
+    "data:audit": "bun apps/api/src/audit-data.ts",
+    "ops:backup-drill": "bun apps/api/src/ops-backup-drill.ts",
+    "ops:stress": "bun scripts/ops-load.ts --mode stress",
+    "ops:soak": "bun scripts/ops-load.ts --mode soak"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
