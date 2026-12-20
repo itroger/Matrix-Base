@@ -11,7 +11,8 @@
     "audit": "审计",
     "assistant": "智能助手",
     "submit": "提交",
-    "ariaLabel": "主导航"
+    "ariaLabel": "主导航",
+    "compare": "对比"
   },
   "Home": {
     "titleLine1": "用数据理解",
@@ -277,7 +278,8 @@
       "boostClock": "加速频率",
       "boardPower": "功耗",
       "shaderCores": "着色器核心"
-    }
+    },
+    "compareLink": "对比硬件 →"
   },
   "Models": {
     "title": "AI 模型",
@@ -308,7 +310,8 @@
     "colParameters": "参数量",
     "colPrecision": "精度",
     "colContextWindow": "上下文窗口",
-    "noMatch": "没有符合当前筛选条件的模型变体。"
+    "noMatch": "没有符合当前筛选条件的模型变体。",
+    "compareLink": "对比 AI 模型 →"
   },
   "Benchmarks": {
     "title": "基准测试",
@@ -423,5 +426,52 @@
     "signInToComment": "登录后可发表评论。",
     "commentFailed": "添加评论失败",
     "apiUnreachable": "无法连接 MatrixBase API。"
+  },
+  "Compare": {
+    "back": "← MatrixBase",
+    "title": "目录记录对比",
+    "description": "并排比较最多三个已验证的硬件 GPU 或 AI 模型。所有数值均来自带字段级来源溯源的已发布记录；存在差异的行会被高亮。",
+    "loading": "正在加载对比工作台…",
+    "unavailableTitle": "目录服务暂时不可用",
+    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务后再对比已发布记录。",
+    "gpuTitle": "硬件对比",
+    "gpuDescription": "最多选择三个已发布的 GPU，对比其已验证规格。",
+    "modelTitle": "AI 模型对比",
+    "modelDescription": "最多选择三个已发布的 AI 模型系列，对比其变体、参数量、精度与上下文窗口。",
+    "gpuSelectionAria": "选择要对比的硬件",
+    "modelSelectionAria": "选择要对比的 AI 模型",
+    "selectLabel": "选择已发布记录",
+    "selectedCount": "已选择 {count}/{max}",
+    "limitReached": "请移除一个已选记录后再添加；最多只能对比 {max} 个。",
+    "emptyTitle": "尚未选择记录",
+    "emptyBody": "请在上方至少选择一个已发布记录，以生成并排对比。",
+    "clear": "清空选择",
+    "downloadCsv": "下载 CSV",
+    "specColumn": "规格",
+    "differs": "存在差异",
+    "remove": "移除 {name}",
+    "gpuUnavailable": "当前无法加载硬件记录。",
+    "modelUnavailable": "当前无法加载 AI 模型记录。",
+    "emptyCatalog": "暂无可用于对比的已发布记录。",
+    "rows": {
+      "manufacturer": "制造商",
+      "architecture": "架构",
+      "kind": "硬件类型",
+      "releasedOn": "发布日期",
+      "memoryCapacity": "显存容量",
+      "memoryType": "显存类型",
+      "busWidth": "显存位宽",
+      "memoryBandwidth": "显存带宽",
+      "baseClock": "基础频率",
+      "boostClock": "加速频率",
+      "boardPower": "整板功耗",
+      "shaderCores": "着色器核心",
+      "developer": "开发者",
+      "variantsCount": "已发布变体",
+      "maxParameters": "最大参数量",
+      "precisions": "权重精度",
+      "maxContext": "最大上下文窗口",
+      "variantsDetail": "变体详情"
+    }
   }
 }

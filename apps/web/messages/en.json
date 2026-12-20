@@ -11,7 +11,8 @@
     "audit": "Audit",
     "assistant": "Assistant",
     "submit": "Submit",
-    "ariaLabel": "Main navigation"
+    "ariaLabel": "Main navigation",
+    "compare": "Compare"
   },
   "Home": {
     "titleLine1": "Understand computing",
@@ -277,7 +278,8 @@
       "boostClock": "Boost Clock",
       "boardPower": "Board Power",
       "shaderCores": "Shader Cores"
-    }
+    },
+    "compareLink": "Compare hardware →"
   },
   "Models": {
     "title": "AI Models",
@@ -308,7 +310,8 @@
     "colParameters": "Parameters",
     "colPrecision": "Precision",
     "colContextWindow": "Context Window",
-    "noMatch": "No model variants match the current filter."
+    "noMatch": "No model variants match the current filter.",
+    "compareLink": "Compare AI models →"
   },
   "Benchmarks": {
     "title": "Benchmarks",
@@ -423,5 +426,52 @@
     "signInToComment": "Sign in to add a comment.",
     "commentFailed": "Failed to add comment",
     "apiUnreachable": "Could not reach MatrixBase API."
+  },
+  "Compare": {
+    "back": "← MatrixBase",
+    "title": "Compare Catalog Records",
+    "description": "Compare up to three verified hardware GPUs or AI models side by side. Every value comes from published records with field-level provenance; differing rows are highlighted.",
+    "loading": "Loading comparison workspace…",
+    "unavailableTitle": "Catalog service is currently unavailable",
+    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to compare published records.",
+    "gpuTitle": "Hardware comparison",
+    "gpuDescription": "Select up to three published GPUs to compare verified specifications.",
+    "modelTitle": "AI model comparison",
+    "modelDescription": "Select up to three published AI model families to compare variants, parameter counts, precision, and context windows.",
+    "gpuSelectionAria": "Select hardware for comparison",
+    "modelSelectionAria": "Select AI models for comparison",
+    "selectLabel": "Choose published records",
+    "selectedCount": "{count} of {max} selected",
+    "limitReached": "Remove a selected record to add another; at most {max} can be compared.",
+    "emptyTitle": "No records selected yet",
+    "emptyBody": "Select at least one published record above to build a side-by-side comparison.",
+    "clear": "Clear selection",
+    "downloadCsv": "Download CSV",
+    "specColumn": "Specification",
+    "differs": "Differs",
+    "remove": "Remove {name}",
+    "gpuUnavailable": "Hardware records could not be loaded right now.",
+    "modelUnavailable": "AI model records could not be loaded right now.",
+    "emptyCatalog": "No published records are available to compare yet.",
+    "rows": {
+      "manufacturer": "Manufacturer",
+      "architecture": "Architecture",
+      "kind": "Hardware kind",
+      "releasedOn": "Released",
+      "memoryCapacity": "Memory capacity",
+      "memoryType": "Memory type",
+      "busWidth": "Memory bus width",
+      "memoryBandwidth": "Memory bandwidth",
+      "baseClock": "Base clock",
+      "boostClock": "Boost clock",
+      "boardPower": "Board power",
+      "shaderCores": "Shader cores",
+      "developer": "Developer",
+      "variantsCount": "Published variants",
+      "maxParameters": "Largest parameters",
+      "precisions": "Weight precisions",
+      "maxContext": "Largest context window",
+      "variantsDetail": "Variant details"
+    }
   }
 }

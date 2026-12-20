@@ -26,11 +26,19 @@ export default async function HardwarePage() {
           <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
           <p className="mt-3 text-muted-foreground">{t("description")}</p>
         </div>
-        {result.status === "ok" && result.data.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {t("count", { count: result.data.length })}
-          </p>
-        )}
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {result.status === "ok" && result.data.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {t("count", { count: result.data.length })}
+            </p>
+          )}
+          <Link
+            href="/compare"
+            className="text-sm font-medium text-primary hover:underline"
+          >
+            {t("compareLink")}
+          </Link>
+        </div>
       </div>
 
       {result.status === "unavailable" ? (

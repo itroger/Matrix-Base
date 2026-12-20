@@ -123,6 +123,9 @@ export default async function Home() {
             <Link href="/search" className="hover:text-primary">
               {tNav("search")}
             </Link>
+            <Link href="/compare" className="hover:text-primary">
+              {tNav("compare")}
+            </Link>
             <Link href="/assistant" className="hover:text-primary">
               {tNav("assistant")}
             </Link>
