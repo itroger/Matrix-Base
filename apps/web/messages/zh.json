@@ -1,0 +1,129 @@
+{
+  "Nav": {
+    "hardware": "硬件",
+    "models": "AI 模型",
+    "benchmarks": "基准测试",
+    "technologies": "技术",
+    "articles": "文章",
+    "market": "市场",
+    "search": "搜索",
+    "review": "审核"
+  },
+  "Home": {
+    "titleLine1": "用数据理解",
+    "titleLine2": "计算世界。",
+    "description": "探索塑造现代计算的硬件、AI 模型、性能基准与新兴技术。",
+    "searchLabel": "搜索 MatrixBase",
+    "searchPlaceholder": "搜索硬件、AI 模型、基准测试…",
+    "searchButton": "搜索",
+    "exploreLabel": "探索 MatrixBase",
+    "sections": {
+      "hardware": {
+        "title": "硬件",
+        "detail": "GPU、CPU、内存与存储规格。"
+      },
+      "models": {
+        "title": "AI 模型",
+        "detail": "模型架构、变体与部署需求。"
+      },
+      "benchmarks": {
+        "title": "基准测试",
+        "detail": "可比较的结果、测试条件与性能指标。"
+      },
+      "technologies": {
+        "title": "技术",
+        "detail": "计算架构、标准与新兴技术。"
+      },
+      "articles": {
+        "title": "文章",
+        "detail": "经审核的技术解读与架构深度文章。"
+      },
+      "market": {
+        "title": "市场观察",
+        "detail": "关于计算与 AI 硬件市场的日期化分析师笔记。"
+      }
+    },
+    "footerNote": "数据库正在建设中。产品规格和基准测试结果将在具备可验证来源后发布。",
+    "footer": "MatrixBase"
+  },
+  "Search": {
+    "title": "搜索",
+    "description": "对 MatrixBase 中已发布的经验证硬件、AI 模型、基准测试、技术与编辑内容进行全文搜索。",
+    "loading": "正在加载搜索…",
+    "inputLabel": "搜索已发布目录",
+    "placeholder": "搜索已发布的硬件、AI 模型或基准测试…",
+    "clearLabel": "清空搜索词",
+    "filterLabel": "按记录类型筛选搜索结果",
+    "searching": "正在搜索已发布记录…",
+    "introTitle": "搜索已发布目录",
+    "introBody": "输入硬件名称、模型系列、开发者、基准指标、技术或文章主题。仅经验证并发布的记录会被索引。",
+    "unavailableTitle": "搜索服务暂不可用",
+    "unavailableBody": "搜索索引可能尚未构建。请确认 Meilisearch 与 API 正在运行，然后执行",
+    "noResultsTitle": "没有已发布记录匹配“{query}”",
+    "noResultsBody": "请尝试其他关键词或放宽记录类型筛选。待审核或未验证的修订永远不会出现在搜索中。",
+    "resultsMeta": "“{query}”共有 {total} 条结果",
+    "resultsAria": "搜索结果",
+    "types": {
+      "all": "全部",
+      "hardware": "硬件",
+      "aiModel": "AI 模型",
+      "benchmark": "基准测试",
+      "technology": "技术",
+      "article": "文章",
+      "marketObservation": "市场"
+    }
+  },
+  "Technologies": {
+    "back": "← MatrixBase",
+    "title": "技术",
+    "description": "经审核的计算架构、标准与新兴技术，附带字段级来源溯源。",
+    "emptyTitle": "暂无已发布的技术",
+    "emptyBody": "经验证的来源修订在审核并发布后将显示在此处。",
+    "unavailableTitle": "目录服务暂不可用",
+    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的技术。",
+    "relatedArticles": "相关文章",
+    "noRelatedArticles": "暂无经验证的文章关联到此技术。",
+    "sourceLabel": "来源",
+    "provenanceTitle": "字段来源溯源",
+    "categoryLabel": "分类",
+    "readMore": "阅读文章",
+    "backToTechnologies": "← 技术"
+  },
+  "Articles": {
+    "back": "← MatrixBase",
+    "title": "文章",
+    "description": "经审核的 MDX 技术文章，附带字段级来源溯源与审核历史。",
+    "emptyTitle": "暂无已发布的文章",
+    "emptyBody": "经验证的 MDX 文章草稿在审核并发布后将显示在此处。",
+    "unavailableTitle": "目录服务暂不可用",
+    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的文章。",
+    "backToArticles": "← 文章",
+    "byAuthor": "作者：{author}",
+    "publishedOn": "发布于 {date}",
+    "linkedTechnology": "关联技术",
+    "provenanceTitle": "文章来源溯源",
+    "readArticle": "阅读文章",
+    "renderFallbackTitle": "无法渲染 MDX 正文"
+  },
+  "MarketObservations": {
+    "back": "← MatrixBase",
+    "title": "市场观察",
+    "description": "带日期、经审核的计算与 AI 硬件市场分析师笔记，使用 MDX 渲染并附带来源溯源。",
+    "emptyTitle": "暂无已发布的市场观察",
+    "emptyBody": "经验证的市场观察记录在审核并发布后将显示在此处。",
+    "unavailableTitle": "目录服务暂不可用",
+    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的市场观察。",
+    "backToList": "← 市场观察",
+    "byAnalyst": "分析师：{analyst}",
+    "observedOn": "观察日期：{date}",
+    "topicLabel": "主题",
+    "provenanceTitle": "观察来源溯源",
+    "readObservation": "阅读观察"
+  },
+  "Theme": {
+    "toggle": "切换颜色主题"
+  },
+  "Locale": {
+    "switchLabel": "切换语言"
+  }
+}

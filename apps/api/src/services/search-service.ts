@@ -1,12 +1,15 @@
 import {
+  type Article,
   type CatalogBenchmarkItem,
   type CatalogGpuItem,
   type CatalogModelItem,
   type DomainEntityName,
+  type MarketObservation,
   SearchHit,
   type SearchQuery,
   SearchResponse,
   type SearchType,
+  type Technology,
 } from "@matrixbase/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
@@ -69,6 +72,9 @@ export function buildSearchDocuments(input: {
   gpus: CatalogGpuItem[];
   models: CatalogModelItem[];
   benchmarks: CatalogBenchmarkItem[];
+  technologies?: Technology[];
+  articles?: Article[];
+  marketObservations?: MarketObservation[];
 }): SearchDocument[] {
   const documents: SearchDocument[] = [];
 
@@ -180,6 +186,67 @@ export function buildSearchDocuments(input: {
           entry.variant?.precision,
           entry.result.scope,
         ]),
+      ]),
+    });
+  }
+
+  for (const technology of input.technologies ?? []) {
+    documents.push({
+      id: `technology_${technology.id}`,
+      type: "technology",
+      recordId: technology.id,
+      slug: technology.slug,
+      title: technology.name,
+      subtitle: technology.category,
+      summary: technology.summary,
+      href: `/technologies/${technology.slug}`,
+      keywords: uniqueKeywords([
+        technology.name,
+        technology.slug,
+        technology.category,
+        technology.summary,
+      ]),
+    });
+  }
+
+  for (const article of input.articles ?? []) {
+    documents.push({
+      id: `article_${article.id}`,
+      type: "article",
+      recordId: article.id,
+      slug: article.slug,
+      title: article.title,
+      subtitle: `${article.author} · ${article.publishedOn}`,
+      summary: article.summary,
+      href: `/articles/${article.slug}`,
+      keywords: uniqueKeywords([
+        article.title,
+        article.slug,
+        article.author,
+        article.publishedOn,
+        article.technologyId,
+        article.body,
+      ]),
+    });
+  }
+
+  for (const observation of input.marketObservations ?? []) {
+    documents.push({
+      id: `marketObservation_${observation.id}`,
+      type: "marketObservation",
+      recordId: observation.id,
+      slug: observation.slug,
+      title: observation.title,
+      subtitle: `${observation.topic} · ${observation.analyst} · ${observation.observedOn}`,
+      summary: observation.summary,
+      href: `/market-observations/${observation.slug}`,
+      keywords: uniqueKeywords([
+        observation.title,
+        observation.slug,
+        observation.topic,
+        observation.analyst,
+        observation.observedOn,
+        observation.body,
       ]),
     });
   }
@@ -463,7 +530,7 @@ export function createSearchIndex(options: {
 }): SearchIndexer {
   const { catalog, meili } = options;
 
-  async function documentsFor(kind: "hardware" | "aiModel" | "benchmark") {
+  async function documentsFor(kind: SearchType) {
     if (kind === "hardware") {
       return buildSearchDocuments({
         gpus: await catalog.listCatalogGpus(),
@@ -478,10 +545,34 @@ export function createSearchIndex(options: {
         benchmarks: [],
       });
     }
+    if (kind === "benchmark") {
+      return buildSearchDocuments({
+        gpus: [],
+        models: [],
+        benchmarks: await catalog.listCatalogBenchmarks(),
+      });
+    }
+    if (kind === "technology") {
+      return buildSearchDocuments({
+        gpus: [],
+        models: [],
+        benchmarks: [],
+        technologies: await catalog.listCatalogTechnologies(),
+      });
+    }
+    if (kind === "article") {
+      return buildSearchDocuments({
+        gpus: [],
+        models: [],
+        benchmarks: [],
+        articles: await catalog.listCatalogArticles(),
+      });
+    }
     return buildSearchDocuments({
       gpus: [],
       models: [],
-      benchmarks: await catalog.listCatalogBenchmarks(),
+      benchmarks: [],
+      marketObservations: await catalog.listCatalogMarketObservations(),
     });
   }
 
@@ -494,18 +585,38 @@ export function createSearchIndex(options: {
     async reindex() {
       await meili.ensureIndex();
       await meili.setSettings();
-      const [gpus, models, benchmarks] = await Promise.all([
+      const [
+        gpus,
+        models,
+        benchmarks,
+        technologiesList,
+        articlesList,
+        marketObservationsList,
+      ] = await Promise.all([
         catalog.listCatalogGpus(),
         catalog.listCatalogModels(),
         catalog.listCatalogBenchmarks(),
+        catalog.listCatalogTechnologies(),
+        catalog.listCatalogArticles(),
+        catalog.listCatalogMarketObservations(),
       ]);
-      const documents = buildSearchDocuments({ gpus, models, benchmarks });
+      const documents = buildSearchDocuments({
+        gpus,
+        models,
+        benchmarks,
+        technologies: technologiesList,
+        articles: articlesList,
+        marketObservations: marketObservationsList,
+      });
       await meili.deleteAllDocuments();
       await meili.upsertDocuments(documents);
       const byType: Record<SearchType, number> = {
         hardware: gpus.length,
         aiModel: models.length,
         benchmark: benchmarks.length,
+        technology: technologiesList.length,
+        article: articlesList.length,
+        marketObservation: marketObservationsList.length,
       };
       return { documents: documents.length, byType };
     },
@@ -573,6 +684,27 @@ export function createSearchIndex(options: {
           (entry) => entry.recordId === parent.benchmark.id,
         );
         if (doc) await meili.upsertDocuments([doc]);
+        return;
+      }
+
+      if (
+        entity === "technology" ||
+        entity === "article" ||
+        entity === "marketObservation"
+      ) {
+        const kind: SearchType =
+          entity === "technology"
+            ? "technology"
+            : entity === "article"
+              ? "article"
+              : "marketObservation";
+        const documents = await documentsFor(kind);
+        const doc = documents.find((entry) => entry.recordId === recordId);
+        if (doc) {
+          await meili.upsertDocuments([doc]);
+        } else {
+          await meili.deleteDocument(`${kind}_${recordId}`);
+        }
         return;
       }
 

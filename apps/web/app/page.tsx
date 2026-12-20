@@ -3,40 +3,63 @@ import {
   ArrowUpRight,
   ChartNoAxesCombined,
   Cpu,
+  FileText,
   Layers3,
   Network,
   Search,
+  TrendingUp,
 } from "lucide-react";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
-const sections = [
-  {
-    href: "/hardware",
-    title: "Hardware",
-    detail: "GPU, CPU, memory and storage specifications.",
-    icon: Cpu,
-  },
-  {
-    href: "/models",
-    title: "AI Models",
-    detail: "Model architecture, variants and deployment requirements.",
-    icon: Layers3,
-  },
-  {
-    href: "/benchmarks",
-    title: "Benchmarks",
-    detail: "Comparable results, test conditions and performance metrics.",
-    icon: ChartNoAxesCombined,
-  },
-  {
-    href: "/technologies",
-    title: "Technologies",
-    detail: "Computing architecture, standards and emerging techniques.",
-    icon: Network,
-  },
-];
+export default async function Home() {
+  const t = await getTranslations("Home");
+  const tNav = await getTranslations("Nav");
+  const sections = [
+    {
+      href: "/hardware",
+      key: "hardware",
+      title: t("sections.hardware.title"),
+      detail: t("sections.hardware.detail"),
+      icon: Cpu,
+    },
+    {
+      href: "/models",
+      key: "models",
+      title: t("sections.models.title"),
+      detail: t("sections.models.detail"),
+      icon: Layers3,
+    },
+    {
+      href: "/benchmarks",
+      key: "benchmarks",
+      title: t("sections.benchmarks.title"),
+      detail: t("sections.benchmarks.detail"),
+      icon: ChartNoAxesCombined,
+    },
+    {
+      href: "/technologies",
+      key: "technologies",
+      title: t("sections.technologies.title"),
+      detail: t("sections.technologies.detail"),
+      icon: Network,
+    },
+    {
+      href: "/articles",
+      key: "articles",
+      title: t("sections.articles.title"),
+      detail: t("sections.articles.detail"),
+      icon: FileText,
+    },
+    {
+      href: "/market-observations",
+      key: "market",
+      title: t("sections.market.title"),
+      detail: t("sections.market.detail"),
+      icon: TrendingUp,
+    },
+  ] as const;
 
-export default function Home() {
   return (
     <div className="min-h-screen">
       <header className="border-b border-border bg-card">
@@ -54,10 +77,10 @@ export default function Home() {
               </Link>
             ))}
             <Link href="/search" className="hover:text-primary">
-              Search
+              {tNav("search")}
             </Link>
             <Link href="/review" className="hover:text-primary">
-              Review
+              {tNav("review")}
             </Link>
           </div>
         </nav>
@@ -65,17 +88,16 @@ export default function Home() {
       <main className="mx-auto max-w-6xl px-6 pt-20 pb-16">
         <div className="max-w-3xl">
           <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-            Understand computing
-            <br className="hidden sm:block" /> through data.
+            {t("titleLine1")}
+            <br className="hidden sm:block" /> {t("titleLine2")}
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            Explore hardware, AI models, performance benchmarks and the
-            technologies shaping modern computing.
+            {t("description")}
           </p>
           <search className="mt-7 block max-w-xl">
             <form action="/search" className="flex flex-wrap gap-2">
               <label htmlFor="site-search" className="sr-only">
-                Search MatrixBase
+                {t("searchLabel")}
               </label>
               <div className="relative min-w-[220px] flex-1">
                 <Search
@@ -87,7 +109,7 @@ export default function Home() {
                   id="site-search"
                   name="q"
                   type="search"
-                  placeholder="Search hardware, AI models, benchmarks…"
+                  placeholder={t("searchPlaceholder")}
                   className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
                 />
               </div>
@@ -95,14 +117,14 @@ export default function Home() {
                 type="submit"
                 className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
               >
-                Search
+                {t("searchButton")}
               </button>
             </form>
           </search>
         </div>
         <section
-          aria-label="Explore MatrixBase"
-          className="mt-12 grid gap-4 sm:grid-cols-2"
+          aria-label={t("exploreLabel")}
+          className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {sections.map(({ href, title, detail, icon: Icon }) => (
             <Link
@@ -129,13 +151,10 @@ export default function Home() {
             </Link>
           ))}
         </section>
-        <p className="mt-10 text-sm text-muted-foreground">
-          The database is being prepared. Product specifications and benchmark
-          results will be published with verifiable sources.
-        </p>
+        <p className="mt-10 text-sm text-muted-foreground">{t("footerNote")}</p>
       </main>
       <footer className="mx-auto max-w-6xl border-t border-border px-6 py-5 text-sm text-muted-foreground">
-        MatrixBase
+        {t("footer")}
       </footer>
     </div>
   );

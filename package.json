@@ -29,6 +29,7 @@
     "auth:verify": "bun apps/api/src/verify-m7.ts",
     "search:reindex": "bun apps/api/src/reindex-search.ts",
     "search:verify": "bun apps/api/src/verify-m8.ts",
+    "content:verify": "bun apps/api/src/verify-m9.ts",
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v"
   },
   "devDependencies": {

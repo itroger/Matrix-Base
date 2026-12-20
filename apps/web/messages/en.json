@@ -1,0 +1,129 @@
+{
+  "Nav": {
+    "hardware": "Hardware",
+    "models": "AI Models",
+    "benchmarks": "Benchmarks",
+    "technologies": "Technologies",
+    "articles": "Articles",
+    "market": "Market",
+    "search": "Search",
+    "review": "Review"
+  },
+  "Home": {
+    "titleLine1": "Understand computing",
+    "titleLine2": "through data.",
+    "description": "Explore hardware, AI models, performance benchmarks and the technologies shaping modern computing.",
+    "searchLabel": "Search MatrixBase",
+    "searchPlaceholder": "Search hardware, AI models, benchmarks…",
+    "searchButton": "Search",
+    "exploreLabel": "Explore MatrixBase",
+    "sections": {
+      "hardware": {
+        "title": "Hardware",
+        "detail": "GPU, CPU, memory and storage specifications."
+      },
+      "models": {
+        "title": "AI Models",
+        "detail": "Model architecture, variants and deployment requirements."
+      },
+      "benchmarks": {
+        "title": "Benchmarks",
+        "detail": "Comparable results, test conditions and performance metrics."
+      },
+      "technologies": {
+        "title": "Technologies",
+        "detail": "Computing architectures, standards and emerging techniques."
+      },
+      "articles": {
+        "title": "Articles",
+        "detail": "Reviewed technical explainers and architecture deep dives."
+      },
+      "market": {
+        "title": "Market Observations",
+        "detail": "Dated analyst notes on the computing and AI hardware market."
+      }
+    },
+    "footerNote": "The database is being prepared. Product specifications and benchmark results will be published with verifiable sources.",
+    "footer": "MatrixBase"
+  },
+  "Search": {
+    "title": "Search",
+    "description": "Full-text search across verified hardware, AI models, benchmarks, technologies, and editorial content published in MatrixBase.",
+    "loading": "Loading search…",
+    "inputLabel": "Search published catalog",
+    "placeholder": "Search published hardware, AI models, or benchmarks…",
+    "clearLabel": "Clear search query",
+    "filterLabel": "Filter search results by record type",
+    "searching": "Searching published records…",
+    "introTitle": "Search the published catalog",
+    "introBody": "Enter a hardware name, model family, developer, benchmark metric, technology, or article topic. Only verified and published records are indexed.",
+    "unavailableTitle": "Search is currently unavailable",
+    "unavailableBody": "The search index may not be built yet. Ensure Meilisearch and the API are running, then run",
+    "noResultsTitle": "No published records match “{query}”",
+    "noResultsBody": "Try a different term or widen the record type filter. Pending or unverified revisions are never searchable.",
+    "resultsMeta": "{total} {total, plural, one {result} other {results}} for “{query}”",
+    "resultsAria": "Search results",
+    "types": {
+      "all": "All",
+      "hardware": "Hardware",
+      "aiModel": "AI Models",
+      "benchmark": "Benchmarks",
+      "technology": "Technologies",
+      "article": "Articles",
+      "marketObservation": "Market"
+    }
+  },
+  "Technologies": {
+    "back": "← MatrixBase",
+    "title": "Technologies",
+    "description": "Reviewed computing architectures, standards, and emerging techniques with field-level source provenance.",
+    "emptyTitle": "No published technologies yet",
+    "emptyBody": "Verified technology records will appear here once source revisions are reviewed and published.",
+    "unavailableTitle": "Catalog service is currently unavailable",
+    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published technologies.",
+    "relatedArticles": "Related Articles",
+    "noRelatedArticles": "No verified articles are linked to this technology yet.",
+    "sourceLabel": "Source",
+    "provenanceTitle": "Field Source Provenance",
+    "categoryLabel": "Category",
+    "readMore": "Read article",
+    "backToTechnologies": "← Technologies"
+  },
+  "Articles": {
+    "back": "← MatrixBase",
+    "title": "Articles",
+    "description": "Reviewed technical articles rendered from MDX with field-level source provenance and review history.",
+    "emptyTitle": "No published articles yet",
+    "emptyBody": "Verified MDX article drafts will appear here once reviewed and published.",
+    "unavailableTitle": "Catalog service is currently unavailable",
+    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published articles.",
+    "backToArticles": "← Articles",
+    "byAuthor": "By {author}",
+    "publishedOn": "Published {date}",
+    "linkedTechnology": "Linked technology",
+    "provenanceTitle": "Article Source Provenance",
+    "readArticle": "Read article",
+    "renderFallbackTitle": "Unable to render MDX body"
+  },
+  "MarketObservations": {
+    "back": "← MatrixBase",
+    "title": "Market Observations",
+    "description": "Dated, reviewed analyst notes on the computing and AI hardware market, rendered from MDX with source provenance.",
+    "emptyTitle": "No published market observations yet",
+    "emptyBody": "Verified market observation records will appear here once reviewed and published.",
+    "unavailableTitle": "Catalog service is currently unavailable",
+    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published market observations.",
+    "backToList": "← Market Observations",
+    "byAnalyst": "By {analyst}",
+    "observedOn": "Observed {date}",
+    "topicLabel": "Topic",
+    "provenanceTitle": "Observation Source Provenance",
+    "readObservation": "Read observation"
+  },
+  "Theme": {
+    "toggle": "Toggle color theme"
+  },
+  "Locale": {
+    "switchLabel": "Switch language"
+  }
+}

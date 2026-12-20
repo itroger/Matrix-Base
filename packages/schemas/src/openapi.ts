@@ -2,12 +2,18 @@ import { z } from "zod";
 import {
   ApiErrorResponse,
   AuthActorResponse,
+  CatalogArticleItem,
+  CatalogArticleListResponse,
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
+  CatalogMarketObservationItem,
+  CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogTechnologyItem,
+  CatalogTechnologyListResponse,
   CreateRevisionRequest,
   PublishRecordRequest,
   PublishRecordResponse,
@@ -67,6 +73,14 @@ export function buildOpenApiDocument() {
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
         CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
         CatalogBenchmarkListResponse: toSchema(CatalogBenchmarkListResponse),
+        CatalogTechnologyItem: toSchema(CatalogTechnologyItem),
+        CatalogTechnologyListResponse: toSchema(CatalogTechnologyListResponse),
+        CatalogArticleItem: toSchema(CatalogArticleItem),
+        CatalogArticleListResponse: toSchema(CatalogArticleListResponse),
+        CatalogMarketObservationItem: toSchema(CatalogMarketObservationItem),
+        CatalogMarketObservationListResponse: toSchema(
+          CatalogMarketObservationListResponse,
+        ),
         SearchResponse: toSchema(SearchResponse),
       },
     },
@@ -412,7 +426,14 @@ export function buildOpenApiDocument() {
               in: "query",
               schema: {
                 type: "string",
-                enum: ["hardware", "aiModel", "benchmark"],
+                enum: [
+                  "hardware",
+                  "aiModel",
+                  "benchmark",
+                  "technology",
+                  "article",
+                  "marketObservation",
+                ],
               },
             },
             {
@@ -486,6 +507,135 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "Benchmark not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/technologies": {
+        get: {
+          summary: "List published technologies",
+          responses: {
+            "200": {
+              description: "Published technology records",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogTechnologyListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/technologies/{slug}": {
+        get: {
+          summary:
+            "Get a published technology by slug with related articles and provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published technology record",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogTechnologyItem",
+                  },
+                },
+              },
+            },
+            "404": { description: "Technology not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/articles": {
+        get: {
+          summary: "List published MDX technical articles",
+          responses: {
+            "200": {
+              description: "Published article records",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogArticleListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/articles/{slug}": {
+        get: {
+          summary:
+            "Get a published article by slug with optional technology and provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published article record",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogArticleItem" },
+                },
+              },
+            },
+            "404": { description: "Article not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/market-observations": {
+        get: {
+          summary: "List published market observations",
+          responses: {
+            "200": {
+              description: "Published market observation records",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogMarketObservationListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/market-observations/{slug}": {
+        get: {
+          summary: "Get a published market observation by slug with provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published market observation record",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogMarketObservationItem",
+                  },
+                },
+              },
+            },
+            "404": { description: "Market observation not found" },
           },
         },
       },

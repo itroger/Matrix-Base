@@ -127,6 +127,14 @@ function makeCatalog(overrides: Partial<CatalogService> = {}): CatalogService {
     getCatalogModelBySlug: unexpected("getCatalogModelBySlug"),
     listCatalogBenchmarks: async () => [benchmark],
     getCatalogBenchmarkBySlug: unexpected("getCatalogBenchmarkBySlug"),
+    listCatalogTechnologies: async () => [],
+    getCatalogTechnologyBySlug: unexpected("getCatalogTechnologyBySlug"),
+    listCatalogArticles: async () => [],
+    getCatalogArticleBySlug: unexpected("getCatalogArticleBySlug"),
+    listCatalogMarketObservations: async () => [],
+    getCatalogMarketObservationBySlug: unexpected(
+      "getCatalogMarketObservationBySlug",
+    ),
     ...overrides,
   };
 }
@@ -177,6 +185,76 @@ test("buildSearchDocuments derives honest searchable metadata from published rec
   expect(benchmarkDoc?.summary).toBe("1 verified result across 1 scope");
   expect(benchmarkDoc?.keywords).toContain("Fixture RTX 9090");
   expect(benchmarkDoc?.keywords).toContain("Single GPU FP16");
+});
+
+test("buildSearchDocuments indexes reviewed technologies, articles, and market observations", () => {
+  const technologyId = crypto.randomUUID();
+  const articleId = crypto.randomUUID();
+  const observationId = crypto.randomUUID();
+  const docs = buildSearchDocuments({
+    gpus: [],
+    models: [],
+    benchmarks: [],
+    technologies: [
+      {
+        id: technologyId,
+        name: "High Bandwidth Memory",
+        slug: "high-bandwidth-memory",
+        category: "Memory",
+        summary: "Stacked DRAM for accelerators.",
+      },
+    ],
+    articles: [
+      {
+        id: articleId,
+        title: "Understanding HBM",
+        slug: "understanding-hbm",
+        summary: "How stacked DRAM changes accelerator design.",
+        body: "## Stacking\n\nHBM uses **stacked DRAM**.",
+        author: "MatrixBase Editorial",
+        publishedOn: "2026-02-01",
+        technologyId,
+      },
+    ],
+    marketObservations: [
+      {
+        id: observationId,
+        title: "Accelerator Memory Pricing",
+        slug: "accelerator-memory-pricing",
+        topic: "AI accelerators",
+        summary: "Dated analyst note on memory supply.",
+        body: "- Supply remains concentrated",
+        analyst: "MatrixBase Analyst",
+        observedOn: "2026-02-03",
+      },
+    ],
+  });
+
+  expect(docs).toHaveLength(3);
+  const technologyDoc = docs.find((doc) => doc.type === "technology");
+  expect(technologyDoc).toMatchObject({
+    id: `technology_${technologyId}`,
+    recordId: technologyId,
+    subtitle: "Memory",
+    href: "/technologies/high-bandwidth-memory",
+  });
+  const articleDoc = docs.find((doc) => doc.type === "article");
+  expect(articleDoc).toMatchObject({
+    id: `article_${articleId}`,
+    recordId: articleId,
+    href: "/articles/understanding-hbm",
+    subtitle: "MatrixBase Editorial · 2026-02-01",
+  });
+  expect(
+    articleDoc?.keywords?.some((keyword) => keyword.includes("stacked DRAM")),
+  ).toBe(true);
+  const observationDoc = docs.find((doc) => doc.type === "marketObservation");
+  expect(observationDoc).toMatchObject({
+    id: `marketObservation_${observationId}`,
+    recordId: observationId,
+    href: "/market-observations/accelerator-memory-pricing",
+  });
+  expect(observationDoc?.keywords).toContain("AI accelerators");
 });
 
 test("search sends filter, pagination and retrieves hit fields from Meilisearch", async () => {
@@ -343,7 +421,14 @@ test("reindex configures the index, replaces documents, and reports counts", asy
   expect(upserted).toHaveLength(3);
   expect(result).toEqual({
     documents: 3,
-    byType: { hardware: 1, aiModel: 1, benchmark: 1 },
+    byType: {
+      hardware: 1,
+      aiModel: 1,
+      benchmark: 1,
+      technology: 0,
+      article: 0,
+      marketObservation: 0,
+    },
   });
 });
 

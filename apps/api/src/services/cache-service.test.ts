@@ -97,6 +97,24 @@ function makeInner() {
     async getCatalogBenchmarkBySlug() {
       throw new Error("not expected");
     },
+    async listCatalogTechnologies() {
+      return [];
+    },
+    async getCatalogTechnologyBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogArticles() {
+      return [];
+    },
+    async getCatalogArticleBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogMarketObservations() {
+      return [];
+    },
+    async getCatalogMarketObservationBySlug() {
+      throw new Error("not expected");
+    },
   };
   return { inner, calls };
 }

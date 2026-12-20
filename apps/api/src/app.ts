@@ -250,6 +250,62 @@ export function createApp(
       const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
       return c.json(item, 200);
     })
+    .get("/api/v1/catalog/technologies", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogTechnologies();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/technologies/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid technology slug format",
+        );
+      }
+      const item = await catalog.getCatalogTechnologyBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    })
+    .get("/api/v1/catalog/articles", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogArticles();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/articles/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid article slug format",
+        );
+      }
+      const item = await catalog.getCatalogArticleBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    })
+    .get("/api/v1/catalog/market-observations", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogMarketObservations();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/market-observations/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid market observation slug format",
+        );
+      }
+      const item = await catalog.getCatalogMarketObservationBySlug(
+        parsedSlug.data,
+      );
+      return c.json(item, 200);
+    })
     .get("/api/v1/search", async (c) => {
       const rawQuery = {
         ...(c.req.query("q") !== undefined ? { q: c.req.query("q") } : {}),

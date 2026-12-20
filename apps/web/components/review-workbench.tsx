@@ -6,6 +6,7 @@ import {
   RevisionListResponse,
 } from "@matrixbase/schemas";
 import { Card } from "@matrixbase/ui/components/card";
+import { useQuery } from "@tanstack/react-query";
 import {
   type ColumnDef,
   createColumnHelper,
@@ -42,7 +43,15 @@ const ENTITIES: readonly DomainEntityName[] = [
   "modelVariant",
   "benchmark",
   "benchmarkResult",
+  "technology",
+  "article",
+  "marketObservation",
 ];
+
+function summarizeValue(value: unknown): string {
+  const text = JSON.stringify(value) ?? String(value);
+  return text.length > 160 ? `${text.slice(0, 157)}…` : text;
+}
 
 interface RevisionRowView {
   revision: DataRevision;
@@ -98,8 +107,6 @@ export function ReviewWorkbench({
     typeof user?.role === "string" ? user.role : ("submitter" as const);
   const canReview = userRole === "reviewer" || userRole === "admin";
 
-  const [revisions, setRevisions] = useState<DataRevision[]>(initialRevisions);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: "ok" | "error";
@@ -132,30 +139,38 @@ export function ReviewWorkbench({
     { id: "retrievedAt", desc: true },
   ]);
 
-  const refreshQueue = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
+  const {
+    data: revisions = initialRevisions,
+    refetch: refetchRevisions,
+    isFetching: isRefreshing,
+  } = useQuery({
+    queryKey: ["revisions"],
+    queryFn: async () => {
       const res = await fetch("/api/v1/revisions", { cache: "no-store" });
-      if (!res.ok) {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const parsed = RevisionListResponse.safeParse(await res.json());
+      if (!parsed.success) throw new Error("Unexpected revisions response");
+      return parsed.data.items;
+    },
+    initialData: initialRevisions,
+  });
+
+  const refreshQueue = useCallback(async () => {
+    try {
+      const result = await refetchRevisions();
+      if (result.error) {
         setFeedback({
           tone: "error",
-          text: `Failed to refresh revisions (HTTP ${res.status})`,
+          text: "Could not reach MatrixBase API while refreshing revisions.",
         });
-        return;
-      }
-      const parsed = RevisionListResponse.safeParse(await res.json());
-      if (parsed.success) {
-        setRevisions(parsed.data.items);
       }
     } catch {
       setFeedback({
         tone: "error",
         text: "Could not reach MatrixBase API while refreshing revisions.",
       });
-    } finally {
-      setIsRefreshing(false);
     }
-  }, []);
+  }, [refetchRevisions]);
 
   const handleAuthSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -422,17 +437,17 @@ export function ReviewWorkbench({
             return (
               <div className="space-y-1.5 max-w-xs">
                 <div className="font-mono text-xs font-semibold break-all">
-                  {JSON.stringify(revision.value)}
+                  {summarizeValue(revision.value)}
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  Raw: {revision.rawValue}
+                <div className="break-all text-xs text-muted-foreground">
+                  Raw: {summarizeValue(revision.rawValue)}
                   {revision.rawUnit ? ` ${revision.rawUnit}` : ""}
                 </div>
                 {activeHead && activeHead.id !== revision.id && (
                   <div className="rounded bg-muted/60 px-2 py-1 text-xs">
                     <span className="text-muted-foreground">Current head:</span>{" "}
-                    <span className="font-mono">
-                      {JSON.stringify(activeHead.value)}
+                    <span className="font-mono break-all">
+                      {summarizeValue(activeHead.value)}
                     </span>{" "}
                     <span className="text-muted-foreground">
                       ({activeHead.id.slice(0, 8)}…)

@@ -1,10 +1,16 @@
 import {
+  CatalogArticleItem,
+  CatalogArticleListResponse,
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
+  CatalogMarketObservationItem,
+  CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogTechnologyItem,
+  CatalogTechnologyListResponse,
   type DomainEntityName,
 } from "@matrixbase/schemas";
 import { RedisClient } from "bun";
@@ -207,6 +213,44 @@ export function createCachedCatalogService(
         decodeWithSchema(CatalogBenchmarkItem),
         (item) => item,
         () => inner.getCatalogBenchmarkBySlug(slug),
+      ),
+
+    listCatalogTechnologies: () =>
+      cachedList("technologies", CatalogTechnologyListResponse, () =>
+        inner.listCatalogTechnologies(),
+      ),
+    getCatalogTechnologyBySlug: (slug) =>
+      readThrough(
+        `technology:${slug}`,
+        decodeWithSchema(CatalogTechnologyItem),
+        (item) => item,
+        () => inner.getCatalogTechnologyBySlug(slug),
+      ),
+
+    listCatalogArticles: () =>
+      cachedList("articles", CatalogArticleListResponse, () =>
+        inner.listCatalogArticles(),
+      ),
+    getCatalogArticleBySlug: (slug) =>
+      readThrough(
+        `article:${slug}`,
+        decodeWithSchema(CatalogArticleItem),
+        (item) => item,
+        () => inner.getCatalogArticleBySlug(slug),
+      ),
+
+    listCatalogMarketObservations: () =>
+      cachedList(
+        "market-observations",
+        CatalogMarketObservationListResponse,
+        () => inner.listCatalogMarketObservations(),
+      ),
+    getCatalogMarketObservationBySlug: (slug) =>
+      readThrough(
+        `market-observation:${slug}`,
+        decodeWithSchema(CatalogMarketObservationItem),
+        (item) => item,
+        () => inner.getCatalogMarketObservationBySlug(slug),
       ),
   };
 }

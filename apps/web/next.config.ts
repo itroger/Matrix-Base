@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const config: NextConfig = {
   transpilePackages: ["@matrixbase/ui", "@matrixbase/schemas"],
 };
 
-export default config;
+export default withNextIntl(config);

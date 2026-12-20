@@ -1,5 +1,6 @@
 import { Card } from "@matrixbase/ui/components/card";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { SearchWorkbench } from "../../components/search-workbench";
 import { fetchSearch } from "../../lib/api";
@@ -11,6 +12,15 @@ type SearchPageParams = {
   type?: string | string[];
 };
 
+const VALID_TYPES = [
+  "hardware",
+  "aiModel",
+  "benchmark",
+  "technology",
+  "article",
+  "marketObservation",
+] as const;
+
 function firstParam(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
   return value ?? "";
@@ -21,15 +31,13 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<SearchPageParams>;
 }) {
+  const t = await getTranslations("Search");
   const params = await searchParams;
   const initialQuery = firstParam(params.q).trim().slice(0, 200);
   const typeParam = firstParam(params.type);
-  const initialType =
-    typeParam === "hardware" ||
-    typeParam === "aiModel" ||
-    typeParam === "benchmark"
-      ? typeParam
-      : "all";
+  const initialType = (VALID_TYPES as readonly string[]).includes(typeParam)
+    ? (typeParam as (typeof VALID_TYPES)[number])
+    : "all";
   const initialResult = initialQuery
     ? await fetchSearch({
         q: initialQuery,
@@ -45,16 +53,15 @@ export default async function SearchPage({
         ← MatrixBase
       </Link>
       <div className="mt-10">
-        <h1 className="text-4xl font-bold tracking-tight">Search</h1>
+        <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          Full-text search across verified hardware, AI models, and benchmark
-          records published in MatrixBase.
+          {t("description")}
         </p>
       </div>
       <Suspense
         fallback={
           <Card className="mt-8 p-8 text-sm text-muted-foreground">
-            Loading search…
+            {t("loading")}
           </Card>
         }
       >

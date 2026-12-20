@@ -2,6 +2,7 @@ import {
   aiModels,
   and,
   architectures,
+  articles,
   benchmarkResults,
   benchmarks,
   type Database,
@@ -13,21 +14,29 @@ import {
   hardware,
   inArray,
   manufacturers,
+  marketObservations,
   modelVariants,
   sql,
+  technologies,
 } from "@matrixbase/database";
 import {
+  type Article,
+  type CatalogArticleItem,
   type CatalogBenchmarkItem,
   type CatalogBenchmarkResultEntry,
   type CatalogGpuItem,
+  type CatalogMarketObservationItem,
   type CatalogModelItem,
+  type CatalogTechnologyItem,
   type CreateRevisionRequest,
   type DataRevision,
   type DomainEntityName,
   domainEntities,
+  type MarketObservation,
   type PublishRecordResponse,
   type ReviewDecisionRequest,
   type RevisionQuery,
+  type Technology,
 } from "@matrixbase/schemas";
 import type { AuthenticatedActor } from "../auth";
 import { mapDatabaseError, ServiceError } from "../errors";
@@ -51,10 +60,57 @@ export interface CatalogService {
   getCatalogModelBySlug(slug: string): Promise<CatalogModelItem>;
   listCatalogBenchmarks(): Promise<CatalogBenchmarkItem[]>;
   getCatalogBenchmarkBySlug(slug: string): Promise<CatalogBenchmarkItem>;
+  listCatalogTechnologies(): Promise<Technology[]>;
+  getCatalogTechnologyBySlug(slug: string): Promise<CatalogTechnologyItem>;
+  listCatalogArticles(): Promise<Article[]>;
+  getCatalogArticleBySlug(slug: string): Promise<CatalogArticleItem>;
+  listCatalogMarketObservations(): Promise<MarketObservation[]>;
+  getCatalogMarketObservationBySlug(
+    slug: string,
+  ): Promise<CatalogMarketObservationItem>;
 }
 
 type RevisionRow = typeof dataRevisions.$inferSelect;
 type SourceRow = typeof dataSources.$inferSelect;
+type TechnologyRow = typeof technologies.$inferSelect;
+type ArticleRow = typeof articles.$inferSelect;
+type MarketObservationRow = typeof marketObservations.$inferSelect;
+
+function toTechnology(row: TechnologyRow): Technology {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    category: row.category,
+    summary: row.summary,
+  };
+}
+
+function toArticle(row: ArticleRow): Article {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    summary: row.summary,
+    body: row.body,
+    author: row.author,
+    publishedOn: row.publishedOn,
+    ...(row.technologyId !== null ? { technologyId: row.technologyId } : {}),
+  };
+}
+
+function toMarketObservation(row: MarketObservationRow): MarketObservation {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    topic: row.topic,
+    summary: row.summary,
+    body: row.body,
+    analyst: row.analyst,
+    observedOn: row.observedOn,
+  };
+}
 
 function toDomainRevision(row: RevisionRow, source: SourceRow): DataRevision {
   const review: DataRevision["review"] =
@@ -613,6 +669,90 @@ export function createCatalogService(db: Database): CatalogService {
                   scope: data.scope,
                   environment: data.environment,
                   observedAt: new Date(data.observedAt),
+                },
+              });
+            break;
+          }
+          case "technology": {
+            const data = domainEntities.technology.parse(parsed.data);
+            await tx
+              .insert(technologies)
+              .values({
+                id: data.id,
+                name: data.name,
+                slug: data.slug,
+                category: data.category,
+                summary: data.summary,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: technologies.id,
+                set: {
+                  name: data.name,
+                  slug: data.slug,
+                  category: data.category,
+                  summary: data.summary,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "article": {
+            const data = domainEntities.article.parse(parsed.data);
+            await tx
+              .insert(articles)
+              .values({
+                id: data.id,
+                title: data.title,
+                slug: data.slug,
+                summary: data.summary,
+                body: data.body,
+                author: data.author,
+                publishedOn: data.publishedOn,
+                technologyId: data.technologyId ?? null,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: articles.id,
+                set: {
+                  title: data.title,
+                  slug: data.slug,
+                  summary: data.summary,
+                  body: data.body,
+                  author: data.author,
+                  publishedOn: data.publishedOn,
+                  technologyId: data.technologyId ?? null,
+                  updatedAt: now,
+                },
+              });
+            break;
+          }
+          case "marketObservation": {
+            const data = domainEntities.marketObservation.parse(parsed.data);
+            await tx
+              .insert(marketObservations)
+              .values({
+                id: data.id,
+                title: data.title,
+                slug: data.slug,
+                topic: data.topic,
+                summary: data.summary,
+                body: data.body,
+                analyst: data.analyst,
+                observedOn: data.observedOn,
+                updatedAt: now,
+              })
+              .onConflictDoUpdate({
+                target: marketObservations.id,
+                set: {
+                  title: data.title,
+                  slug: data.slug,
+                  topic: data.topic,
+                  summary: data.summary,
+                  body: data.body,
+                  analyst: data.analyst,
+                  observedOn: data.observedOn,
+                  updatedAt: now,
                 },
               });
             break;
@@ -1214,6 +1354,141 @@ export function createCatalogService(db: Database): CatalogService {
             : {}),
           provenance: resultProvenanceMap.get(row.result.id) ?? {},
         })),
+        provenance,
+      };
+    },
+
+    async listCatalogTechnologies() {
+      const rows = await db
+        .select()
+        .from(technologies)
+        .orderBy(technologies.category, technologies.name);
+      return rows.map(toTechnology);
+    },
+
+    async getCatalogTechnologyBySlug(slug) {
+      const [row] = await db
+        .select()
+        .from(technologies)
+        .where(eq(technologies.slug, slug));
+      if (!row) {
+        throw new ServiceError(
+          404,
+          "TECHNOLOGY_NOT_FOUND",
+          "Technology record not found",
+        );
+      }
+      const relatedArticles = await db
+        .select()
+        .from(articles)
+        .where(eq(articles.technologyId, row.id))
+        .orderBy(desc(articles.publishedOn), articles.slug);
+      const verified = await db
+        .select()
+        .from(dataRevisions)
+        .where(
+          and(
+            eq(dataRevisions.entity, "technology"),
+            eq(dataRevisions.recordId, row.id),
+            eq(dataRevisions.status, "verified"),
+          ),
+        );
+      const provenance: Record<string, string> = {};
+      for (const [field, rev] of resolveVerifiedHeads(verified)) {
+        provenance[field] = rev.id;
+      }
+      return {
+        technology: toTechnology(row),
+        articles: relatedArticles.map(toArticle),
+        provenance,
+      };
+    },
+
+    async listCatalogArticles() {
+      const rows = await db
+        .select()
+        .from(articles)
+        .orderBy(desc(articles.publishedOn), articles.slug);
+      return rows.map(toArticle);
+    },
+
+    async getCatalogArticleBySlug(slug) {
+      const [row] = await db
+        .select()
+        .from(articles)
+        .where(eq(articles.slug, slug));
+      if (!row) {
+        throw new ServiceError(
+          404,
+          "ARTICLE_NOT_FOUND",
+          "Article record not found",
+        );
+      }
+      let technology: Technology | undefined;
+      if (row.technologyId !== null) {
+        const [techRow] = await db
+          .select()
+          .from(technologies)
+          .where(eq(technologies.id, row.technologyId));
+        if (techRow) technology = toTechnology(techRow);
+      }
+      const verified = await db
+        .select()
+        .from(dataRevisions)
+        .where(
+          and(
+            eq(dataRevisions.entity, "article"),
+            eq(dataRevisions.recordId, row.id),
+            eq(dataRevisions.status, "verified"),
+          ),
+        );
+      const provenance: Record<string, string> = {};
+      for (const [field, rev] of resolveVerifiedHeads(verified)) {
+        provenance[field] = rev.id;
+      }
+      return {
+        article: toArticle(row),
+        ...(technology ? { technology } : {}),
+        provenance,
+      };
+    },
+
+    async listCatalogMarketObservations() {
+      const rows = await db
+        .select()
+        .from(marketObservations)
+        .orderBy(desc(marketObservations.observedOn), marketObservations.slug);
+      return rows.map(toMarketObservation);
+    },
+
+    async getCatalogMarketObservationBySlug(slug) {
+      const [row] = await db
+        .select()
+        .from(marketObservations)
+        .where(eq(marketObservations.slug, slug));
+      if (!row) {
+        throw new ServiceError(
+          404,
+          "MARKET_OBSERVATION_NOT_FOUND",
+          "Market observation record not found",
+        );
+      }
+      const verified = await db
+        .select()
+        .from(dataRevisions)
+        .where(
+          and(
+            eq(dataRevisions.entity, "marketObservation"),
+            eq(dataRevisions.recordId, row.id),
+            eq(dataRevisions.status, "verified"),
+          ),
+        );
+      const provenance: Record<string, string> = {};
+      for (const [field, rev] of resolveVerifiedHeads(verified)) {
+        provenance[field] = rev.id;
+      }
+      return {
+        observation: toMarketObservation(row),
         provenance,
       };
     },

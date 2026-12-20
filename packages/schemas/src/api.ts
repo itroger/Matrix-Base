@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AiModel,
   Architecture,
+  Article,
   Benchmark,
   BenchmarkResult,
   DataRevision,
@@ -9,7 +10,9 @@ import {
   GpuSpecs,
   Hardware,
   Manufacturer,
+  MarketObservation,
   ModelVariant,
+  Technology,
 } from "./domain";
 
 const id = z.uuid();
@@ -55,6 +58,9 @@ export const domainEntities = {
   modelVariant: ModelVariant,
   benchmark: Benchmark,
   benchmarkResult: BenchmarkResult,
+  technology: Technology,
+  article: Article,
+  marketObservation: MarketObservation,
 } as const;
 
 export type DomainEntityName = keyof typeof domainEntities;
@@ -195,7 +201,57 @@ export type CatalogBenchmarkListResponse = z.infer<
   typeof CatalogBenchmarkListResponse
 >;
 
-export const SearchTypeSchema = z.enum(["hardware", "aiModel", "benchmark"]);
+export const CatalogTechnologyListResponse = z.strictObject({
+  items: z.array(Technology),
+});
+export type CatalogTechnologyListResponse = z.infer<
+  typeof CatalogTechnologyListResponse
+>;
+
+export const CatalogTechnologyItem = z.strictObject({
+  technology: Technology,
+  articles: z.array(Article),
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogTechnologyItem = z.infer<typeof CatalogTechnologyItem>;
+
+export const CatalogArticleListResponse = z.strictObject({
+  items: z.array(Article),
+});
+export type CatalogArticleListResponse = z.infer<
+  typeof CatalogArticleListResponse
+>;
+
+export const CatalogArticleItem = z.strictObject({
+  article: Article,
+  technology: Technology.optional(),
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogArticleItem = z.infer<typeof CatalogArticleItem>;
+
+export const CatalogMarketObservationListResponse = z.strictObject({
+  items: z.array(MarketObservation),
+});
+export type CatalogMarketObservationListResponse = z.infer<
+  typeof CatalogMarketObservationListResponse
+>;
+
+export const CatalogMarketObservationItem = z.strictObject({
+  observation: MarketObservation,
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogMarketObservationItem = z.infer<
+  typeof CatalogMarketObservationItem
+>;
+
+export const SearchTypeSchema = z.enum([
+  "hardware",
+  "aiModel",
+  "benchmark",
+  "technology",
+  "article",
+  "marketObservation",
+]);
 export type SearchType = z.infer<typeof SearchTypeSchema>;
 
 export const SearchQuery = z.strictObject({

@@ -67,6 +67,7 @@ bun run auth:verify
 bun run auth:role -- reviewer@example.org reviewer
 bun run search:reindex
 bun run search:verify
+bun run content:verify
 ```
 
 ## Project structure
@@ -102,3 +103,4 @@ phase document for the initialization environment limitations.
 ## Phase 4
 
 - [M8 full-text search, derived index sync and Valkey catalog cache](docs/phase-4-m8.md)
+- [M9 reviewed MDX content domains, i18n, themes and TanStack Query](docs/phase-4-m9.md)

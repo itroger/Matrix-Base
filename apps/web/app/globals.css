@@ -13,6 +13,17 @@
   --radius: 0.65rem;
 }
 
+.dark {
+  --background: #0b1220;
+  --foreground: #e6edf6;
+  --card: #111a2b;
+  --muted: #1a2538;
+  --muted-foreground: #9aa8bc;
+  --border: #243247;
+  --primary: #6aa9e6;
+  --primary-foreground: #08111d;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

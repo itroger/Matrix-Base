@@ -41,10 +41,20 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/catalog/models/{slug}"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/benchmarks"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/technologies"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/technologies/{slug}"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/articles"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/articles/{slug}"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/market-observations"]).toBeDefined();
+  expect(
+    spec.paths["/api/v1/catalog/market-observations/{slug}"],
+  ).toBeDefined();
   expect(spec.paths["/api/v1/search"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
+  expect(spec.components.schemas.CatalogArticleListResponse).toBeDefined();
+  expect(spec.components.schemas.CatalogTechnologyItem).toBeDefined();
   expect(spec.components.schemas.SearchResponse).toBeDefined();
 });
 
@@ -110,6 +120,24 @@ test("write, review and publish endpoints enforce fail-closed authentication and
       return [];
     },
     async getCatalogBenchmarkBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogTechnologies() {
+      return [];
+    },
+    async getCatalogTechnologyBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogArticles() {
+      return [];
+    },
+    async getCatalogArticleBySlug() {
+      throw new Error("not expected");
+    },
+    async listCatalogMarketObservations() {
+      return [];
+    },
+    async getCatalogMarketObservationBySlug() {
       throw new Error("not expected");
     },
   };
@@ -208,12 +236,36 @@ test("write, review and publish endpoints enforce fail-closed authentication and
   expect(benchmarks.status).toBe(200);
   expect(await benchmarks.json()).toEqual({ items: [] });
 
+  const technologies = await authedApp.request("/api/v1/catalog/technologies");
+  expect(technologies.status).toBe(200);
+  expect(await technologies.json()).toEqual({ items: [] });
+
+  const articles = await authedApp.request("/api/v1/catalog/articles");
+  expect(articles.status).toBe(200);
+  expect(await articles.json()).toEqual({ items: [] });
+
+  const observations = await authedApp.request(
+    "/api/v1/catalog/market-observations",
+  );
+  expect(observations.status).toBe(200);
+  expect(await observations.json()).toEqual({ items: [] });
+
   // Invalid slugs rejected with 400
   expect(
     (await authedApp.request("/api/v1/catalog/models/INVALID_SLUG")).status,
   ).toBe(400);
   expect(
     (await authedApp.request("/api/v1/catalog/benchmarks/INVALID_SLUG")).status,
+  ).toBe(400);
+  expect(
+    (await authedApp.request("/api/v1/catalog/articles/INVALID_SLUG")).status,
+  ).toBe(400);
+  expect(
+    (
+      await authedApp.request(
+        "/api/v1/catalog/market-observations/INVALID_SLUG",
+      )
+    ).status,
   ).toBe(400);
 
   // Auth actor introspection endpoint
