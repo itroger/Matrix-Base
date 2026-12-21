@@ -188,7 +188,7 @@
     "errorBody": "无法连接 MatrixBase 智能助手。请检查 API 连接后重试。",
     "loading": "正在加载智能助手…",
     "exampleLabel": "示例问题",
-    "exampleOne": "RTX 4090 的显存带宽是多少？",
+    "exampleOne": "NVIDIA B200 SXM 使用什么类型的显存和容量？",
     "exampleTwo": "总结 NVIDIA B200 的 MLPerf 基准测试结果。",
     "exampleThree": "目前发布了哪些技术文章？"
   },
@@ -293,7 +293,16 @@
       "boardPower": "功耗",
       "shaderCores": "着色器核心"
     },
-    "compareLink": "对比硬件 →"
+    "compareLink": "对比硬件 →",
+    "loading": "正在加载硬件表格…",
+    "searchLabel": "搜索硬件",
+    "placeholder": "按型号、厂商、架构或显存类型筛选…",
+    "manufacturerLabel": "厂商",
+    "allManufacturers": "全部厂商",
+    "colHardware": "型号",
+    "colManufacturer": "厂商",
+    "colArchitecture": "架构",
+    "noMatch": "没有匹配的已发布硬件。"
   },
   "Models": {
     "title": "AI 模型",

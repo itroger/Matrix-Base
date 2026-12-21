@@ -1,0 +1,46 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-2000/",
+    "retrievedAt": "2026-12-21T02:05:00Z",
+    "locator": "NVIDIA RTX PRO 2000 Blackwell Specifications (16 GB GDDR7 ECC, 128-bit, 288 GB/s, 4,352 CUDA Cores, 70 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA RTX PRO 2000 Blackwell",
+    "slug": "nvidia-rtx-pro-2000-blackwell",
+    "releasedOn": "2025-08-11"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "16",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "128",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "288",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "70",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "4352",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}

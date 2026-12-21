@@ -1,0 +1,46 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000-sff/",
+    "retrievedAt": "2026-12-21T02:05:00Z",
+    "locator": "NVIDIA RTX PRO 4000 Blackwell SFF Edition Specifications (24 GB GDDR7 ECC, 192-bit, 672 GB/s, 8,960 CUDA Cores, 70 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA RTX PRO 4000 Blackwell SFF Edition",
+    "slug": "nvidia-rtx-pro-4000-blackwell-sff",
+    "releasedOn": "2025-08-11"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "24",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "192",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "672",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "70",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "8960",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}

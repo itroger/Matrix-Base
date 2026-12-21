@@ -188,7 +188,7 @@
     "errorBody": "Could not reach the MatrixBase assistant. Check the API connection and try again.",
     "loading": "Loading assistant…",
     "exampleLabel": "Example questions",
-    "exampleOne": "What is the memory bandwidth of the RTX 4090?",
+    "exampleOne": "What memory type and capacity does the NVIDIA B200 SXM use?",
     "exampleTwo": "Summarize the MLPerf benchmark result for the NVIDIA B200.",
     "exampleThree": "Which technology articles are published?"
   },
@@ -293,7 +293,16 @@
       "boardPower": "Board Power",
       "shaderCores": "Shader Cores"
     },
-    "compareLink": "Compare hardware →"
+    "compareLink": "Compare hardware →",
+    "loading": "Loading hardware table…",
+    "searchLabel": "Search hardware",
+    "placeholder": "Filter by model, manufacturer, architecture, or memory type…",
+    "manufacturerLabel": "Manufacturer",
+    "allManufacturers": "All manufacturers",
+    "colHardware": "Model",
+    "colManufacturer": "Manufacturer",
+    "colArchitecture": "Architecture",
+    "noMatch": "No published hardware matches your filter."
   },
   "Models": {
     "title": "AI Models",

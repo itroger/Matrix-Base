@@ -429,7 +429,7 @@ test("search and assistant surface dependency outages honestly", async ({
   await page.goto("/assistant");
   await page
     .getByRole("textbox", { name: "Ask the MatrixBase assistant" })
-    .fill("What is the RTX 4090 memory bandwidth?");
+    .fill("What memory does the NVIDIA B200 SXM use?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Assistant is currently unavailable" }),

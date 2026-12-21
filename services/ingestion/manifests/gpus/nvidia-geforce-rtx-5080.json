@@ -1,0 +1,54 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/",
+    "retrievedAt": "2026-12-21T01:40:00Z",
+    "locator": "GeForce RTX 5080 Specifications — Blackwell Architecture (16 GB GDDR7, 256-bit, 10,752 CUDA Cores, 360 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA GeForce RTX 5080",
+    "slug": "nvidia-geforce-rtx-5080",
+    "releasedOn": "2025-01-30"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "16",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "960",
+      "rawUnit": "GB/s"
+    },
+    "baseClockMHz": {
+      "rawValue": "2300",
+      "rawUnit": "MHz"
+    },
+    "boostClockMHz": {
+      "rawValue": "2620",
+      "rawUnit": "MHz"
+    },
+    "boardPowerW": {
+      "rawValue": "360",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "10752",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}

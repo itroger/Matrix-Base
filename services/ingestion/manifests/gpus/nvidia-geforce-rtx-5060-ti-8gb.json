@@ -1,0 +1,54 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/",
+    "retrievedAt": "2026-12-21T01:40:00Z",
+    "locator": "GeForce RTX 5060 Ti (8 GB) Specifications — Blackwell Architecture (8 GB GDDR7, 128-bit, 4,608 CUDA Cores, 180 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA GeForce RTX 5060 Ti 8GB",
+    "slug": "nvidia-geforce-rtx-5060-ti-8gb",
+    "releasedOn": "2025-04-16"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "8",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "128",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "448",
+      "rawUnit": "GB/s"
+    },
+    "baseClockMHz": {
+      "rawValue": "2407",
+      "rawUnit": "MHz"
+    },
+    "boostClockMHz": {
+      "rawValue": "2572",
+      "rawUnit": "MHz"
+    },
+    "boardPowerW": {
+      "rawValue": "180",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "4608",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5050/",
+    "retrievedAt": "2026-12-21T01:40:00Z",
+    "locator": "GeForce RTX 5050 Specifications — Blackwell Architecture (8 GB GDDR6, 128-bit, 2,560 CUDA Cores, 130 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA GeForce RTX 5050",
+    "slug": "nvidia-geforce-rtx-5050",
+    "releasedOn": "2025-07-15"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "8",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR6",
+    "busWidthBits": {
+      "rawValue": "128",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "320",
+      "rawUnit": "GB/s"
+    },
+    "baseClockMHz": {
+      "rawValue": "2317",
+      "rawUnit": "MHz"
+    },
+    "boostClockMHz": {
+      "rawValue": "2572",
+      "rawUnit": "MHz"
+    },
+    "boardPowerW": {
+      "rawValue": "130",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "2560",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}

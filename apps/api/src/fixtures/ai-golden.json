@@ -1,25 +1,11 @@
 {
   "search": [
     {
-      "id": "en-gpu-rtx4090-bandwidth",
-      "language": "en",
-      "query": "NVIDIA GeForce RTX 4090 memory bandwidth",
-      "expectedType": "hardware",
-      "expectedSlug": "nvidia-geforce-rtx-4090"
-    },
-    {
       "id": "en-gpu-b200",
       "language": "en",
       "query": "NVIDIA B200 SXM accelerator specs",
       "expectedType": "hardware",
       "expectedSlug": "nvidia-b200-sxm"
-    },
-    {
-      "id": "zh-gpu-rtx4090",
-      "language": "zh",
-      "query": "英伟达 RTX 4090 显存带宽",
-      "expectedType": "hardware",
-      "expectedSlug": "nvidia-geforce-rtx-4090"
     },
     {
       "id": "zh-gpu-b200",
@@ -75,18 +61,18 @@
     {
       "id": "assistant-en-gpu",
       "language": "en",
-      "question": "What memory type and bandwidth does the NVIDIA GeForce RTX 4090 use?",
+      "question": "What memory type and capacity does the NVIDIA B200 SXM use?",
       "expectedType": "hardware",
-      "expectedSlug": "nvidia-geforce-rtx-4090",
-      "mustMention": ["4090"]
+      "expectedSlug": "nvidia-b200-sxm",
+      "mustMention": ["B200"]
     },
     {
       "id": "assistant-zh-gpu",
       "language": "zh",
-      "question": "NVIDIA GeForce RTX 4090 使用什么类型的显存？",
+      "question": "NVIDIA B200 SXM 使用什么类型的显存？",
       "expectedType": "hardware",
-      "expectedSlug": "nvidia-geforce-rtx-4090",
-      "mustMention": ["4090", "GDDR"]
+      "expectedSlug": "nvidia-b200-sxm",
+      "mustMention": ["B200", "HBM"]
     },
     {
       "id": "assistant-en-benchmark",

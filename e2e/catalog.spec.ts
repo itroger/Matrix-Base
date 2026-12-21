@@ -19,7 +19,7 @@ test.describe("catalog browsing and presentation", () => {
       .click();
     await expect(page).toHaveURL(/\/hardware$/);
     await expect(
-      page.getByRole("heading", { name: "NVIDIA GeForce RTX 4090" }),
+      page.getByRole("link", { name: "NVIDIA B200 SXM" }),
     ).toBeVisible();
 
     await page.goto("/models");

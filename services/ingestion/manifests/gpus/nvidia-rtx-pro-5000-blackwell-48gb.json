@@ -1,0 +1,46 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
+    "retrievedAt": "2026-12-21T02:05:00Z",
+    "locator": "NVIDIA RTX PRO 5000 Blackwell 48GB Specifications (48 GB GDDR7 ECC, 384-bit, 1,344 GB/s, 14,080 CUDA Cores, 300 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA RTX PRO 5000 Blackwell (48GB)",
+    "slug": "nvidia-rtx-pro-5000-blackwell-48gb",
+    "releasedOn": "2025-03-18"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "48",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "384",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "1344",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "300",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "14080",
+      "rawUnit": "CUDA Cores"
+    }
+  }
+}
