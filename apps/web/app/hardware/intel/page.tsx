@@ -5,20 +5,39 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { HardwareTopicLogo } from "../../../components/hardware-topic-logo";
 import { IntelCpuCatalog } from "../../../components/intel-cpu-catalog";
-import { INTEL_15TH_GEN_DESKTOP_CPUS } from "../../../lib/intel-cpus";
+import { fetchCatalogCpus } from "../../../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function HardwareIntelPage() {
   const t = await getTranslations("Hardware");
+  const result = await fetchCatalogCpus();
+  const intelCpus =
+    result.status === "ok"
+      ? result.data.filter(
+          (item) => item.manufacturer.slug.toLowerCase() === "intel",
+        )
+      : [];
+  const leadCpu = intelCpus[0];
 
-  const platformHighlights = [
-    { label: t("intelPlatform.architecture"), value: "Arrow Lake-S" },
-    { label: t("intelPlatform.socket"), value: "LGA 1851" },
-    { label: t("intelPlatform.process"), value: "TSMC N3B" },
-    { label: t("intelPlatform.memory"), value: "DDR5-6400" },
-    { label: t("intelPlatform.npu"), value: "13 TOPS" },
-  ];
+  const platformHighlights = leadCpu
+    ? [
+        {
+          label: t("intelPlatform.architecture"),
+          value: leadCpu.architecture.name,
+        },
+        { label: t("intelPlatform.socket"), value: leadCpu.specs.socket },
+        { label: t("intelPlatform.process"), value: leadCpu.specs.processNode },
+        {
+          label: t("intelPlatform.memory"),
+          value: leadCpu.specs.memorySupport,
+        },
+        {
+          label: t("intelPlatform.npu"),
+          value: `${leadCpu.specs.npuTops} TOPS`,
+        },
+      ]
+    : [];
 
   return (
     <div className="intel-theme min-h-screen bg-[#040C18] text-white">
@@ -92,23 +111,34 @@ export default async function HardwareIntelPage() {
               </p>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {platformHighlights.map((item) => (
-                <Card
-                  key={item.label}
-                  className="rounded-sm border-[#1D3557] bg-[#0A192F]/85 p-4"
-                >
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    {item.label}
-                  </div>
-                  <div className="mt-1.5 text-base font-bold tracking-tight text-[#00C7FD]">
-                    {item.value}
-                  </div>
-                </Card>
-              ))}
-            </div>
+            {platformHighlights.length > 0 ? (
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {platformHighlights.map((item) => (
+                  <Card
+                    key={item.label}
+                    className="rounded-sm border-[#1D3557] bg-[#0A192F]/85 p-4"
+                  >
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {item.label}
+                    </div>
+                    <div className="mt-1.5 text-base font-bold tracking-tight text-[#00C7FD]">
+                      {item.value}
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            ) : null}
 
-            <IntelCpuCatalog cpus={INTEL_15TH_GEN_DESKTOP_CPUS} />
+            {result.status === "unavailable" ? (
+              <Card className="mt-8 rounded-sm border-[#1D3557] bg-[#0A192F]/90 p-8 text-white">
+                <h3 className="text-lg font-bold">{t("unavailableTitle")}</h3>
+                <p className="mt-2 text-sm text-slate-400">
+                  {t("unavailableBody")}
+                </p>
+              </Card>
+            ) : (
+              <IntelCpuCatalog cpus={intelCpus} />
+            )}
           </section>
         </div>
       </main>

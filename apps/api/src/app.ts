@@ -440,6 +440,11 @@ export function createApp(
       const item = await catalog.getCatalogGpuBySlug(parsedSlug.data);
       return c.json(item, 200);
     })
+    .get("/api/v1/catalog/cpus", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogCpus();
+      return c.json({ items }, 200);
+    })
     .get("/api/v1/catalog/models", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogModels();

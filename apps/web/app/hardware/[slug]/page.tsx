@@ -19,16 +19,11 @@ import {
   formatMemoryBytes,
   formatOptional,
 } from "../../../lib/api";
-import { getAsusSeriesForHardware } from "../../../lib/asus-series";
-import { getNvidiaProductUrl } from "../../../lib/hardware-links";
-import { getGpuLaunchPrice } from "../../../lib/hardware-pricing";
 import {
   classifyNvidiaGpu,
   classifyNvidiaName,
-  DATA_CENTER_FP4_DENSE_PFLOPS,
   formatDataCenterFp4Tops,
   isHardwareTopic,
-  PLATFORM_CPU_CORES,
   stripLeadingBrand,
 } from "../../../lib/hardware-topics";
 
@@ -97,25 +92,33 @@ export default async function HardwareDetailPage({
     );
   }
 
-  const { hardware, manufacturer, architecture, specs } = result.data;
+  const {
+    hardware,
+    manufacturer,
+    architecture,
+    specs,
+    partnerVariants = [],
+  } = result.data;
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
     manufacturer.name.toLowerCase().includes("nvidia");
   const rawDisplayHardwareName = isNvidia
-    ? stripLeadingBrand(hardware.name, "NVIDIA")
-    : hardware.name;
+    ? stripLeadingBrand(hardware.displayName ?? hardware.name, "NVIDIA")
+    : (hardware.displayName ?? hardware.name);
   const displayHardwareName = rawDisplayHardwareName.replace(/\s+SXM$/i, "");
   const displayArchitectureName = isNvidia
     ? stripLeadingBrand(architecture.name, "NVIDIA")
     : architecture.name;
-  const asusSeries = getAsusSeriesForHardware(hardware.slug);
-  const launchPrice = getGpuLaunchPrice(hardware.slug);
+  const asusSeries = partnerVariants.filter(
+    (item) => item.brand.toLowerCase() === "asus",
+  );
+  const launchPrice = hardware.launchPrice;
   const showLaunchPrice =
     classifyNvidiaName(`${hardware.name} ${hardware.slug}`) !== "rtx-pro";
-  const nvidiaUrl = getNvidiaProductUrl(hardware.slug);
-  const isDataCenterFp4 = hardware.slug in DATA_CENTER_FP4_DENSE_PFLOPS;
+  const nvidiaUrl = hardware.officialUrl;
+  const isDataCenterFp4 = specs.fp4DensePflops !== undefined;
   const aiTopsLabel = isDataCenterFp4 ? t("fp4TensorCores") : t("aiTops");
-  const cpuCores = PLATFORM_CPU_CORES[hardware.slug];
+  const cpuCores = specs.cpuCores;
   const notPublished = tCommon("notPublished");
   const gpuStats: { label: string; value: string }[] = [
     {
@@ -155,7 +158,7 @@ export default async function HardwareDetailPage({
       value:
         specs.aiTops !== undefined
           ? isDataCenterFp4
-            ? formatDataCenterFp4Tops(specs.aiTops, hardware.slug)
+            ? formatDataCenterFp4Tops(specs.aiTops, specs.fp4DensePflops)
             : `${specs.aiTops.toLocaleString("en-US")} AI TOPS`
           : notPublished,
     },

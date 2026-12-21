@@ -1,4 +1,6 @@
 import {
+  type CatalogCpuItem,
+  CatalogCpuListResponse,
   type CatalogGpuItem,
   CatalogGpuItem as CatalogGpuItemSchema,
   CatalogGpuListResponse,
@@ -81,6 +83,20 @@ export async function fetchCatalogGpuBySlug(
     return { status: "unavailable" };
   }
   return { status: "ok", data: parsed.data };
+}
+
+export async function fetchCatalogCpus(): Promise<
+  FetchResult<CatalogCpuItem[]>
+> {
+  const response = await fetchJson("/api/v1/catalog/cpus");
+  if (!response || response.status >= 500 || !response.ok) {
+    return { status: "unavailable" };
+  }
+  const parsed = CatalogCpuListResponse.safeParse(await response.json());
+  if (!parsed.success) {
+    return { status: "unavailable" };
+  }
+  return { status: "ok", data: parsed.data.items };
 }
 
 export async function fetchCatalogModels(): Promise<

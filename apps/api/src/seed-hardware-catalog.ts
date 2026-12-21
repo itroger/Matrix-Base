@@ -1,0 +1,1130 @@
+import {
+  architectures,
+  cpuSpecs,
+  createDatabase,
+  eq,
+  gpuSpecs,
+  hardware,
+  hardwarePartnerVariants,
+  manufacturers,
+} from "@matrixbase/database";
+
+const NVIDIA_PRODUCT_URLS: Record<string, string> = {
+  "nvidia-b200-sxm": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+  "nvidia-b300-sxm": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+  "nvidia-gb200-grace-blackwell-superchip":
+    "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+  "nvidia-gb300-grace-blackwell-ultra-superchip":
+    "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+  "nvidia-dgx-spark":
+    "https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+  "nvidia-rtx-spark-n1x-laptop":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-rtx-spark-n1x-laptop-5120-core":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-rtx-spark-n1x-desktop":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-jetson-agx-thor":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+  "nvidia-jetson-t5000":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+  "nvidia-jetson-t4000":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+  "nvidia-geforce-rtx-5050":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5050/",
+  "nvidia-geforce-rtx-5060":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060/",
+  "nvidia-geforce-rtx-5060-ti-8gb":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-ti/",
+  "nvidia-geforce-rtx-5060-ti-16gb":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-ti/",
+  "nvidia-geforce-rtx-5070":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070/",
+  "nvidia-geforce-rtx-5070-ti":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-ti/",
+  "nvidia-geforce-rtx-5080":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/",
+  "nvidia-geforce-rtx-5090":
+    "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+  "nvidia-geforce-rtx-5090-d":
+    "https://www.nvidia.cn/geforce/graphics-cards/50-series/rtx-5090-d/",
+  "nvidia-geforce-rtx-5090-d-v2":
+    "https://www.nvidia.cn/geforce/graphics-cards/50-series/rtx-5090-d-v2/",
+  "nvidia-rtx-pro-2000-blackwell":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-2000/",
+  "nvidia-rtx-pro-4000-blackwell":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/",
+  "nvidia-rtx-pro-4000-blackwell-sff":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/",
+  "nvidia-rtx-pro-4500-blackwell":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4500/",
+  "nvidia-rtx-pro-5000-blackwell-48gb":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
+  "nvidia-rtx-pro-5000-blackwell-72gb":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
+  "nvidia-rtx-pro-5500-blackwell":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5500/",
+  "nvidia-rtx-pro-6000-blackwell-max-q":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/",
+  "nvidia-rtx-pro-6000-blackwell-server":
+    "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/",
+  "nvidia-rtx-pro-6000-blackwell-workstation":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",
+};
+
+const NVIDIA_LAUNCH_PRICES: Record<string, string> = {
+  "nvidia-geforce-rtx-5050": "$249",
+  "nvidia-geforce-rtx-5060": "$299",
+  "nvidia-geforce-rtx-5060-ti-8gb": "$379",
+  "nvidia-geforce-rtx-5060-ti-16gb": "$429",
+  "nvidia-geforce-rtx-5070": "$549",
+  "nvidia-geforce-rtx-5070-ti": "$749",
+  "nvidia-geforce-rtx-5080": "$999",
+  "nvidia-geforce-rtx-5090": "$1,999",
+  "nvidia-geforce-rtx-5090-d": "¥16,499",
+  "nvidia-geforce-rtx-5090-d-v2": "¥16,499",
+};
+
+const NVIDIA_DISPLAY_NAMES: Record<string, string> = {
+  "nvidia-b200-sxm": "NVIDIA B200",
+  "nvidia-b300-sxm": "NVIDIA B300",
+  "nvidia-gb200-grace-blackwell-superchip": "NVIDIA GB200",
+  "nvidia-gb300-grace-blackwell-ultra-superchip": "NVIDIA GB300",
+  "nvidia-rtx-spark-n1x-laptop": "NVIDIA RTX Spark N1X Laptop 6144-core",
+  "nvidia-rtx-spark-n1x-laptop-5120-core":
+    "NVIDIA RTX Spark N1X Laptop 5120-core",
+  "nvidia-jetson-agx-thor": "NVIDIA Jetson AGX Thor",
+};
+
+const NVIDIA_SORT_ORDER: Record<string, number> = {
+  "nvidia-gb300-grace-blackwell-ultra-superchip": 1,
+  "nvidia-gb200-grace-blackwell-superchip": 2,
+  "nvidia-dgx-spark": 3,
+  "nvidia-rtx-spark-n1x-desktop": 4,
+  "nvidia-rtx-spark-n1x-laptop": 5,
+  "nvidia-rtx-spark-n1x-laptop-5120-core": 6,
+  "nvidia-jetson-agx-thor": 7,
+  "nvidia-jetson-t5000": 8,
+  "nvidia-jetson-t4000": 9,
+};
+
+const NVIDIA_CPU_CORES: Record<string, number> = {
+  "nvidia-gb300-grace-blackwell-ultra-superchip": 72,
+  "nvidia-gb200-grace-blackwell-superchip": 72,
+  "nvidia-dgx-spark": 20,
+  "nvidia-rtx-spark-n1x-desktop": 20,
+  "nvidia-rtx-spark-n1x-laptop": 20,
+  "nvidia-rtx-spark-n1x-laptop-5120-core": 18,
+  "nvidia-jetson-agx-thor": 14,
+  "nvidia-jetson-t5000": 14,
+  "nvidia-jetson-t4000": 12,
+};
+
+const NVIDIA_FP4_DENSE_PFLOPS: Record<string, number> = {
+  "nvidia-b200-sxm": 9,
+  "nvidia-b300-sxm": 13.5,
+  "nvidia-gb200-grace-blackwell-superchip": 20,
+  "nvidia-gb300-grace-blackwell-ultra-superchip": 30,
+  "nvidia-dgx-spark": 0.5,
+  "nvidia-rtx-spark-n1x-laptop": 0.5,
+  "nvidia-rtx-spark-n1x-laptop-5120-core": 0.4135,
+  "nvidia-rtx-spark-n1x-desktop": 0.5,
+  "nvidia-jetson-agx-thor": 1.035,
+  "nvidia-jetson-t5000": 1.035,
+  "nvidia-jetson-t4000": 0.6,
+};
+
+const SERIES_CHINESE_NAMES: Record<string, string> = {
+  "ROG Astral": "夜神",
+  "ROG Astral LC": "夜神 LC",
+  "ROG Strix": "猛禽",
+  "TUF Gaming": "电竞特工",
+  PRIME: "大师",
+  ProArt: "创艺国度",
+  Dual: "雪豹",
+  Expedition: "远征",
+};
+
+const STANDARD_INTERFACES = "3× DisplayPort 2.1b, 1× HDMI 2.1b";
+const ASTRAL_INTERFACES = "3× DisplayPort 2.1b, 2× HDMI 2.1b";
+const PRIME_INTERFACES = "3× DisplayPort 2.1b, 1× HDMI 2.1b";
+const PROART_INTERFACES = "2× DisplayPort 2.1b, 1× HDMI 2.1b, 1× USB Type-C";
+
+const ASUS_MODEL_LABELS: Record<string, string> = {
+  "nvidia-geforce-rtx-5090": "GeForce RTX 5090",
+  "nvidia-geforce-rtx-5090-d": "GeForce RTX 5090 D",
+  "nvidia-geforce-rtx-5090-d-v2": "GeForce RTX 5090 D V2",
+  "nvidia-geforce-rtx-5080": "GeForce RTX 5080",
+  "nvidia-geforce-rtx-5070-ti": "GeForce RTX 5070 Ti",
+  "nvidia-geforce-rtx-5070": "GeForce RTX 5070",
+  "nvidia-geforce-rtx-5060-ti-16gb": "GeForce RTX 5060 Ti 16GB",
+  "nvidia-geforce-rtx-5060-ti-8gb": "GeForce RTX 5060 Ti 8GB",
+  "nvidia-geforce-rtx-5060": "GeForce RTX 5060",
+  "nvidia-geforce-rtx-5050": "GeForce RTX 5050",
+};
+
+const ASUS_PRODUCT_URLS: Record<string, Record<string, string>> = {
+  "nvidia-geforce-rtx-5090": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+    ProArt:
+      "https://www.asus.com/us/motherboards-components/graphics-cards/proart/proart-rtx5090-o32g/",
+  },
+  "nvidia-geforce-rtx-5090-d": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+  },
+  "nvidia-geforce-rtx-5090-d-v2": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+  },
+  "nvidia-geforce-rtx-5080": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5080-o16g-gaming/",
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5080-o16g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5080-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5080-o16g/",
+    ProArt:
+      "https://www.asus.com/us/motherboards-components/graphics-cards/proart/proart-rtx5080-o16g/",
+  },
+  "nvidia-geforce-rtx-5070-ti": {
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5070ti-o16g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5070ti-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070ti-o16g/",
+    ProArt:
+      "https://www.asus.com/motherboards-components/graphics-cards/proart/proart-rtx5070ti-16g/",
+  },
+  "nvidia-geforce-rtx-5070": {
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5070-o12g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5070-o12g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-o12g/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060-ti-16gb": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060ti-o16g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060-ti-8gb": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060ti-o8g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060-o8g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5050": {
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+    Expedition:
+      "https://www.asus.com/motherboards-components/graphics-cards/all-series/",
+  },
+};
+
+interface AsusSeriesSeed {
+  series: string;
+  dimensions: string;
+  slotWidth: number;
+  fanCount: number;
+  interfaces: string;
+}
+
+const ASUS_SERIES_BY_MODEL: Record<string, readonly AsusSeriesSeed[]> = {
+  "nvidia-geforce-rtx-5090": [
+    {
+      series: "ROG Astral",
+      dimensions: "357.6 × 149.3 × 76 mm",
+      slotWidth: 3.8,
+      fanCount: 4,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "ROG Astral LC",
+      dimensions: "288.46 × 153.7 × 48 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "348 × 146 × 72 mm",
+      slotWidth: 3.6,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "ProArt",
+      dimensions: "304 × 140 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 2,
+      interfaces: PROART_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5090-d": [
+    {
+      series: "ROG Astral",
+      dimensions: "357.6 × 149.3 × 76 mm",
+      slotWidth: 3.8,
+      fanCount: 4,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "ROG Astral LC",
+      dimensions: "288.46 × 153.7 × 48 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "348 × 146 × 72 mm",
+      slotWidth: 3.6,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5090-d-v2": [
+    {
+      series: "ROG Astral",
+      dimensions: "357.6 × 149.3 × 76 mm",
+      slotWidth: 3.8,
+      fanCount: 4,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "ROG Astral LC",
+      dimensions: "288.46 × 153.7 × 48 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "348 × 146 × 72 mm",
+      slotWidth: 3.6,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5080": [
+    {
+      series: "ROG Astral",
+      dimensions: "357.6 × 149.3 × 76 mm",
+      slotWidth: 3.8,
+      fanCount: 4,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "ROG Strix",
+      dimensions: "331.9 × 147.8 × 69.6 mm",
+      slotWidth: 3.5,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "348 × 146 × 72 mm",
+      slotWidth: 3.6,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "ProArt",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PROART_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5070-ti": [
+    {
+      series: "ROG Strix",
+      dimensions: "332 × 147.3 × 64 mm",
+      slotWidth: 3.2,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "329 × 140 × 62.5 mm",
+      slotWidth: 3.125,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "ProArt",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PROART_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5070": [
+    {
+      series: "ROG Strix",
+      dimensions: "332 × 147.3 × 64 mm",
+      slotWidth: 3.2,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "TUF Gaming",
+      dimensions: "329 × 140 × 62.5 mm",
+      slotWidth: 3.125,
+      fanCount: 3,
+      interfaces: ASTRAL_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "227 × 123 × 49 mm",
+      slotWidth: 2.5,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5060-ti-16gb": [
+    {
+      series: "TUF Gaming",
+      dimensions: "305 × 133 × 62 mm",
+      slotWidth: 3.1,
+      fanCount: 3,
+      interfaces: STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "249 × 120 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5060-ti-8gb": [
+    {
+      series: "TUF Gaming",
+      dimensions: "305 × 133 × 62 mm",
+      slotWidth: 3.1,
+      fanCount: 3,
+      interfaces: STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "249 × 120 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5060": [
+    {
+      series: "TUF Gaming",
+      dimensions: "305 × 133 × 62 mm",
+      slotWidth: 3.1,
+      fanCount: 3,
+      interfaces: STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "249 × 120 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+  ],
+  "nvidia-geforce-rtx-5050": [
+    {
+      series: "PRIME",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 3,
+      interfaces: PRIME_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+    {
+      series: "Expedition",
+      dimensions: "227 × 123 × 42 mm",
+      slotWidth: 2,
+      fanCount: 2,
+      interfaces: STANDARD_INTERFACES,
+    },
+  ],
+};
+
+const INTEL_15TH_GEN_DESKTOP_CPUS = [
+  {
+    slug: "intel-core-ultra-9-285k",
+    model: "Core Ultra 9 285K",
+    series: "Core Ultra 9",
+    totalCores: 24,
+    pCores: 8,
+    eCores: 16,
+    threads: 24,
+    maxTurboGhz: 5.7,
+    baseClockGhz: 3.7,
+    l3CacheMb: 36,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 250,
+    launchPriceUsd: 589,
+  },
+  {
+    slug: "intel-core-ultra-9-285",
+    model: "Core Ultra 9 285",
+    series: "Core Ultra 9",
+    totalCores: 24,
+    pCores: 8,
+    eCores: 16,
+    threads: 24,
+    maxTurboGhz: 5.6,
+    baseClockGhz: 2.5,
+    l3CacheMb: 36,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 182,
+    launchPriceUsd: 549,
+  },
+  {
+    slug: "intel-core-ultra-9-285t",
+    model: "Core Ultra 9 285T",
+    series: "Core Ultra 9",
+    totalCores: 24,
+    pCores: 8,
+    eCores: 16,
+    threads: 24,
+    maxTurboGhz: 5.4,
+    baseClockGhz: 1.4,
+    l3CacheMb: 36,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 35,
+    maxTurboPowerW: 112,
+    launchPriceUsd: 549,
+  },
+  {
+    slug: "intel-core-ultra-7-270k-plus",
+    model: "Core Ultra 7 270K Plus",
+    series: "Core Ultra 7",
+    totalCores: 24,
+    pCores: 8,
+    eCores: 16,
+    threads: 24,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 3.7,
+    l3CacheMb: 36,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 250,
+    launchPriceUsd: 299,
+  },
+  {
+    slug: "intel-core-ultra-7-265k",
+    model: "Core Ultra 7 265K",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 3.9,
+    l3CacheMb: 30,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 250,
+    launchPriceUsd: 394,
+  },
+  {
+    slug: "intel-core-ultra-7-265kf",
+    model: "Core Ultra 7 265KF",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 3.9,
+    l3CacheMb: 30,
+    integratedGpu: null,
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 250,
+    launchPriceUsd: 379,
+  },
+  {
+    slug: "intel-core-ultra-7-265",
+    model: "Core Ultra 7 265",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.3,
+    baseClockGhz: 2.4,
+    l3CacheMb: 30,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 182,
+    launchPriceUsd: 384,
+  },
+  {
+    slug: "intel-core-ultra-7-265f",
+    model: "Core Ultra 7 265F",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.3,
+    baseClockGhz: 2.4,
+    l3CacheMb: 30,
+    integratedGpu: null,
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 182,
+    launchPriceUsd: 369,
+  },
+  {
+    slug: "intel-core-ultra-7-265t",
+    model: "Core Ultra 7 265T",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.3,
+    baseClockGhz: 1.5,
+    l3CacheMb: 30,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 35,
+    maxTurboPowerW: 112,
+    launchPriceUsd: 384,
+  },
+  {
+    slug: "intel-core-ultra-7-260k",
+    model: "Core Ultra 7 260K",
+    series: "Core Ultra 7",
+    totalCores: 20,
+    pCores: 8,
+    eCores: 12,
+    threads: 20,
+    maxTurboGhz: 5.4,
+    baseClockGhz: 3.9,
+    l3CacheMb: 30,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 250,
+    launchPriceUsd: null,
+  },
+  {
+    slug: "intel-core-ultra-5-250k-plus",
+    model: "Core Ultra 5 250K Plus",
+    series: "Core Ultra 5",
+    totalCores: 18,
+    pCores: 6,
+    eCores: 12,
+    threads: 18,
+    maxTurboGhz: 5.3,
+    baseClockGhz: 4.2,
+    l3CacheMb: 30,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 159,
+    launchPriceUsd: 199,
+  },
+  {
+    slug: "intel-core-ultra-5-250kf-plus",
+    model: "Core Ultra 5 250KF Plus",
+    series: "Core Ultra 5",
+    totalCores: 18,
+    pCores: 6,
+    eCores: 12,
+    threads: 18,
+    maxTurboGhz: 5.3,
+    baseClockGhz: 4.2,
+    l3CacheMb: 30,
+    integratedGpu: null,
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 159,
+    launchPriceUsd: 184,
+  },
+  {
+    slug: "intel-core-ultra-5-245k",
+    model: "Core Ultra 5 245K",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.2,
+    baseClockGhz: 4.2,
+    l3CacheMb: 24,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 159,
+    launchPriceUsd: 309,
+  },
+  {
+    slug: "intel-core-ultra-5-245kf",
+    model: "Core Ultra 5 245KF",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.2,
+    baseClockGhz: 4.2,
+    l3CacheMb: 24,
+    integratedGpu: null,
+    npuTops: 13,
+    basePowerW: 125,
+    maxTurboPowerW: 159,
+    launchPriceUsd: 294,
+  },
+  {
+    slug: "intel-core-ultra-5-245",
+    model: "Core Ultra 5 245",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.1,
+    baseClockGhz: 3.5,
+    l3CacheMb: 24,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 121,
+    launchPriceUsd: 270,
+  },
+  {
+    slug: "intel-core-ultra-5-245t",
+    model: "Core Ultra 5 245T",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.1,
+    baseClockGhz: 2.2,
+    l3CacheMb: 24,
+    integratedGpu: "Intel Graphics (4 Xe)",
+    npuTops: 13,
+    basePowerW: 35,
+    maxTurboPowerW: 114,
+    launchPriceUsd: 270,
+  },
+  {
+    slug: "intel-core-ultra-5-235",
+    model: "Core Ultra 5 235",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.0,
+    baseClockGhz: 3.4,
+    l3CacheMb: 24,
+    integratedGpu: "Intel Graphics (3 Xe)",
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 121,
+    launchPriceUsd: 247,
+  },
+  {
+    slug: "intel-core-ultra-5-235t",
+    model: "Core Ultra 5 235T",
+    series: "Core Ultra 5",
+    totalCores: 14,
+    pCores: 6,
+    eCores: 8,
+    threads: 14,
+    maxTurboGhz: 5.0,
+    baseClockGhz: 2.2,
+    l3CacheMb: 24,
+    integratedGpu: "Intel Graphics (3 Xe)",
+    npuTops: 13,
+    basePowerW: 35,
+    maxTurboPowerW: 114,
+    launchPriceUsd: 247,
+  },
+  {
+    slug: "intel-core-ultra-5-225",
+    model: "Core Ultra 5 225",
+    series: "Core Ultra 5",
+    totalCores: 10,
+    pCores: 6,
+    eCores: 4,
+    threads: 10,
+    maxTurboGhz: 4.9,
+    baseClockGhz: 3.3,
+    l3CacheMb: 20,
+    integratedGpu: "Intel Graphics (2 Xe)",
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 121,
+    launchPriceUsd: 236,
+  },
+  {
+    slug: "intel-core-ultra-5-225f",
+    model: "Core Ultra 5 225F",
+    series: "Core Ultra 5",
+    totalCores: 10,
+    pCores: 6,
+    eCores: 4,
+    threads: 10,
+    maxTurboGhz: 4.9,
+    baseClockGhz: 3.3,
+    l3CacheMb: 20,
+    integratedGpu: null,
+    npuTops: 13,
+    basePowerW: 65,
+    maxTurboPowerW: 121,
+    launchPriceUsd: 221,
+  },
+  {
+    slug: "intel-core-ultra-5-225t",
+    model: "Core Ultra 5 225T",
+    series: "Core Ultra 5",
+    totalCores: 10,
+    pCores: 6,
+    eCores: 4,
+    threads: 10,
+    maxTurboGhz: 4.9,
+    baseClockGhz: 2.5,
+    l3CacheMb: 20,
+    integratedGpu: "Intel Graphics (2 Xe)",
+    npuTops: 13,
+    basePowerW: 35,
+    maxTurboPowerW: 114,
+    launchPriceUsd: 236,
+  },
+] as const;
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+async function main() {
+  const { db, close } = createDatabase(process.env.DATABASE_URL ?? "");
+  try {
+    // 1. Update NVIDIA hardware metadata and GPU extra specs
+    const existingHardware = await db.select().from(hardware);
+    const hardwareBySlug = new Map(existingHardware.map((h) => [h.slug, h]));
+
+    let updatedNvidiaCount = 0;
+    let upsertedVariantsCount = 0;
+
+    for (const [slug, hw] of hardwareBySlug) {
+      const officialUrl = NVIDIA_PRODUCT_URLS[slug] ?? null;
+      const launchPrice = NVIDIA_LAUNCH_PRICES[slug] ?? null;
+      const displayName = NVIDIA_DISPLAY_NAMES[slug] ?? null;
+      const sortOrder = NVIDIA_SORT_ORDER[slug] ?? null;
+
+      if (
+        officialUrl !== null ||
+        launchPrice !== null ||
+        displayName !== null ||
+        sortOrder !== null
+      ) {
+        await db
+          .update(hardware)
+          .set({
+            officialUrl: officialUrl ?? hw.officialUrl,
+            launchPrice: launchPrice ?? hw.launchPrice,
+            displayName: displayName ?? hw.displayName,
+            sortOrder: sortOrder ?? hw.sortOrder,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hw.id));
+        updatedNvidiaCount += 1;
+      }
+
+      const cpuCores = NVIDIA_CPU_CORES[slug] ?? null;
+      const fp4DensePflops = NVIDIA_FP4_DENSE_PFLOPS[slug] ?? null;
+      if (cpuCores !== null || fp4DensePflops !== null) {
+        await db
+          .update(gpuSpecs)
+          .set({
+            ...(cpuCores !== null ? { cpuCores } : {}),
+            ...(fp4DensePflops !== null ? { fp4DensePflops } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(gpuSpecs.hardwareId, hw.id));
+      }
+
+      // 2. Upsert ASUS board partner variants
+      const asusList = ASUS_SERIES_BY_MODEL[slug];
+      const modelLabel = ASUS_MODEL_LABELS[slug];
+      if (asusList && modelLabel) {
+        for (let i = 0; i < asusList.length; i++) {
+          const item = asusList[i];
+          if (!item) continue;
+          const variantSlug = `asus-${slugify(item.series)}-${slug}`;
+          const url =
+            ASUS_PRODUCT_URLS[slug]?.[item.series] ??
+            "https://www.asus.com/motherboards-components/graphics-cards/all-series/";
+          await db
+            .insert(hardwarePartnerVariants)
+            .values({
+              id: crypto.randomUUID(),
+              hardwareId: hw.id,
+              brand: "ASUS",
+              slug: variantSlug,
+              series: item.series,
+              chineseName: SERIES_CHINESE_NAMES[item.series] ?? null,
+              productName: `${item.series} ${modelLabel}`,
+              dimensions: item.dimensions,
+              slotWidth: item.slotWidth,
+              fanCount: item.fanCount,
+              interfaces: item.interfaces,
+              url,
+              sortOrder: i,
+            })
+            .onConflictDoUpdate({
+              target: hardwarePartnerVariants.slug,
+              set: {
+                series: item.series,
+                chineseName: SERIES_CHINESE_NAMES[item.series] ?? null,
+                productName: `${item.series} ${modelLabel}`,
+                dimensions: item.dimensions,
+                slotWidth: item.slotWidth,
+                fanCount: item.fanCount,
+                interfaces: item.interfaces,
+                url,
+                sortOrder: i,
+                updatedAt: new Date(),
+              },
+            });
+          upsertedVariantsCount += 1;
+        }
+      }
+    }
+
+    // 3. Upsert Intel manufacturer, Arrow Lake-S architecture, and 21 Intel CPUs
+    let [intelManufacturer] = await db
+      .select()
+      .from(manufacturers)
+      .where(eq(manufacturers.slug, "intel"));
+
+    if (!intelManufacturer) {
+      const [inserted] = await db
+        .insert(manufacturers)
+        .values({
+          id: crypto.randomUUID(),
+          name: "Intel",
+          slug: "intel",
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert Intel manufacturer");
+      intelManufacturer = inserted;
+    }
+
+    let [arrowLakeArch] = await db
+      .select()
+      .from(architectures)
+      .where(eq(architectures.slug, "arrow-lake-s"));
+
+    if (!arrowLakeArch) {
+      const [inserted] = await db
+        .insert(architectures)
+        .values({
+          id: crypto.randomUUID(),
+          name: "Arrow Lake-S",
+          slug: "arrow-lake-s",
+          manufacturerId: intelManufacturer.id,
+        })
+        .returning();
+      if (!inserted)
+        throw new Error("Failed to insert Arrow Lake-S architecture");
+      arrowLakeArch = inserted;
+    }
+
+    let upsertedIntelCpusCount = 0;
+    for (let i = 0; i < INTEL_15TH_GEN_DESKTOP_CPUS.length; i++) {
+      const cpu = INTEL_15TH_GEN_DESKTOP_CPUS[i];
+      if (!cpu) continue;
+
+      let [hwRow] = await db
+        .select()
+        .from(hardware)
+        .where(eq(hardware.slug, cpu.slug));
+
+      if (!hwRow) {
+        const [inserted] = await db
+          .insert(hardware)
+          .values({
+            id: crypto.randomUUID(),
+            name: cpu.model,
+            slug: cpu.slug,
+            manufacturerId: intelManufacturer.id,
+            kind: "cpu",
+            launchPrice:
+              cpu.launchPriceUsd !== null ? `$${cpu.launchPriceUsd}` : null,
+            sortOrder: i + 1,
+          })
+          .returning();
+        if (!inserted) throw new Error(`Failed to insert CPU ${cpu.slug}`);
+        hwRow = inserted;
+      } else {
+        await db
+          .update(hardware)
+          .set({
+            name: cpu.model,
+            launchPrice:
+              cpu.launchPriceUsd !== null ? `$${cpu.launchPriceUsd}` : null,
+            sortOrder: i + 1,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hwRow.id));
+      }
+
+      await db
+        .insert(cpuSpecs)
+        .values({
+          hardwareId: hwRow.id,
+          hardwareKind: "cpu",
+          architectureId: arrowLakeArch.id,
+          series: cpu.series,
+          socket: "LGA 1851",
+          processNode: "TSMC N3B",
+          memorySupport: "DDR5-6400",
+          totalCores: cpu.totalCores,
+          pCores: cpu.pCores,
+          eCores: cpu.eCores,
+          threads: cpu.threads,
+          baseClockGhz: cpu.baseClockGhz,
+          maxTurboGhz: cpu.maxTurboGhz,
+          l3CacheMb: cpu.l3CacheMb,
+          integratedGpu: cpu.integratedGpu,
+          npuTops: cpu.npuTops,
+          basePowerW: cpu.basePowerW,
+          maxTurboPowerW: cpu.maxTurboPowerW,
+          launchPriceUsd: cpu.launchPriceUsd,
+        })
+        .onConflictDoUpdate({
+          target: cpuSpecs.hardwareId,
+          set: {
+            architectureId: arrowLakeArch.id,
+            series: cpu.series,
+            socket: "LGA 1851",
+            processNode: "TSMC N3B",
+            memorySupport: "DDR5-6400",
+            totalCores: cpu.totalCores,
+            pCores: cpu.pCores,
+            eCores: cpu.eCores,
+            threads: cpu.threads,
+            baseClockGhz: cpu.baseClockGhz,
+            maxTurboGhz: cpu.maxTurboGhz,
+            l3CacheMb: cpu.l3CacheMb,
+            integratedGpu: cpu.integratedGpu,
+            npuTops: cpu.npuTops,
+            basePowerW: cpu.basePowerW,
+            maxTurboPowerW: cpu.maxTurboPowerW,
+            launchPriceUsd: cpu.launchPriceUsd,
+            updatedAt: new Date(),
+          },
+        });
+
+      upsertedIntelCpusCount += 1;
+    }
+
+    console.log(
+      JSON.stringify({
+        status: "ok",
+        updatedNvidiaCount,
+        upsertedVariantsCount,
+        upsertedIntelCpusCount,
+      }),
+    );
+  } finally {
+    await close();
+  }
+}
+
+await main();

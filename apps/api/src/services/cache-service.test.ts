@@ -85,6 +85,9 @@ function makeInner() {
       calls.getGpu += 1;
       return gpu;
     },
+    async listCatalogCpus() {
+      return [];
+    },
     async listCatalogModels() {
       return [];
     },

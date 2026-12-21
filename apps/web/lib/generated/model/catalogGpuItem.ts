@@ -8,6 +8,7 @@
 import type { CatalogGpuItemArchitecture } from "./catalogGpuItemArchitecture";
 import type { CatalogGpuItemHardware } from "./catalogGpuItemHardware";
 import type { CatalogGpuItemManufacturer } from "./catalogGpuItemManufacturer";
+import type { CatalogGpuItemPartnerVariantsItem } from "./catalogGpuItemPartnerVariantsItem";
 import type { CatalogGpuItemProvenance } from "./catalogGpuItemProvenance";
 import type { CatalogGpuItemSpecs } from "./catalogGpuItemSpecs";
 
@@ -16,5 +17,6 @@ export interface CatalogGpuItem {
   manufacturer: CatalogGpuItemManufacturer;
   architecture: CatalogGpuItemArchitecture;
   specs: CatalogGpuItemSpecs;
+  partnerVariants?: CatalogGpuItemPartnerVariantsItem[];
   provenance?: CatalogGpuItemProvenance;
 }

@@ -43,4 +43,11 @@ export type CatalogGpuItemSpecs = {
    * @exclusiveMinimum 0
    */
   rayTracingCores?: number;
+  /**
+   * @maximum 9007199254740991
+   * @exclusiveMinimum 0
+   */
+  cpuCores?: number;
+  /** @exclusiveMinimum 0 */
+  fp4DensePflops?: number;
 };

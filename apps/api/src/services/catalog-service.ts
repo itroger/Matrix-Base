@@ -5,6 +5,7 @@ import {
   articles,
   benchmarkResults,
   benchmarks,
+  cpuSpecs,
   type Database,
   dataRevisions,
   dataSources,
@@ -12,6 +13,7 @@ import {
   eq,
   gpuSpecs,
   hardware,
+  hardwarePartnerVariants,
   inArray,
   manufacturers,
   marketObservations,
@@ -24,6 +26,7 @@ import {
   type CatalogArticleItem,
   type CatalogBenchmarkItem,
   type CatalogBenchmarkResultEntry,
+  type CatalogCpuItem,
   type CatalogGpuItem,
   type CatalogMarketObservationItem,
   type CatalogModelItem,
@@ -56,6 +59,7 @@ export interface CatalogService {
   getRevision(revisionId: string): Promise<DataRevision>;
   listCatalogGpus(): Promise<CatalogGpuItem[]>;
   getCatalogGpuBySlug(slug: string): Promise<CatalogGpuItem>;
+  listCatalogCpus(): Promise<CatalogCpuItem[]>;
   listCatalogModels(): Promise<CatalogModelItem[]>;
   getCatalogModelBySlug(slug: string): Promise<CatalogModelItem>;
   listCatalogBenchmarks(): Promise<CatalogBenchmarkItem[]>;
@@ -841,6 +845,18 @@ export function createCatalogService(db: Database): CatalogService {
           ...(row.hardware.releasedOn !== null
             ? { releasedOn: row.hardware.releasedOn }
             : {}),
+          ...(row.hardware.displayName !== null
+            ? { displayName: row.hardware.displayName }
+            : {}),
+          ...(row.hardware.officialUrl !== null
+            ? { officialUrl: row.hardware.officialUrl }
+            : {}),
+          ...(row.hardware.launchPrice !== null
+            ? { launchPrice: row.hardware.launchPrice }
+            : {}),
+          ...(row.hardware.sortOrder !== null
+            ? { sortOrder: row.hardware.sortOrder }
+            : {}),
         },
         manufacturer: {
           id: row.manufacturer.id,
@@ -879,6 +895,12 @@ export function createCatalogService(db: Database): CatalogService {
           ...(row.specs.aiTops !== null ? { aiTops: row.specs.aiTops } : {}),
           ...(row.specs.rayTracingCores !== null
             ? { rayTracingCores: row.specs.rayTracingCores }
+            : {}),
+          ...(row.specs.cpuCores !== null
+            ? { cpuCores: row.specs.cpuCores }
+            : {}),
+          ...(row.specs.fp4DensePflops !== null
+            ? { fp4DensePflops: row.specs.fp4DensePflops }
             : {}),
         },
       }));
@@ -918,6 +940,15 @@ export function createCatalogService(db: Database): CatalogService {
         provenance[field] = rev.id;
       }
 
+      const partnerVariantRows = await db
+        .select()
+        .from(hardwarePartnerVariants)
+        .where(eq(hardwarePartnerVariants.hardwareId, row.hardware.id))
+        .orderBy(
+          hardwarePartnerVariants.sortOrder,
+          hardwarePartnerVariants.slug,
+        );
+
       return {
         hardware: {
           id: row.hardware.id,
@@ -927,6 +958,18 @@ export function createCatalogService(db: Database): CatalogService {
           kind: row.hardware.kind,
           ...(row.hardware.releasedOn !== null
             ? { releasedOn: row.hardware.releasedOn }
+            : {}),
+          ...(row.hardware.displayName !== null
+            ? { displayName: row.hardware.displayName }
+            : {}),
+          ...(row.hardware.officialUrl !== null
+            ? { officialUrl: row.hardware.officialUrl }
+            : {}),
+          ...(row.hardware.launchPrice !== null
+            ? { launchPrice: row.hardware.launchPrice }
+            : {}),
+          ...(row.hardware.sortOrder !== null
+            ? { sortOrder: row.hardware.sortOrder }
             : {}),
         },
         manufacturer: {
@@ -967,9 +1010,102 @@ export function createCatalogService(db: Database): CatalogService {
           ...(row.specs.rayTracingCores !== null
             ? { rayTracingCores: row.specs.rayTracingCores }
             : {}),
+          ...(row.specs.cpuCores !== null
+            ? { cpuCores: row.specs.cpuCores }
+            : {}),
+          ...(row.specs.fp4DensePflops !== null
+            ? { fp4DensePflops: row.specs.fp4DensePflops }
+            : {}),
         },
+        partnerVariants: partnerVariantRows.map((variant) => ({
+          id: variant.id,
+          hardwareId: variant.hardwareId,
+          brand: variant.brand,
+          slug: variant.slug,
+          series: variant.series,
+          chineseName: variant.chineseName,
+          productName: variant.productName,
+          dimensions: variant.dimensions,
+          slotWidth: variant.slotWidth,
+          fanCount: variant.fanCount,
+          interfaces: variant.interfaces,
+          url: variant.url,
+          sortOrder: variant.sortOrder,
+        })),
         provenance,
       };
+    },
+
+    async listCatalogCpus() {
+      const rows = await db
+        .select({
+          hardware,
+          manufacturer: manufacturers,
+          architecture: architectures,
+          specs: cpuSpecs,
+        })
+        .from(cpuSpecs)
+        .innerJoin(hardware, eq(cpuSpecs.hardwareId, hardware.id))
+        .innerJoin(manufacturers, eq(hardware.manufacturerId, manufacturers.id))
+        .innerJoin(architectures, eq(cpuSpecs.architectureId, architectures.id))
+        .where(eq(hardware.kind, "cpu"))
+        .orderBy(hardware.sortOrder, hardware.slug);
+
+      return rows.map((row) => ({
+        hardware: {
+          id: row.hardware.id,
+          name: row.hardware.name,
+          slug: row.hardware.slug,
+          manufacturerId: row.hardware.manufacturerId,
+          kind: row.hardware.kind,
+          ...(row.hardware.releasedOn !== null
+            ? { releasedOn: row.hardware.releasedOn }
+            : {}),
+          ...(row.hardware.displayName !== null
+            ? { displayName: row.hardware.displayName }
+            : {}),
+          ...(row.hardware.officialUrl !== null
+            ? { officialUrl: row.hardware.officialUrl }
+            : {}),
+          ...(row.hardware.launchPrice !== null
+            ? { launchPrice: row.hardware.launchPrice }
+            : {}),
+          ...(row.hardware.sortOrder !== null
+            ? { sortOrder: row.hardware.sortOrder }
+            : {}),
+        },
+        manufacturer: {
+          id: row.manufacturer.id,
+          name: row.manufacturer.name,
+          slug: row.manufacturer.slug,
+        },
+        architecture: {
+          id: row.architecture.id,
+          name: row.architecture.name,
+          slug: row.architecture.slug,
+          manufacturerId: row.architecture.manufacturerId,
+        },
+        specs: {
+          hardwareId: row.specs.hardwareId,
+          architectureId: row.specs.architectureId,
+          series: row.specs.series,
+          socket: row.specs.socket,
+          processNode: row.specs.processNode,
+          memorySupport: row.specs.memorySupport,
+          totalCores: row.specs.totalCores,
+          pCores: row.specs.pCores,
+          eCores: row.specs.eCores,
+          threads: row.specs.threads,
+          baseClockGhz: row.specs.baseClockGhz,
+          maxTurboGhz: row.specs.maxTurboGhz,
+          l3CacheMb: row.specs.l3CacheMb,
+          integratedGpu: row.specs.integratedGpu,
+          npuTops: row.specs.npuTops,
+          basePowerW: row.specs.basePowerW,
+          maxTurboPowerW: row.specs.maxTurboPowerW,
+          launchPriceUsd: row.specs.launchPriceUsd,
+        },
+      }));
     },
 
     async listCatalogModels() {

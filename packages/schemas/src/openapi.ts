@@ -4,6 +4,8 @@ import {
   AssistantAnswer,
   AssistantQuestion,
   AuthActorResponse,
+  CatalogCpuItem,
+  CatalogCpuListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
   CatalogMarketObservationItem,
@@ -85,6 +87,8 @@ export function buildOpenApiDocument() {
         CatalogGpuItem: toSchema(CatalogGpuItem),
         CatalogQualityReport: toSchema(CatalogQualityReport),
         CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
+        CatalogCpuItem: toSchema(CatalogCpuItem),
+        CatalogCpuListResponse: toSchema(CatalogCpuListResponse),
         CatalogModelItem: toSchema(CatalogModelItem),
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
         CatalogTechnologyItem: toSchema(CatalogTechnologyItem),
@@ -301,6 +305,23 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "GPU not found" },
+          },
+        },
+      },
+      "/api/v1/catalog/cpus": {
+        get: {
+          summary: "List published CPUs",
+          responses: {
+            "200": {
+              description: "Published CPU catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogCpuListResponse",
+                  },
+                },
+              },
+            },
           },
         },
       },

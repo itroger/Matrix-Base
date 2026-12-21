@@ -1,5 +1,6 @@
 "use client";
 
+import type { CatalogCpuItem } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
 import { Card } from "@matrixbase/ui/components/card";
 import {
@@ -14,9 +15,7 @@ import { cn } from "@matrixbase/ui/lib/utils";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import type { IntelDesktopCpu, IntelDesktopCpuSeries } from "../lib/intel-cpus";
 
-type SeriesFilter = "all" | IntelDesktopCpuSeries;
 type SortKey =
   | "model"
   | "totalCores"
@@ -25,34 +24,33 @@ type SortKey =
   | "basePowerW"
   | "launchPriceUsd";
 
-const SERIES_FILTERS: readonly SeriesFilter[] = [
-  "all",
-  "Core Ultra 9",
-  "Core Ultra 7",
-  "Core Ultra 5",
-];
-
-export function IntelCpuCatalog({
-  cpus,
-}: {
-  cpus: readonly IntelDesktopCpu[];
-}) {
+export function IntelCpuCatalog({ cpus }: { cpus: readonly CatalogCpuItem[] }) {
   const t = useTranslations("Hardware");
-  const [series, setSeries] = useState<SeriesFilter>("all");
+  const [series, setSeries] = useState<string>("all");
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDesc, setSortDesc] = useState(true);
+
+  const seriesFilters = useMemo(() => {
+    const unique: string[] = [];
+    for (const cpu of cpus) {
+      if (!unique.includes(cpu.specs.series)) {
+        unique.push(cpu.specs.series);
+      }
+    }
+    return ["all", ...unique];
+  }, [cpus]);
 
   const filtered = useMemo(() => {
     const base =
       series === "all"
         ? [...cpus]
-        : cpus.filter((cpu) => cpu.series === series);
+        : cpus.filter((cpu) => cpu.specs.series === series);
 
     if (!sortKey) return base;
 
     return base.sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
+      const av = sortKey === "model" ? a.hardware.name : a.specs[sortKey];
+      const bv = sortKey === "model" ? b.hardware.name : b.specs[sortKey];
       const cmp =
         typeof av === "string" && typeof bv === "string"
           ? av.localeCompare(bv, undefined, { numeric: true })
@@ -91,7 +89,7 @@ export function IntelCpuCatalog({
           role="tablist"
           aria-label={t("intelSeriesFilter")}
         >
-          {SERIES_FILTERS.map((item) => {
+          {seriesFilters.map((item) => {
             const active = series === item;
             return (
               <button
@@ -196,50 +194,51 @@ export function IntelCpuCatalog({
             <TableBody>
               {filtered.map((cpu) => (
                 <TableRow
-                  key={cpu.slug}
+                  key={cpu.hardware.slug}
                   className="group border-b border-[#1D3557]/70 transition-colors hover:bg-[#0071C5]/12"
                 >
                   <TableCell className="sticky left-0 z-10 whitespace-nowrap bg-[#0A192F] font-semibold text-white shadow-[1px_0_0_0_rgba(29,53,87,0.7)] transition-colors group-hover:bg-[#0B2340]">
-                    {cpu.model}
+                    {cpu.hardware.name}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
                     <span className="font-semibold text-white">
-                      {cpu.totalCores}C / {cpu.threads}T
+                      {cpu.specs.totalCores}C / {cpu.specs.threads}T
                     </span>
                     <span className="ml-1.5 text-xs text-slate-400">
-                      ({cpu.pCores}P + {cpu.eCores}E)
+                      ({cpu.specs.pCores}P + {cpu.specs.eCores}E)
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
                     <span className="font-semibold text-[#00C7FD]">
-                      {cpu.maxTurboGhz.toFixed(1)} GHz
+                      {cpu.specs.maxTurboGhz.toFixed(1)} GHz
                     </span>
                     <span className="mx-1 text-slate-500">/</span>
                     <span className="text-slate-400">
-                      {cpu.baseClockGhz.toFixed(1)} GHz
+                      {cpu.specs.baseClockGhz.toFixed(1)} GHz
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
-                    {cpu.l3CacheMb} MB
+                    {cpu.specs.l3CacheMb} MB
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-slate-300">
-                    {cpu.integratedGpu ?? (
+                    {cpu.specs.integratedGpu ?? (
                       <span className="text-slate-500">—</span>
                     )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
-                    {cpu.npuTops} TOPS
+                    {cpu.specs.npuTops} TOPS
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
-                    <span>{cpu.basePowerW} W</span>
+                    <span>{cpu.specs.basePowerW} W</span>
                     <span className="mx-1 text-slate-500">/</span>
                     <span className="text-slate-400">
-                      {cpu.maxTurboPowerW} W
+                      {cpu.specs.maxTurboPowerW} W
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-white">
-                    {cpu.launchPriceUsd !== null ? (
-                      `$${cpu.launchPriceUsd}`
+                    {cpu.specs.launchPriceUsd !== null &&
+                    cpu.specs.launchPriceUsd !== undefined ? (
+                      `$${cpu.specs.launchPriceUsd}`
                     ) : (
                       <span className="text-slate-500">—</span>
                     )}

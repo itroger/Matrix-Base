@@ -8,6 +8,7 @@
 import type { CatalogGpuListResponseItemsItemArchitecture } from "./catalogGpuListResponseItemsItemArchitecture";
 import type { CatalogGpuListResponseItemsItemHardware } from "./catalogGpuListResponseItemsItemHardware";
 import type { CatalogGpuListResponseItemsItemManufacturer } from "./catalogGpuListResponseItemsItemManufacturer";
+import type { CatalogGpuListResponseItemsItemPartnerVariantsItem } from "./catalogGpuListResponseItemsItemPartnerVariantsItem";
 import type { CatalogGpuListResponseItemsItemProvenance } from "./catalogGpuListResponseItemsItemProvenance";
 import type { CatalogGpuListResponseItemsItemSpecs } from "./catalogGpuListResponseItemsItemSpecs";
 
@@ -16,5 +17,6 @@ export type CatalogGpuListResponseItemsItem = {
   manufacturer: CatalogGpuListResponseItemsItemManufacturer;
   architecture: CatalogGpuListResponseItemsItemArchitecture;
   specs: CatalogGpuListResponseItemsItemSpecs;
+  partnerVariants?: CatalogGpuListResponseItemsItemPartnerVariantsItem[];
   provenance?: CatalogGpuListResponseItemsItemProvenance;
 };

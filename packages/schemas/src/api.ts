@@ -5,10 +5,12 @@ import {
   Article,
   Benchmark,
   BenchmarkResult,
+  CpuSpecs,
   DataRevision,
   DataSource,
   GpuSpecs,
   Hardware,
+  HardwarePartnerVariant,
   Manufacturer,
   MarketObservation,
   ModelVariant,
@@ -229,6 +231,7 @@ export const CatalogGpuItem = z.strictObject({
   manufacturer: Manufacturer,
   architecture: Architecture,
   specs: GpuSpecs,
+  partnerVariants: z.array(HardwarePartnerVariant).optional(),
   provenance: z.record(z.string(), id).optional(),
 });
 export type CatalogGpuItem = z.infer<typeof CatalogGpuItem>;
@@ -237,6 +240,19 @@ export const CatalogGpuListResponse = z.strictObject({
   items: z.array(CatalogGpuItem),
 });
 export type CatalogGpuListResponse = z.infer<typeof CatalogGpuListResponse>;
+
+export const CatalogCpuItem = z.strictObject({
+  hardware: Hardware,
+  manufacturer: Manufacturer,
+  architecture: Architecture,
+  specs: CpuSpecs,
+});
+export type CatalogCpuItem = z.infer<typeof CatalogCpuItem>;
+
+export const CatalogCpuListResponse = z.strictObject({
+  items: z.array(CatalogCpuItem),
+});
+export type CatalogCpuListResponse = z.infer<typeof CatalogCpuListResponse>;
 
 export const CatalogModelVariantEntry = z.strictObject({
   variant: ModelVariant,

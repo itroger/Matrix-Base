@@ -11,6 +11,7 @@ import type {
   AssistantAnswer,
   AssistantQuestion,
   AuthActorResponse,
+  CatalogCpuListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
   CatalogMarketObservationItem,
@@ -272,6 +273,22 @@ export const getApiV1CatalogGpusSlug = async (
   options?: Parameters<typeof apiClient>[1],
 ): Promise<CatalogGpuItem> => {
   return apiClient<CatalogGpuItem>(getGetApiV1CatalogGpusSlugUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetApiV1CatalogCpusUrl = () => {
+  return `/api/v1/catalog/cpus`;
+};
+
+/**
+ * @summary List published CPUs
+ */
+export const getApiV1CatalogCpus = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CatalogCpuListResponse> => {
+  return apiClient<CatalogCpuListResponse>(getGetApiV1CatalogCpusUrl(), {
     ...options,
     method: "GET",
   });

@@ -64,6 +64,13 @@
       "when": 1797836462929,
       "tag": "0008_far_zaran",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797869343575,
+      "tag": "0009_elite_hellion",
+      "breakpoints": true
     }
   ]
 }

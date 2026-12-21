@@ -3,6 +3,7 @@ import {
   CatalogArticleListResponse,
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
+  CatalogCpuListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
   CatalogMarketObservationItem,
@@ -199,6 +200,8 @@ export function createCachedCatalogService(
         (item) => item,
         () => inner.getCatalogGpuBySlug(slug),
       ),
+    listCatalogCpus: () =>
+      cachedList("cpus", CatalogCpuListResponse, () => inner.listCatalogCpus()),
 
     listCatalogModels: () =>
       cachedList("models", CatalogModelListResponse, () =>

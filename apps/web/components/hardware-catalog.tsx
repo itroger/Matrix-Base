@@ -29,7 +29,6 @@ import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatMemoryBytes, formatOptional } from "../lib/api";
-import { getGpuLaunchPrice } from "../lib/hardware-pricing";
 import {
   formatDataCenterFp4Tops,
   stripLeadingBrand,
@@ -39,6 +38,7 @@ interface HardwareRow {
   id: string;
   slug: string;
   name: string;
+  displayName: string | undefined;
   manufacturer: string;
   architecture: string;
   memoryBytes: number;
@@ -48,9 +48,11 @@ interface HardwareRow {
   cpuCores: number | undefined;
   shaderCores: number | undefined;
   aiTops: number | undefined;
+  fp4DensePflops: number | undefined;
   rayTracingCores: number | undefined;
   boardPowerW: number | undefined;
   launchPrice: string | undefined;
+  sortOrder: number | undefined;
 }
 
 const features = tableFeatures({
@@ -151,10 +153,9 @@ export function HardwareCatalog({
   showLaunchPriceColumn = true,
   aiTopsLabel,
   formatAiTopsAsFp4 = false,
-  displayNames,
-  cpuCoresBySlug,
+  showCpuCoresColumn = false,
   stripNamePrefix,
-  initialOrder,
+  useSortOrder = false,
 }: {
   items: CatalogGpuItem[];
   showSearch?: boolean;
@@ -169,15 +170,14 @@ export function HardwareCatalog({
   showLaunchPriceColumn?: boolean;
   aiTopsLabel?: string;
   formatAiTopsAsFp4?: boolean;
-  displayNames?: Record<string, string>;
-  cpuCoresBySlug?: Record<string, number>;
+  showCpuCoresColumn?: boolean;
   stripNamePrefix?: string;
-  initialOrder?: readonly string[];
+  useSortOrder?: boolean;
 }) {
   const t = useTranslations("Hardware");
   const tCommon = useTranslations("Common");
   const notPublished = tCommon("notPublished");
-  const defaultSortParam = initialOrder ? CUSTOM_SORT_PARAM : "name:desc";
+  const defaultSortParam = useSortOrder ? CUSTOM_SORT_PARAM : "name:desc";
   const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const [manufacturer, setManufacturer] = useQueryState(
     "manufacturer",
@@ -199,18 +199,21 @@ export function HardwareCatalog({
         id: hardware.id,
         slug: hardware.slug,
         name: hardware.name,
+        displayName: hardware.displayName,
         manufacturer: mfr.name,
         architecture: architecture.name,
         memoryBytes: specs.memoryBytes,
         memoryType: specs.memoryType,
         busWidthBits: specs.busWidthBits,
         bandwidthGBps: specs.bandwidthGBps,
-        cpuCores: cpuCoresBySlug?.[hardware.slug],
+        cpuCores: specs.cpuCores,
         shaderCores: specs.shaderCores,
         aiTops: specs.aiTops,
+        fp4DensePflops: specs.fp4DensePflops,
         rayTracingCores: specs.rayTracingCores,
         boardPowerW: specs.boardPowerW,
-        launchPrice: getGpuLaunchPrice(hardware.slug),
+        launchPrice: hardware.launchPrice,
+        sortOrder: hardware.sortOrder,
       }),
     );
 
@@ -227,18 +230,15 @@ export function HardwareCatalog({
         row.memoryType.toLowerCase().includes(q)
       );
     });
-    if (!initialOrder || sortParam !== CUSTOM_SORT_PARAM) {
+    if (!useSortOrder || sortParam !== CUSTOM_SORT_PARAM) {
       return filtered;
     }
-    const orderIndex = new Map(
-      initialOrder.map((slug, index) => [slug, index]),
-    );
     return [...filtered].sort((a, b) => {
-      const aIndex = orderIndex.get(a.slug) ?? Number.MAX_SAFE_INTEGER;
-      const bIndex = orderIndex.get(b.slug) ?? Number.MAX_SAFE_INTEGER;
-      return aIndex - bIndex;
+      const aOrder = a.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      const bOrder = b.sortOrder ?? Number.MAX_SAFE_INTEGER;
+      return aOrder - bOrder;
     });
-  }, [items, query, manufacturer, cpuCoresBySlug, initialOrder, sortParam]);
+  }, [items, query, manufacturer, useSortOrder, sortParam]);
 
   const sorting = useMemo(() => parseSortParam(sortParam), [sortParam]);
 
@@ -249,8 +249,7 @@ export function HardwareCatalog({
           header: t("colHardware"),
           sortFn: compareHardwareNames,
           cell: (info) => {
-            const label =
-              displayNames?.[info.row.original.slug] ?? info.getValue();
+            const label = info.row.original.displayName ?? info.getValue();
             return (
               <Link
                 href={`/hardware/${info.row.original.slug}`}
@@ -304,7 +303,7 @@ export function HardwareCatalog({
               }),
             ]
           : []),
-        ...(cpuCoresBySlug
+        ...(showCpuCoresColumn
           ? [
               columnHelper.accessor("cpuCores", {
                 header: t("cpuCores"),
@@ -337,7 +336,7 @@ export function HardwareCatalog({
             const value = info.getValue();
             if (value === undefined) return notPublished;
             return formatAiTopsAsFp4
-              ? formatDataCenterFp4Tops(value, info.row.original.slug)
+              ? formatDataCenterFp4Tops(value, info.row.original.fp4DensePflops)
               : `${value.toLocaleString("en-US")} AI TOPS`;
           },
         }),
@@ -375,14 +374,13 @@ export function HardwareCatalog({
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
     [
       aiTopsLabel,
-      cpuCoresBySlug,
-      displayNames,
       formatAiTopsAsFp4,
       notPublished,
       showArchitectureColumn,
       showBandwidthColumn,
       showBoardPowerColumn,
       showBusWidthColumn,
+      showCpuCoresColumn,
       showLaunchPriceColumn,
       showManufacturerColumn,
       showRayTracingColumn,

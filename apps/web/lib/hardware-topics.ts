@@ -83,37 +83,10 @@ export function filterGpusByNvidiaTopic(
   );
 }
 
-export const PLATFORM_CPU_CORES: Record<string, number> = {
-  "nvidia-gb300-grace-blackwell-ultra-superchip": 72,
-  "nvidia-gb200-grace-blackwell-superchip": 72,
-  "nvidia-dgx-spark": 20,
-  "nvidia-rtx-spark-n1x-desktop": 20,
-  "nvidia-rtx-spark-n1x-laptop": 20,
-  "nvidia-rtx-spark-n1x-laptop-5120-core": 18,
-  "nvidia-jetson-agx-thor": 14,
-  "nvidia-jetson-t5000": 14,
-  "nvidia-jetson-t4000": 12,
-};
-
-export const DATA_CENTER_FP4_DENSE_PFLOPS: Record<string, number> = {
-  "nvidia-b200-sxm": 9,
-  "nvidia-b300-sxm": 13.5,
-  "nvidia-gb200-grace-blackwell-superchip": 20,
-  "nvidia-gb300-grace-blackwell-ultra-superchip": 30,
-  "nvidia-dgx-spark": 0.5,
-  "nvidia-rtx-spark-n1x-laptop": 0.5,
-  "nvidia-rtx-spark-n1x-laptop-5120-core": 0.4135,
-  "nvidia-rtx-spark-n1x-desktop": 0.5,
-  "nvidia-jetson-agx-thor": 1.035,
-  "nvidia-jetson-t5000": 1.035,
-  "nvidia-jetson-t4000": 0.6,
-};
-
 export function formatDataCenterFp4Tops(
   aiTops: number,
-  hardwareSlug: string,
+  densePflops?: number,
 ): string {
-  const densePflops = DATA_CENTER_FP4_DENSE_PFLOPS[hardwareSlug];
   if (densePflops === undefined) {
     return `${aiTops.toLocaleString("en-US")} AI TOPS`;
   }

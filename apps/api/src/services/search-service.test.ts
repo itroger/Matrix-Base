@@ -123,6 +123,7 @@ function makeCatalog(overrides: Partial<CatalogService> = {}): CatalogService {
     getRevision: unexpected("getRevision"),
     listCatalogGpus: async () => [gpu],
     getCatalogGpuBySlug: unexpected("getCatalogGpuBySlug"),
+    listCatalogCpus: async () => [],
     listCatalogModels: async () => [model],
     getCatalogModelBySlug: unexpected("getCatalogModelBySlug"),
     listCatalogBenchmarks: async () => [benchmark],

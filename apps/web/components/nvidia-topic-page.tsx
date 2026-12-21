@@ -9,35 +9,8 @@ import { fetchCatalogGpus } from "../lib/api";
 import {
   filterGpusByNvidiaTopic,
   type NvidiaTopic,
-  PLATFORM_CPU_CORES,
 } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
-
-const DATA_CENTER_DISPLAY_NAMES: Record<string, string> = {
-  "nvidia-b200-sxm": "NVIDIA B200",
-  "nvidia-b300-sxm": "NVIDIA B300",
-};
-
-const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
-  "nvidia-gb200-grace-blackwell-superchip": "NVIDIA GB200",
-  "nvidia-gb300-grace-blackwell-ultra-superchip": "NVIDIA GB300",
-  "nvidia-rtx-spark-n1x-laptop": "NVIDIA RTX Spark N1X Laptop 6144-core",
-  "nvidia-rtx-spark-n1x-laptop-5120-core":
-    "NVIDIA RTX Spark N1X Laptop 5120-core",
-  "nvidia-jetson-agx-thor": "NVIDIA Jetson AGX Thor",
-};
-
-const PLATFORM_ORDER = [
-  "nvidia-gb300-grace-blackwell-ultra-superchip",
-  "nvidia-gb200-grace-blackwell-superchip",
-  "nvidia-dgx-spark",
-  "nvidia-rtx-spark-n1x-desktop",
-  "nvidia-rtx-spark-n1x-laptop",
-  "nvidia-rtx-spark-n1x-laptop-5120-core",
-  "nvidia-jetson-agx-thor",
-  "nvidia-jetson-t5000",
-  "nvidia-jetson-t4000",
-] as const;
 
 export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
   const t = await getTranslations("Hardware");
@@ -45,18 +18,8 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
   const isDataCenterGpu = topic === "data-center-gpu";
   const isPlatform = topic === "platform";
   const isSystemTopic = isDataCenterGpu || isPlatform;
-  const displayNames = isDataCenterGpu
-    ? DATA_CENTER_DISPLAY_NAMES
-    : isPlatform
-      ? PLATFORM_DISPLAY_NAMES
-      : undefined;
-  const visibleSlugs = new Set(Object.keys(DATA_CENTER_DISPLAY_NAMES));
   const items =
-    result.status === "ok"
-      ? filterGpusByNvidiaTopic(result.data, topic).filter(
-          (item) => !isDataCenterGpu || visibleSlugs.has(item.hardware.slug),
-        )
-      : [];
+    result.status === "ok" ? filterGpusByNvidiaTopic(result.data, topic) : [];
 
   return (
     <div className="nvidia-theme min-h-screen bg-black text-white">
@@ -136,10 +99,9 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
                 showLaunchPriceColumn={topic !== "rtx-pro" && !isSystemTopic}
                 aiTopsLabel={isSystemTopic ? t("fp4TensorCores") : undefined}
                 formatAiTopsAsFp4={isSystemTopic}
-                displayNames={displayNames}
-                cpuCoresBySlug={isPlatform ? PLATFORM_CPU_CORES : undefined}
+                showCpuCoresColumn={isPlatform}
                 stripNamePrefix="NVIDIA"
-                initialOrder={isPlatform ? PLATFORM_ORDER : undefined}
+                useSortOrder={isPlatform}
               />
             </Suspense>
           )}

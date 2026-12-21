@@ -13,6 +13,10 @@ export const Hardware = z.strictObject({
   manufacturerId: id,
   kind: z.enum(["gpu", "cpu", "npu"]),
   releasedOn: z.iso.date().optional(),
+  displayName: name.optional(),
+  officialUrl: z.url({ protocol: /^https?$/ }).optional(),
+  launchPrice: name.optional(),
+  sortOrder: z.int().optional(),
 });
 export const GpuSpecs = z.strictObject({
   hardwareId: id,
@@ -27,6 +31,43 @@ export const GpuSpecs = z.strictObject({
   shaderCores: count.optional(),
   aiTops: positive.optional(),
   rayTracingCores: count.optional(),
+  cpuCores: count.optional(),
+  fp4DensePflops: positive.optional(),
+});
+export const CpuSpecs = z.strictObject({
+  hardwareId: id,
+  architectureId: id,
+  series: name,
+  socket: name,
+  processNode: name,
+  memorySupport: name,
+  totalCores: count,
+  pCores: z.int().nonnegative(),
+  eCores: z.int().nonnegative(),
+  threads: count,
+  baseClockGhz: positive,
+  maxTurboGhz: positive,
+  l3CacheMb: count,
+  integratedGpu: name.nullable().optional(),
+  npuTops: z.number().nonnegative(),
+  basePowerW: count,
+  maxTurboPowerW: count,
+  launchPriceUsd: count.nullable().optional(),
+});
+export const HardwarePartnerVariant = z.strictObject({
+  id,
+  hardwareId: id,
+  brand: name,
+  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  series: name,
+  chineseName: name.nullable().optional(),
+  productName: name,
+  dimensions: name,
+  slotWidth: positive,
+  fanCount: z.int().nonnegative(),
+  interfaces: name,
+  url: z.url({ protocol: /^https?$/ }),
+  sortOrder: z.int(),
 });
 export const AiModel = z.strictObject({ ...named, developer: name });
 export const ModelVariant = z.strictObject({
