@@ -72,8 +72,21 @@ function compareHardwareNames(
 ): number {
   const a = String(rowA.getValue(columnId) ?? "");
   const b = String(rowB.getValue(columnId) ?? "");
-  if (a !== b && a.startsWith(b)) return -1;
-  if (b.startsWith(a)) return 1;
+  if (a === b) return 0;
+
+  const aExtendsB = a.startsWith(b);
+  const bExtendsA = b.startsWith(a);
+  if (aExtendsB || bExtendsA) {
+    const longer = aExtendsB ? a : b;
+    const shorter = aExtendsB ? b : a;
+    const suffix = longer.slice(shorter.length).trim().toLowerCase();
+    const isHigherVariant = suffix === "ti" || suffix.startsWith("ti ");
+    if (isHigherVariant) {
+      return aExtendsB ? 1 : -1;
+    }
+    return aExtendsB ? -1 : 1;
+  }
+
   return a.localeCompare(b, undefined, {
     numeric: true,
     sensitivity: "base",

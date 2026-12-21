@@ -1,15 +1,21 @@
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@matrixbase/ui/components/table";
 import { ArrowLeft } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import {
-  fetchCatalogGpuBySlug,
-  formatMemoryBytes,
-  formatOptional,
-} from "../../../lib/api";
+import { fetchCatalogGpuBySlug } from "../../../lib/api";
+import { getAsusSeriesForHardware } from "../../../lib/asus-series";
 import {
   classifyNvidiaGpu,
   classifyNvidiaName,
@@ -26,7 +32,6 @@ export default async function HardwareDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("Hardware");
-  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogGpuBySlug(slug);
 
   if (result.status === "not_found") {
@@ -50,31 +55,39 @@ export default async function HardwareDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
-        <Link
-          href={backHref}
-          className={buttonVariants({
-            variant: "ghost",
-            size: "sm",
-            className: "-ml-2.5 text-muted-foreground",
-          })}
+      <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
+        <main
+          id="main-content"
+          className="relative isolate overflow-hidden bg-black"
         >
-          <ArrowLeft size={14} aria-hidden="true" />
-          {t("backToHardware")}
-        </Link>
-        <Card className="mt-8 p-8">
-          <h1 className="text-xl font-semibold">
-            {t("detailUnavailableTitle")}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("detailUnavailableBody")}
-          </p>
-        </Card>
-      </main>
+          <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
+            <Link
+              href={backHref}
+              className={buttonVariants({
+                variant: "ghost",
+                size: "sm",
+                className:
+                  "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
+              })}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              {t("backToHardware")}
+            </Link>
+            <Card className="mt-8 rounded-sm border-white/10 bg-[#1a1a1a] p-8 text-white">
+              <h1 className="text-xl font-bold">
+                {t("detailUnavailableTitle")}
+              </h1>
+              <p className="mt-2 text-sm text-neutral-400">
+                {t("detailUnavailableBody")}
+              </p>
+            </Card>
+          </div>
+        </main>
+      </div>
     );
   }
 
-  const { hardware, manufacturer, architecture, specs } = result.data;
+  const { hardware, manufacturer, architecture } = result.data;
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
     manufacturer.name.toLowerCase().includes("nvidia");
@@ -84,107 +97,131 @@ export default async function HardwareDetailPage({
   const displayArchitectureName = isNvidia
     ? stripLeadingBrand(architecture.name, "NVIDIA")
     : architecture.name;
-  const notPublished = tCommon("notPublished");
-
-  const specRows: { key: string; label: string; display: string }[] = [
-    {
-      key: "memoryBytes",
-      label: t("specLabels.memoryCapacity"),
-      display: t("memoryDisplay", {
-        memory: formatMemoryBytes(specs.memoryBytes),
-        bytes: specs.memoryBytes.toLocaleString("en-US"),
-      }),
-    },
-    {
-      key: "memoryType",
-      label: t("specLabels.memoryType"),
-      display: specs.memoryType,
-    },
-    {
-      key: "busWidthBits",
-      label: t("specLabels.busWidth"),
-      display: formatOptional(specs.busWidthBits, "bit", notPublished),
-    },
-    {
-      key: "bandwidthGBps",
-      label: t("specLabels.memoryBandwidth"),
-      display: formatOptional(specs.bandwidthGBps, "GB/s", notPublished),
-    },
-    {
-      key: "baseClockMHz",
-      label: t("specLabels.baseClock"),
-      display: formatOptional(specs.baseClockMHz, "MHz", notPublished),
-    },
-    {
-      key: "boostClockMHz",
-      label: t("specLabels.boostClock"),
-      display: formatOptional(specs.boostClockMHz, "MHz", notPublished),
-    },
-    {
-      key: "boardPowerW",
-      label: t("specLabels.boardPower"),
-      display: formatOptional(specs.boardPowerW, "W", notPublished),
-    },
-    {
-      key: "shaderCores",
-      label: t("specLabels.shaderCores"),
-      display:
-        specs.shaderCores !== undefined
-          ? specs.shaderCores.toLocaleString("en-US")
-          : notPublished,
-    },
-  ];
+  const asusSeries = getAsusSeriesForHardware(hardware.slug);
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
-      <Link
-        href={backHref}
-        className={buttonVariants({
-          variant: "ghost",
-          size: "sm",
-          className: "-ml-2.5 text-muted-foreground",
-        })}
+    <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
+      <main
+        id="main-content"
+        className="relative isolate overflow-hidden bg-black"
       >
-        <ArrowLeft size={14} aria-hidden="true" />
-        {t("backToHardware")}
-      </Link>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#76B900_1px,transparent_1px),linear-gradient(90deg,#76B900_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+        />
+        <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
+          <Link
+            href={backHref}
+            className={buttonVariants({
+              variant: "ghost",
+              size: "sm",
+              className:
+                "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
+            })}
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            {t("backToHardware")}
+          </Link>
 
-      <header className="mt-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">{manufacturer.name}</Badge>
-          <Badge variant="outline">{displayArchitectureName}</Badge>
-          <Badge variant="outline">{hardware.kind.toUpperCase()}</Badge>
-        </div>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          {displayHardwareName}
-        </h1>
-        {hardware.releasedOn && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("released", { date: hardware.releasedOn })}
-          </p>
-        )}
-      </header>
-
-      <Card className="mt-8 overflow-hidden">
-        <div className="border-b border-border px-6 py-4">
-          <h2 className="text-lg font-semibold">{t("verifiedSpecs")}</h2>
-        </div>
-        <dl className="divide-y divide-border">
-          {specRows.map(({ key, label, display }) => (
-            <div
-              key={key}
-              className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
-            >
-              <dt className="text-sm font-medium text-muted-foreground">
-                {label}
-              </dt>
-              <dd className="sm:col-span-2">
-                <div className="text-sm font-semibold">{display}</div>
-              </dd>
+          <header className="mt-8 border-b border-white/10 pb-8">
+            <div className="flex items-center gap-3">
+              <span className="h-1 w-10 bg-[#76B900]" aria-hidden="true" />
+              <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#76B900]">
+                {manufacturer.name}
+              </span>
             </div>
-          ))}
-        </dl>
-      </Card>
-    </main>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Badge
+                variant="secondary"
+                className="rounded-sm bg-[#76B900] text-black hover:bg-[#76B900]"
+              >
+                {manufacturer.name}
+              </Badge>
+              <Badge
+                variant="outline"
+                className="rounded-sm border-white/20 text-white/80"
+              >
+                {displayArchitectureName}
+              </Badge>
+              <Badge
+                variant="outline"
+                className="rounded-sm border-white/20 text-white/80"
+              >
+                {hardware.kind.toUpperCase()}
+              </Badge>
+            </div>
+            <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
+              {displayHardwareName}
+            </h1>
+            {hardware.releasedOn && (
+              <p className="mt-3 text-sm text-neutral-400">
+                {t("released", { date: hardware.releasedOn })}
+              </p>
+            )}
+          </header>
+
+          {asusSeries.length > 0 && (
+            <section className="mt-10" aria-label={t("asusSeriesTitle")}>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-bold tracking-tight">
+                    {t("asusSeriesTitle")}
+                  </h2>
+                  <p className="mt-1.5 text-sm text-neutral-400">
+                    {t("asusSeriesDescription")}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 rounded-sm border border-white/10 bg-black px-4 py-3">
+                  <Image
+                    src="/logos/asus.svg"
+                    alt="ASUS official logo"
+                    width={96}
+                    height={32}
+                    unoptimized
+                    className="h-6 w-auto object-contain"
+                  />
+                  <span className="h-6 w-px bg-white/15" aria-hidden="true" />
+                  <Image
+                    src="/logos/rog.svg"
+                    alt="ROG official logo"
+                    width={36}
+                    height={36}
+                    unoptimized
+                    className="h-8 w-8 object-contain"
+                  />
+                </div>
+              </div>
+              <Card className="mt-4 overflow-hidden rounded-sm border-white/10 bg-[#1a1a1a]">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>{t("asusSeriesColumn")}</TableHead>
+                      <TableHead>{t("asusModelColumn")}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {asusSeries.map((item) => (
+                      <TableRow key={item.slug}>
+                        <TableCell className="whitespace-nowrap font-semibold">
+                          {item.series}
+                          {item.chineseName ? (
+                            <span className="ml-1.5 text-sm font-normal text-neutral-400">
+                              {item.chineseName}
+                            </span>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="text-neutral-300">
+                          {item.productName}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

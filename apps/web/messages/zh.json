@@ -233,7 +233,11 @@
       }
     },
     "cudaCores": "CUDA 核心",
-    "aiTops": "AI TOPS"
+    "aiTops": "AI TOPS",
+    "asusSeriesTitle": "ASUS 华硕",
+    "asusSeriesDescription": "该型号对应的华硕系列显卡。",
+    "asusSeriesColumn": "系列",
+    "asusModelColumn": "型号"
   },
   "Models": {
     "title": "AI 模型",

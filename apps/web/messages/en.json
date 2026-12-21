@@ -233,7 +233,11 @@
       }
     },
     "cudaCores": "CUDA Cores",
-    "aiTops": "AI TOPS"
+    "aiTops": "AI TOPS",
+    "asusSeriesTitle": "ASUS",
+    "asusSeriesDescription": "ASUS series graphics cards available for this model.",
+    "asusSeriesColumn": "Series",
+    "asusModelColumn": "Model"
   },
   "Models": {
     "title": "AI Models",
