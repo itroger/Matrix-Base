@@ -71,7 +71,7 @@ export default async function HardwareIntelPage() {
                 {t("intelTopicsDescription")}
               </p>
             </div>
-            <div className="flex h-24 w-40 items-center justify-center rounded-sm border border-[#0071C5]/35 bg-white px-4 shadow-[0_12px_32px_-16px_rgba(0,113,197,0.7)]">
+            <div className="flex h-24 w-40 items-center justify-center px-4">
               <HardwareTopicLogo topic="intel" />
             </div>
           </section>

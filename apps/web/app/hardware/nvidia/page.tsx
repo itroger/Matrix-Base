@@ -63,7 +63,7 @@ export default async function HardwareNvidiaPage() {
                 {t("nvidiaTopicsDescription")}
               </p>
             </div>
-            <div className="flex h-24 w-40 items-center justify-center rounded-sm border border-white/10 bg-black px-4">
+            <div className="flex h-24 w-40 items-center justify-center px-4">
               <HardwareTopicLogo topic="nvidia" />
             </div>
           </section>

@@ -56,7 +56,7 @@ export function IntelCpuCatalog({
       const cmp =
         typeof av === "string" && typeof bv === "string"
           ? av.localeCompare(bv, undefined, { numeric: true })
-          : Number(av) - Number(bv);
+          : Number(av ?? -1) - Number(bv ?? -1);
       return sortDesc ? -cmp : cmp;
     });
   }, [cpus, series, sortKey, sortDesc]);
@@ -125,7 +125,7 @@ export function IntelCpuCatalog({
           <Table>
             <TableHeader>
               <TableRow className="border-b border-[#1D3557] bg-[#071324] hover:bg-[#071324]">
-                <TableHead className="whitespace-nowrap text-xs font-bold uppercase tracking-wider text-slate-300">
+                <TableHead className="sticky left-0 z-20 whitespace-nowrap bg-[#071324] text-xs font-bold uppercase tracking-wider text-slate-300 shadow-[1px_0_0_0_#1D3557]">
                   <button
                     type="button"
                     onClick={() => toggleSort("model")}
@@ -197,17 +197,10 @@ export function IntelCpuCatalog({
               {filtered.map((cpu) => (
                 <TableRow
                   key={cpu.slug}
-                  className="border-b border-[#1D3557]/70 transition-colors hover:bg-[#0071C5]/12"
+                  className="group border-b border-[#1D3557]/70 transition-colors hover:bg-[#0071C5]/12"
                 >
-                  <TableCell className="whitespace-nowrap font-semibold text-white">
-                    <div className="flex items-center gap-2">
-                      <span>{cpu.model}</span>
-                      {cpu.model.endsWith("K") || cpu.model.endsWith("KF") ? (
-                        <span className="rounded-sm bg-[#0071C5]/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#00C7FD] ring-1 ring-[#0071C5]/50">
-                          Unlocked
-                        </span>
-                      ) : null}
-                    </div>
+                  <TableCell className="sticky left-0 z-10 whitespace-nowrap bg-[#0A192F] font-semibold text-white shadow-[1px_0_0_0_rgba(29,53,87,0.7)] transition-colors group-hover:bg-[#0B2340]">
+                    {cpu.model}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums text-slate-200">
                     <span className="font-semibold text-white">
@@ -245,7 +238,11 @@ export function IntelCpuCatalog({
                     </span>
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums text-white">
-                    ${cpu.launchPriceUsd}
+                    {cpu.launchPriceUsd !== null ? (
+                      `$${cpu.launchPriceUsd}`
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
