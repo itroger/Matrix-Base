@@ -1,6 +1,4 @@
 import {
-  type Article,
-  type CatalogBenchmarkItem,
   type CatalogGpuItem,
   type CatalogModelItem,
   type DomainEntityName,
@@ -71,9 +69,7 @@ function uniqueKeywords(values: (string | undefined | null)[]): string[] {
 export function buildSearchDocuments(input: {
   gpus: CatalogGpuItem[];
   models: CatalogModelItem[];
-  benchmarks: CatalogBenchmarkItem[];
   technologies?: Technology[];
-  articles?: Article[];
   marketObservations?: MarketObservation[];
 }): SearchDocument[] {
   const documents: SearchDocument[] = [];
@@ -154,42 +150,6 @@ export function buildSearchDocuments(input: {
     });
   }
 
-  for (const { benchmark, results } of input.benchmarks) {
-    const scopes = new Set(results.map((entry) => entry.result.scope));
-    const summary =
-      results.length === 0
-        ? "No verified results published yet"
-        : `${results.length} verified ${results.length === 1 ? "result" : "results"} across ${scopes.size} ${scopes.size === 1 ? "scope" : "scopes"}`;
-    documents.push({
-      id: `benchmark_${benchmark.id}`,
-      type: "benchmark",
-      recordId: benchmark.id,
-      slug: benchmark.slug,
-      title: benchmark.name,
-      subtitle: `Version ${benchmark.version} · ${benchmark.metric} (${benchmark.unit})`,
-      summary,
-      href: `/benchmarks/${benchmark.slug}`,
-      keywords: uniqueKeywords([
-        benchmark.name,
-        benchmark.slug,
-        benchmark.version,
-        benchmark.metric,
-        benchmark.unit,
-        ...results.flatMap((entry) => [
-          entry.hardware.name,
-          entry.hardware.slug,
-          entry.manufacturer.name,
-          entry.manufacturer.slug,
-          entry.model?.name,
-          entry.model?.developer,
-          entry.variant?.name,
-          entry.variant?.precision,
-          entry.result.scope,
-        ]),
-      ]),
-    });
-  }
-
   for (const technology of input.technologies ?? []) {
     documents.push({
       id: `technology_${technology.id}`,
@@ -209,27 +169,6 @@ export function buildSearchDocuments(input: {
     });
   }
 
-  for (const article of input.articles ?? []) {
-    documents.push({
-      id: `article_${article.id}`,
-      type: "article",
-      recordId: article.id,
-      slug: article.slug,
-      title: article.title,
-      subtitle: `${article.author} · ${article.publishedOn}`,
-      summary: article.summary,
-      href: `/articles/${article.slug}`,
-      keywords: uniqueKeywords([
-        article.title,
-        article.slug,
-        article.author,
-        article.publishedOn,
-        article.technologyId,
-        article.body,
-      ]),
-    });
-  }
-
   for (const observation of input.marketObservations ?? []) {
     documents.push({
       id: `marketObservation_${observation.id}`,
@@ -239,7 +178,7 @@ export function buildSearchDocuments(input: {
       title: observation.title,
       subtitle: `${observation.topic} · ${observation.analyst} · ${observation.observedOn}`,
       summary: observation.summary,
-      href: `/market-observations/${observation.slug}`,
+      href: `/news/${observation.slug}`,
       keywords: uniqueKeywords([
         observation.title,
         observation.slug,
@@ -259,21 +198,16 @@ export type SearchFetch = (url: string, init: RequestInit) => Promise<Response>;
 export async function collectPublishedSearchDocuments(
   catalog: CatalogService,
 ): Promise<SearchDocument[]> {
-  const [gpus, models, benchmarks, technologies, articles, marketObservations] =
-    await Promise.all([
-      catalog.listCatalogGpus(),
-      catalog.listCatalogModels(),
-      catalog.listCatalogBenchmarks(),
-      catalog.listCatalogTechnologies(),
-      catalog.listCatalogArticles(),
-      catalog.listCatalogMarketObservations(),
-    ]);
+  const [gpus, models, technologies, marketObservations] = await Promise.all([
+    catalog.listCatalogGpus(),
+    catalog.listCatalogModels(),
+    catalog.listCatalogTechnologies(),
+    catalog.listCatalogMarketObservations(),
+  ]);
   return buildSearchDocuments({
     gpus,
     models,
-    benchmarks,
     technologies,
-    articles,
     marketObservations,
   });
 }
@@ -559,18 +493,26 @@ function toSearchResponse(
     processingTimeMs?: number;
   },
 ): SearchResponse {
-  const items = payload.hits.map((raw) => {
-    const hit = (raw ?? {}) as Record<string, unknown>;
-    return {
-      type: hit.type,
-      recordId: hit.recordId,
-      slug: hit.slug,
-      title: hit.title,
-      subtitle: hit.subtitle,
-      summary: hit.summary,
-      href: hit.href,
-    };
-  });
+  const allowedTypes = new Set([
+    "hardware",
+    "aiModel",
+    "technology",
+    "marketObservation",
+  ]);
+  const items = payload.hits
+    .map((raw) => {
+      const hit = (raw ?? {}) as Record<string, unknown>;
+      return {
+        type: hit.type,
+        recordId: hit.recordId,
+        slug: hit.slug,
+        title: hit.title,
+        subtitle: hit.subtitle,
+        summary: hit.summary,
+        href: hit.href,
+      };
+    })
+    .filter((item) => allowedTypes.has(String(item.type)));
   const parsed = SearchResponse.safeParse({
     query: query.q,
     items,
@@ -605,43 +547,24 @@ export function createSearchIndex(options: {
       return buildSearchDocuments({
         gpus: await catalog.listCatalogGpus(),
         models: [],
-        benchmarks: [],
       });
     }
     if (kind === "aiModel") {
       return buildSearchDocuments({
         gpus: [],
         models: await catalog.listCatalogModels(),
-        benchmarks: [],
-      });
-    }
-    if (kind === "benchmark") {
-      return buildSearchDocuments({
-        gpus: [],
-        models: [],
-        benchmarks: await catalog.listCatalogBenchmarks(),
       });
     }
     if (kind === "technology") {
       return buildSearchDocuments({
         gpus: [],
         models: [],
-        benchmarks: [],
         technologies: await catalog.listCatalogTechnologies(),
-      });
-    }
-    if (kind === "article") {
-      return buildSearchDocuments({
-        gpus: [],
-        models: [],
-        benchmarks: [],
-        articles: await catalog.listCatalogArticles(),
       });
     }
     return buildSearchDocuments({
       gpus: [],
       models: [],
-      benchmarks: [],
       marketObservations: await catalog.listCatalogMarketObservations(),
     });
   }
@@ -661,9 +584,7 @@ export function createSearchIndex(options: {
       const byType: Record<SearchType, number> = {
         hardware: 0,
         aiModel: 0,
-        benchmark: 0,
         technology: 0,
-        article: 0,
         marketObservation: 0,
       };
       for (const document of documents) {
@@ -689,7 +610,6 @@ export function createSearchIndex(options: {
         const documents = buildSearchDocuments({
           gpus: [],
           models,
-          benchmarks: [],
         });
         if (entity === "aiModel") {
           const doc = documents.find((entry) => entry.recordId === recordId);
@@ -711,44 +631,9 @@ export function createSearchIndex(options: {
         return;
       }
 
-      if (entity === "benchmark" || entity === "benchmarkResult") {
-        const benchmarks = await catalog.listCatalogBenchmarks();
-        const documents = buildSearchDocuments({
-          gpus: [],
-          models: [],
-          benchmarks,
-        });
-        if (entity === "benchmark") {
-          const doc = documents.find((entry) => entry.recordId === recordId);
-          if (doc) {
-            await meili.upsertDocuments([doc]);
-          } else {
-            await meili.deleteDocument(`benchmark_${recordId}`);
-          }
-          return;
-        }
-        const parent = benchmarks.find((benchmark) =>
-          benchmark.results.some((entry) => entry.result.id === recordId),
-        );
-        if (!parent) return;
-        const doc = documents.find(
-          (entry) => entry.recordId === parent.benchmark.id,
-        );
-        if (doc) await meili.upsertDocuments([doc]);
-        return;
-      }
-
-      if (
-        entity === "technology" ||
-        entity === "article" ||
-        entity === "marketObservation"
-      ) {
+      if (entity === "technology" || entity === "marketObservation") {
         const kind: SearchType =
-          entity === "technology"
-            ? "technology"
-            : entity === "article"
-              ? "article"
-              : "marketObservation";
+          entity === "technology" ? "technology" : "marketObservation";
         const documents = await documentsFor(kind);
         const doc = documents.find((entry) => entry.recordId === recordId);
         if (doc) {

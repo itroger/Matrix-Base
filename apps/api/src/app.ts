@@ -1,16 +1,9 @@
 import {
   AssistantQuestion,
-  AuditQuery,
   buildOpenApiDocument,
   CatalogQualityReport,
-  CreateRevisionCommentRequest,
-  CreateRevisionRequest,
-  CreateSubmissionRequest,
-  CreateSubmissionResponse,
   HealthResponse,
   JobRunQuery,
-  PublishRecordRequest,
-  ReviewDecisionRequest,
   RevisionQuery,
   SearchQuery,
   SlugParam,
@@ -27,11 +20,6 @@ import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import type { AssistantService } from "./services/assistant-service";
 import type { CatalogQualityService } from "./services/catalog-quality-service";
 import type { CatalogService } from "./services/catalog-service";
-import type {
-  AuditService,
-  CommentService,
-} from "./services/collaboration-service";
-import type { EvidenceService } from "./services/evidence-service";
 import {
   collectSystemStatus,
   type DependencyProbe,
@@ -39,18 +27,13 @@ import {
 import type { JobRunReader } from "./services/job-queue";
 import type { SearchService } from "./services/search-service";
 import type { SemanticSearchService } from "./services/semantic-service";
-import type { SubmissionService } from "./services/submission-service";
 
 export interface AppOptions {
   catalog?: CatalogService;
   quality?: CatalogQualityService;
-  submissions?: SubmissionService;
   search?: SearchService;
   semanticSearch?: SemanticSearchService;
   assistant?: AssistantService;
-  evidence?: EvidenceService;
-  comments?: CommentService;
-  audit?: AuditService;
   jobRuns?: JobRunReader;
   resolveActor?: ActorResolver;
   authHandler?: (request: Request) => Promise<Response>;
@@ -117,58 +100,6 @@ function requireCatalog(catalog: CatalogService | undefined): CatalogService {
     );
   }
   return catalog;
-}
-
-function requireEvidence(
-  evidence: EvidenceService | undefined,
-): EvidenceService {
-  if (!evidence) {
-    throw new ServiceError(
-      503,
-      "EVIDENCE_UNAVAILABLE",
-      "Evidence storage is not configured",
-    );
-  }
-  return evidence;
-}
-
-function safeFilenameHeader(filename: string): string {
-  const ascii = filename.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
-}
-
-function requireComments(comments: CommentService | undefined): CommentService {
-  if (!comments) {
-    throw new ServiceError(
-      503,
-      "COMMENTS_UNAVAILABLE",
-      "Revision comment storage is not configured",
-    );
-  }
-  return comments;
-}
-
-function requireAudit(audit: AuditService | undefined): AuditService {
-  if (!audit) {
-    throw new ServiceError(
-      503,
-      "AUDIT_UNAVAILABLE",
-      "Audit log storage is not configured",
-    );
-  }
-  return audit;
-}
-
-async function recordAudit(
-  audit: AuditService | undefined,
-  input: Parameters<AuditService["append"]>[0],
-): Promise<void> {
-  if (!audit) return;
-  try {
-    await audit.append(input);
-  } catch (error) {
-    console.error("Failed to write audit event", error);
-  }
 }
 
 function envInt(name: string, fallback: number): number {
@@ -442,127 +373,6 @@ export function createApp(
       const items = await catalog.listRevisions(parsed.data);
       return c.json({ items }, 200);
     })
-    .post("/api/v1/revisions", async (c) => {
-      await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
-      const catalog = requireCatalog(options.catalog);
-      const body = await parseJsonBody(c, CreateRevisionRequest);
-      const created = await catalog.submitRevision(body);
-      return c.json(created, 201);
-    })
-    .post("/api/v1/submissions", async (c) => {
-      const actor = await requireRole(c, resolveActor, [
-        "submitter",
-        "reviewer",
-        "admin",
-      ]);
-      if (!options.submissions) {
-        throw new ServiceError(
-          503,
-          "SUBMISSIONS_UNAVAILABLE",
-          "Submission storage is not configured",
-        );
-      }
-      const body = await parseJsonBody(c, CreateSubmissionRequest);
-      const result = await options.submissions.submit(body);
-      if (!result.replayed) {
-        await recordAudit(options.audit, {
-          actorId: actor.actorId,
-          actorRole: actor.role,
-          action: "submission.create",
-          targetType: body.entity,
-          targetId: result.recordId,
-          summary: `Submitted ${body.entity} draft (${result.revisions.length} pending field revisions)`,
-          details: {
-            submissionId: result.submissionId,
-            recordId: result.recordId,
-            entity: body.entity,
-            sourceId: result.sourceId,
-            fields: body.fields.map((entry) => entry.field),
-          },
-        });
-      }
-      return c.json(
-        CreateSubmissionResponse.parse(result),
-        result.replayed ? 200 : 201,
-      );
-    })
-    .get("/api/v1/revisions/:id/evidence", async (c) => {
-      const evidence = requireEvidence(options.evidence);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Revision ID must be a valid UUID",
-        );
-      }
-      const items = await evidence.listByRevision(parsedId.data);
-      return c.json({ items }, 200);
-    })
-    .post("/api/v1/revisions/:id/evidence", async (c) => {
-      const actor = await requireRole(c, resolveActor, [
-        "submitter",
-        "reviewer",
-        "admin",
-      ]);
-      const evidence = requireEvidence(options.evidence);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Revision ID must be a valid UUID",
-        );
-      }
-      const bytes = new Uint8Array(await c.req.arrayBuffer());
-      const rawContentType = c.req.header("content-type");
-      const mediaType =
-        rawContentType?.split(";")[0]?.trim() || "application/octet-stream";
-      const filename = c.req.query("filename");
-      const artifact = await evidence.upload(parsedId.data, {
-        bytes,
-        mediaType,
-        ...(filename !== undefined ? { filename } : {}),
-      });
-      await recordAudit(options.audit, {
-        actorId: actor.actorId,
-        actorRole: actor.role,
-        action: "evidence.upload",
-        targetType: "evidence",
-        targetId: artifact.id,
-        summary: `Uploaded evidence for revision ${parsedId.data.slice(0, 8)}…`,
-        details: {
-          revisionId: parsedId.data,
-          sha256: artifact.sha256,
-          byteSize: artifact.byteSize,
-          mediaType: artifact.mediaType,
-        },
-      });
-      return c.json(artifact, 201);
-    })
-    .get("/api/v1/evidence/:id", async (c) => {
-      const evidence = requireEvidence(options.evidence);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Evidence ID must be a valid UUID",
-        );
-      }
-      const { artifact, bytes } = await evidence.get(parsedId.data);
-      return new Response(Buffer.from(bytes), {
-        status: 200,
-        headers: {
-          "content-type": artifact.mediaType,
-          "content-disposition": safeFilenameHeader(
-            artifact.originalFilename ?? `${artifact.id}.bin`,
-          ),
-          "x-content-type-options": "nosniff",
-          "cache-control": "private, max-age=0, must-revalidate",
-        },
-      });
-    })
     .get("/api/v1/jobs/runs", async (c) => {
       await requireRole(c, resolveActor, ["admin"]);
       if (!options.jobRuns) {
@@ -588,68 +398,6 @@ export function createApp(
       const items = await options.jobRuns.list(parsed.data);
       return c.json({ items }, 200);
     })
-    .get("/api/v1/revisions/:id/comments", async (c) => {
-      const comments = requireComments(options.comments);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Revision ID must be a valid UUID",
-        );
-      }
-      const items = await comments.listByRevision(parsedId.data);
-      return c.json({ items }, 200);
-    })
-    .post("/api/v1/revisions/:id/comments", async (c) => {
-      const actor = await requireRole(c, resolveActor, [
-        "submitter",
-        "reviewer",
-        "admin",
-      ]);
-      const comments = requireComments(options.comments);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Revision ID must be a valid UUID",
-        );
-      }
-      const body = await parseJsonBody(c, CreateRevisionCommentRequest);
-      const comment = await comments.create(parsedId.data, body.body, actor);
-      await recordAudit(options.audit, {
-        actorId: actor.actorId,
-        actorRole: actor.role,
-        action: "comment.create",
-        targetType: "revision",
-        targetId: parsedId.data,
-        summary: `Comment added on revision ${parsedId.data.slice(0, 8)}…`,
-        details: { commentId: comment.id },
-      });
-      return c.json(comment, 201);
-    })
-    .get("/api/v1/audit", async (c) => {
-      await requireRole(c, resolveActor, ["reviewer", "admin"]);
-      const audit = requireAudit(options.audit);
-      const rawQuery = {
-        ...(c.req.query("action") ? { action: c.req.query("action") } : {}),
-        ...(c.req.query("targetId")
-          ? { targetId: c.req.query("targetId") }
-          : {}),
-        ...(c.req.query("limit") ? { limit: c.req.query("limit") } : {}),
-      };
-      const parsed = AuditQuery.safeParse(rawQuery);
-      if (!parsed.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid audit query parameters",
-        );
-      }
-      const items = await audit.list(parsed.data);
-      return c.json({ items }, 200);
-    })
     .get("/api/v1/revisions/:id", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const parsedId = UuidParam.safeParse(c.req.param("id"));
@@ -662,67 +410,6 @@ export function createApp(
       }
       const revision = await catalog.getRevision(parsedId.data);
       return c.json(revision, 200);
-    })
-    .post("/api/v1/revisions/:id/review", async (c) => {
-      const reviewer = await requireRole(c, resolveActor, [
-        "reviewer",
-        "admin",
-      ]);
-      const catalog = requireCatalog(options.catalog);
-      const parsedId = UuidParam.safeParse(c.req.param("id"));
-      if (!parsedId.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Revision ID must be a valid UUID",
-        );
-      }
-      const decision = await parseJsonBody(c, ReviewDecisionRequest);
-      const updated = await catalog.reviewRevision(
-        parsedId.data,
-        decision,
-        reviewer,
-      );
-      await recordAudit(options.audit, {
-        actorId: reviewer.actorId,
-        actorRole: reviewer.role,
-        action: `revision.${decision.decision}`,
-        targetType: "revision",
-        targetId: parsedId.data,
-        summary:
-          decision.decision === "verify"
-            ? `Verified revision ${parsedId.data.slice(0, 8)}… (${updated.entity}.${updated.field})`
-            : `Rejected revision ${parsedId.data.slice(0, 8)}… (${updated.entity}.${updated.field})`,
-        details: {
-          entity: updated.entity,
-          recordId: updated.recordId,
-          field: updated.field,
-          ...(decision.decision === "reject"
-            ? { reason: decision.reason }
-            : {}),
-        },
-      });
-      return c.json(updated, 200);
-    })
-    .post("/api/v1/publish", async (c) => {
-      const actor = await requireRole(c, resolveActor, ["reviewer", "admin"]);
-      const catalog = requireCatalog(options.catalog);
-      const body = await parseJsonBody(c, PublishRecordRequest);
-      const published = await catalog.publishRecord(body.entity, body.recordId);
-      await recordAudit(options.audit, {
-        actorId: actor.actorId,
-        actorRole: actor.role,
-        action: "record.publish",
-        targetType: body.entity,
-        targetId: body.recordId,
-        summary: `Published ${body.entity} ${body.recordId.slice(0, 8)}…`,
-        details: {
-          entity: body.entity,
-          recordId: body.recordId,
-          fields: Object.keys(published.provenance),
-        },
-      });
-      return c.json(published, 200);
     })
     .get("/api/v1/catalog/quality", async (c) => {
       if (!options.quality) {
@@ -771,24 +458,6 @@ export function createApp(
       const item = await catalog.getCatalogModelBySlug(parsedSlug.data);
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/benchmarks", async (c) => {
-      const catalog = requireCatalog(options.catalog);
-      const items = await catalog.listCatalogBenchmarks();
-      return c.json({ items }, 200);
-    })
-    .get("/api/v1/catalog/benchmarks/:slug", async (c) => {
-      const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid benchmark slug format",
-        );
-      }
-      const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
-      return c.json(item, 200);
-    })
     .get("/api/v1/catalog/technologies", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogTechnologies();
@@ -805,24 +474,6 @@ export function createApp(
         );
       }
       const item = await catalog.getCatalogTechnologyBySlug(parsedSlug.data);
-      return c.json(item, 200);
-    })
-    .get("/api/v1/catalog/articles", async (c) => {
-      const catalog = requireCatalog(options.catalog);
-      const items = await catalog.listCatalogArticles();
-      return c.json({ items }, 200);
-    })
-    .get("/api/v1/catalog/articles/:slug", async (c) => {
-      const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid article slug format",
-        );
-      }
-      const item = await catalog.getCatalogArticleBySlug(parsedSlug.data);
       return c.json(item, 200);
     })
     .get("/api/v1/catalog/market-observations", async (c) => {

@@ -12,9 +12,7 @@ import { TabsList, TabsTrigger } from "@matrixbase/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
-  ChartNoAxesCombined,
   Cpu,
-  FileText,
   Layers3,
   Network,
   Search,
@@ -31,20 +29,22 @@ const TYPE_OPTIONS = [
   "all",
   "hardware",
   "aiModel",
-  "benchmark",
   "technology",
-  "article",
   "marketObservation",
 ] as const;
 type TypeFilter = (typeof TYPE_OPTIONS)[number];
 type SearchMode = "keyword" | "semantic";
 
-const TYPE_META: Record<SearchType, { icon: typeof Cpu }> = {
+const TYPE_META: Record<
+  Extract<
+    SearchType,
+    "hardware" | "aiModel" | "technology" | "marketObservation"
+  >,
+  { icon: typeof Cpu }
+> = {
   hardware: { icon: Cpu },
   aiModel: { icon: Layers3 },
-  benchmark: { icon: ChartNoAxesCombined },
   technology: { icon: Network },
-  article: { icon: FileText },
   marketObservation: { icon: TrendingUp },
 };
 
@@ -202,7 +202,10 @@ export function SearchWorkbench({
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {data.items.map((item) => {
-              const Icon = TYPE_META[item.type].icon;
+              const Icon =
+                item.type in TYPE_META
+                  ? TYPE_META[item.type as keyof typeof TYPE_META].icon
+                  : Search;
               const similarity =
                 "similarity" in item && typeof item.similarity === "number"
                   ? item.similarity

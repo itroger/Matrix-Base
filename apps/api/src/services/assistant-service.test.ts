@@ -10,13 +10,13 @@ import {
 import type { SearchService } from "./search-service";
 
 const hit = {
-  type: "benchmark" as const,
+  type: "technology" as const,
   recordId: crypto.randomUUID(),
-  slug: "mlperf-inference-v5-0-llama2-70b-offline",
-  title: "MLPerf Inference v5.0 Datacenter Llama 2 70B Offline",
-  subtitle: "Version 5.0 · Offline throughput (tokens/s)",
-  summary: "1 verified result across 1 scope",
-  href: "/benchmarks/mlperf-inference-v5-0-llama2-70b-offline",
+  slug: "high-bandwidth-memory",
+  title: "High Bandwidth Memory",
+  subtitle: "Memory",
+  summary: "Stacked DRAM for accelerators.",
+  href: "/technologies/high-bandwidth-memory",
 };
 
 test("assistant asks only from search hits and returns citations", async () => {
@@ -38,18 +38,16 @@ test("assistant asks only from search hits and returns citations", async () => {
     search,
     generate: async (input) => {
       prompts.push(input);
-      return "MLPerf reported 12269.3 tokens/s [1].";
+      return "High bandwidth memory uses stacked DRAM [1].";
     },
   });
-  const result = await assistant.ask("What did MLPerf report?");
+  const result = await assistant.ask("What is HBM?");
   expect(result).toEqual({
-    answer: "MLPerf reported 12269.3 tokens/s [1].",
+    answer: "High bandwidth memory uses stacked DRAM [1].",
     citations: [hit],
     grounded: true,
   });
-  expect(queries).toEqual([
-    { q: "What did MLPerf report?", limit: 8, offset: 0 },
-  ]);
+  expect(queries).toEqual([{ q: "What is HBM?", limit: 8, offset: 0 }]);
   expect(prompts).toHaveLength(1);
   expect(prompts[0]?.system).toBe(ASSISTANT_SYSTEM_PROMPT);
   expect(prompts[0]?.system).toContain(
@@ -57,7 +55,7 @@ test("assistant asks only from search hits and returns citations", async () => {
   );
   expect(prompts[0]?.prompt).toContain(hit.title);
   expect(prompts[0]?.prompt).toContain(hit.href);
-  expect(prompts[0]?.prompt).toContain("Question: What did MLPerf report?");
+  expect(prompts[0]?.prompt).toContain("Question: What is HBM?");
 });
 
 test("assistant answers no-record questions without invoking the model", async () => {
@@ -149,8 +147,8 @@ test("assistant fails closed on missing or out-of-range citations and reports us
   };
   const usageEvents: AssistantUsage[] = [];
   for (const answer of [
-    "MLPerf reported throughput without citing a source.",
-    "MLPerf reported throughput [9].",
+    "HBM uses stacked DRAM without citing a source.",
+    "HBM uses stacked DRAM [9].",
   ]) {
     const assistant = createAssistantService({
       search,
@@ -163,7 +161,7 @@ test("assistant fails closed on missing or out-of-range citations and reports us
       }),
     });
     const error = await assistant
-      .ask("What did MLPerf report?")
+      .ask("What is HBM?")
       .catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ServiceError);
     expect((error as ServiceError).status).toBe(503);
@@ -192,11 +190,11 @@ test("assistant reports model token usage and estimated cost for cited answers",
     pricing: { inputCostPer1M: 1, outputCostPer1M: 2 },
     onUsage: (usage) => usageEvents.push(usage),
     generate: async () => ({
-      text: "MLPerf reported 12269.3 tokens/s [1].",
+      text: "High bandwidth memory uses stacked DRAM [1].",
       usage: { inputTokens: 2_000, outputTokens: 1_000, totalTokens: 3_000 },
     }),
   });
-  const result = await assistant.ask("What did MLPerf report?");
+  const result = await assistant.ask("What is HBM?");
   expect(result.grounded).toBe(true);
   expect(result.citations).toEqual([hit]);
   expect(usageEvents).toEqual([

@@ -2,7 +2,7 @@ import type { DataRevision } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -51,7 +51,7 @@ export default async function TechnologyDetailPage({
     );
   }
 
-  const { technology, articles, provenance } = result.data;
+  const { technology, provenance } = result.data;
   const revisions = await fetchVerifiedRevisions("technology", technology.id);
   const revisionById = new Map<string, DataRevision>(
     revisions.map((rev) => [rev.id, rev]),
@@ -111,48 +111,6 @@ export default async function TechnologyDetailPage({
           </ul>
         </Card>
       )}
-
-      <section className="mt-10">
-        <h2 className="text-2xl font-semibold tracking-tight">
-          {t("relatedArticles")}
-        </h2>
-        {articles.length === 0 ? (
-          <Card className="mt-4 p-6 text-sm text-muted-foreground">
-            {t("noRelatedArticles")}
-          </Card>
-        ) : (
-          <div className="mt-4 grid gap-4">
-            {articles.map((article) => (
-              <Link
-                key={article.id}
-                href={`/articles/${article.slug}`}
-                className="group rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
-              >
-                <Card className="p-6 transition-colors group-hover:border-primary">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        {article.author} · {article.publishedOn}
-                      </p>
-                      <h3 className="mt-1 text-lg font-semibold">
-                        {article.title}
-                      </h3>
-                    </div>
-                    <ArrowUpRight
-                      className="shrink-0 text-muted-foreground group-hover:text-primary"
-                      size={18}
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                    {article.summary}
-                  </p>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
     </main>
   );
 }

@@ -143,9 +143,8 @@ test("buildSearchDocuments derives honest searchable metadata from published rec
   const docs = buildSearchDocuments({
     gpus: [gpu],
     models: [model],
-    benchmarks: [benchmark],
   });
-  expect(docs).toHaveLength(3);
+  expect(docs).toHaveLength(2);
 
   const gpuDoc = docs.find((doc) => doc.type === "hardware");
   expect(gpuDoc).toMatchObject({
@@ -173,28 +172,14 @@ test("buildSearchDocuments derives honest searchable metadata from published rec
   expect(modelDoc?.summary).toContain("Fixture Llama 8B Instruct");
   expect(modelDoc?.summary).toContain("bfloat16");
   expect(modelDoc?.keywords).toContain("fixture-llama-8b-instruct");
-
-  const benchmarkDoc = docs.find((doc) => doc.type === "benchmark");
-  expect(benchmarkDoc).toMatchObject({
-    id: `benchmark_${benchmarkId}`,
-    recordId: benchmarkId,
-    title: "Fixture Throughput",
-    subtitle: "Version 1.0 · tokens per second (tok/s)",
-    href: "/benchmarks/fixture-throughput",
-  });
-  expect(benchmarkDoc?.summary).toBe("1 verified result across 1 scope");
-  expect(benchmarkDoc?.keywords).toContain("Fixture RTX 9090");
-  expect(benchmarkDoc?.keywords).toContain("Single GPU FP16");
 });
 
-test("buildSearchDocuments indexes reviewed technologies, articles, and market observations", () => {
+test("buildSearchDocuments indexes technologies and market observations", () => {
   const technologyId = crypto.randomUUID();
-  const articleId = crypto.randomUUID();
   const observationId = crypto.randomUUID();
   const docs = buildSearchDocuments({
     gpus: [],
     models: [],
-    benchmarks: [],
     technologies: [
       {
         id: technologyId,
@@ -202,18 +187,6 @@ test("buildSearchDocuments indexes reviewed technologies, articles, and market o
         slug: "high-bandwidth-memory",
         category: "Memory",
         summary: "Stacked DRAM for accelerators.",
-      },
-    ],
-    articles: [
-      {
-        id: articleId,
-        title: "Understanding HBM",
-        slug: "understanding-hbm",
-        summary: "How stacked DRAM changes accelerator design.",
-        body: "## Stacking\n\nHBM uses **stacked DRAM**.",
-        author: "MatrixBase Editorial",
-        publishedOn: "2026-02-01",
-        technologyId,
       },
     ],
     marketObservations: [
@@ -230,7 +203,7 @@ test("buildSearchDocuments indexes reviewed technologies, articles, and market o
     ],
   });
 
-  expect(docs).toHaveLength(3);
+  expect(docs).toHaveLength(2);
   const technologyDoc = docs.find((doc) => doc.type === "technology");
   expect(technologyDoc).toMatchObject({
     id: `technology_${technologyId}`,
@@ -238,21 +211,11 @@ test("buildSearchDocuments indexes reviewed technologies, articles, and market o
     subtitle: "Memory",
     href: "/technologies/high-bandwidth-memory",
   });
-  const articleDoc = docs.find((doc) => doc.type === "article");
-  expect(articleDoc).toMatchObject({
-    id: `article_${articleId}`,
-    recordId: articleId,
-    href: "/articles/understanding-hbm",
-    subtitle: "MatrixBase Editorial · 2026-02-01",
-  });
-  expect(
-    articleDoc?.keywords?.some((keyword) => keyword.includes("stacked DRAM")),
-  ).toBe(true);
   const observationDoc = docs.find((doc) => doc.type === "marketObservation");
   expect(observationDoc).toMatchObject({
     id: `marketObservation_${observationId}`,
     recordId: observationId,
-    href: "/market-observations/accelerator-memory-pricing",
+    href: "/news/accelerator-memory-pricing",
   });
   expect(observationDoc?.keywords).toContain("AI accelerators");
 });
@@ -418,15 +381,13 @@ test("reindex configures the index, replaces documents, and reports counts", asy
   });
   const result = await index.reindex();
   expect(calls).toEqual(["settings", "delete-all", "upsert"]);
-  expect(upserted).toHaveLength(3);
+  expect(upserted).toHaveLength(2);
   expect(result).toEqual({
-    documents: 3,
+    documents: 2,
     byType: {
       hardware: 1,
       aiModel: 1,
-      benchmark: 1,
       technology: 0,
-      article: 0,
       marketObservation: 0,
     },
   });
@@ -494,10 +455,4 @@ test("syncPublishedRecord updates or removes only affected documents", async () 
   expect(mutations[0]?.path).toBe(
     `/indexes/test_idx/documents/hardware_${missingId}`,
   );
-
-  mutations.length = 0;
-  await index.syncPublishedRecord("benchmarkResult", resultId);
-  expect(mutations).toHaveLength(1);
-  const benchmarkBatch = mutations[0]?.body as { id: string }[];
-  expect(benchmarkBatch[0]?.id).toBe(`benchmark_${benchmarkId}`);
 });

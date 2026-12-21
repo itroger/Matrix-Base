@@ -58,7 +58,15 @@ test("SearchQuery trims terms, coerces pagination, and rejects invalid filters",
       offset: "10",
     }),
   ).toEqual({ q: "llama", type: "aiModel", limit: 5, offset: 10 });
-  expect(SearchQuery.parse({ q: "hbm", type: "article" }).type).toBe("article");
+  expect(SearchQuery.parse({ q: "hbm", type: "technology" }).type).toBe(
+    "technology",
+  );
+  expect(SearchQuery.safeParse({ q: "hbm", type: "article" }).success).toBe(
+    false,
+  );
+  expect(SearchQuery.safeParse({ q: "hbm", type: "benchmark" }).success).toBe(
+    false,
+  );
   expect(SearchQuery.safeParse({ q: "   " }).success).toBe(false);
   expect(SearchQuery.safeParse({ q: "rtx", type: "cpu" }).success).toBe(false);
   expect(SearchQuery.safeParse({ q: "rtx", limit: "100" }).success).toBe(false);

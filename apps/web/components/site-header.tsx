@@ -18,19 +18,11 @@ export function SiteHeader() {
   const primaryLinks = [
     { href: "/hardware", label: tNav("hardware") },
     { href: "/models", label: tNav("models") },
-    { href: "/benchmarks", label: tNav("benchmarks") },
     { href: "/technologies", label: tNav("technologies") },
-    { href: "/articles", label: tNav("articles") },
-    { href: "/market-observations", label: tNav("market") },
+    { href: "/news", label: tNav("news") },
   ];
 
-  const workspaceLinks = [
-    { href: "/compare", label: tNav("compare") },
-    { href: "/assistant", label: tNav("assistant") },
-    { href: "/submit", label: tNav("submit") },
-    { href: "/audit", label: tNav("audit") },
-    { href: "/review", label: tNav("review") },
-  ];
+  const workspaceLinks = [{ href: "/assistant", label: tNav("assistant") }];
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);

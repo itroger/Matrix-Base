@@ -19,9 +19,7 @@ type SearchPageParams = {
 const VALID_TYPES = [
   "hardware",
   "aiModel",
-  "benchmark",
   "technology",
-  "article",
   "marketObservation",
 ] as const;
 

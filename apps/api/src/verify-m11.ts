@@ -51,9 +51,6 @@ const logEntries: RequestLogEntry[] = [];
 
 const app = createApp(database.ready, {
   catalog: createCatalogService(database.db),
-  evidence,
-  comments,
-  audit,
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },

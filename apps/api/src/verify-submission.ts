@@ -28,8 +28,6 @@ const submitterId = "00000000-0000-4000-8000-000000001701";
 const generator = createSubmissionService(database.db);
 const audit = createAuditService(database.db);
 const app = createApp(database.ready, {
-  submissions: generator,
-  audit,
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },

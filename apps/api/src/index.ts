@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { createDatabase } from "@matrixbase/database";
 import { createApp } from "./app";
 import {
@@ -23,23 +22,13 @@ import {
 } from "./services/cache-service";
 import { createCatalogQualityService } from "./services/catalog-quality-service";
 import { createCatalogService } from "./services/catalog-service";
-import {
-  createAuditService,
-  createCommentService,
-} from "./services/collaboration-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
-import {
-  createEvidenceService,
-  createLocalEvidenceStore,
-  createS3EvidenceStore,
-} from "./services/evidence-service";
 import { createJobRunReader } from "./services/job-queue";
 import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
 import { createSemanticService } from "./services/semantic-service";
-import { createSubmissionService } from "./services/submission-service";
 
 const port = Number(Bun.env.API_PORT ?? 4000);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -124,32 +113,7 @@ const catalog = rawCatalog
     })
   : undefined;
 
-const evidenceStore =
-  Bun.env.EVIDENCE_S3_BUCKET && Bun.env.EVIDENCE_S3_ENDPOINT
-    ? createS3EvidenceStore({
-        endpoint: Bun.env.EVIDENCE_S3_ENDPOINT,
-        bucket: Bun.env.EVIDENCE_S3_BUCKET,
-        ...(Bun.env.EVIDENCE_S3_REGION
-          ? { region: Bun.env.EVIDENCE_S3_REGION }
-          : {}),
-        ...(Bun.env.EVIDENCE_S3_ACCESS_KEY_ID
-          ? { accessKeyId: Bun.env.EVIDENCE_S3_ACCESS_KEY_ID }
-          : {}),
-        ...(Bun.env.EVIDENCE_S3_SECRET_ACCESS_KEY
-          ? { secretAccessKey: Bun.env.EVIDENCE_S3_SECRET_ACCESS_KEY }
-          : {}),
-      })
-    : createLocalEvidenceStore(
-        Bun.env.EVIDENCE_STORE_DIR ??
-          resolve(import.meta.dir, "../../../.matrixbase/evidence"),
-      );
-const evidence = database
-  ? createEvidenceService({ db: database.db, store: evidenceStore })
-  : undefined;
 const jobRuns = database ? createJobRunReader(database.db) : undefined;
-const comments = database ? createCommentService(database.db) : undefined;
-const audit = database ? createAuditService(database.db) : undefined;
-const submissions = database ? createSubmissionService(database.db) : undefined;
 const quality = database
   ? createCatalogQualityService({
       db: database.db,
@@ -197,13 +161,9 @@ const statusDependencies = [
 const app = createApp(readinessProbe, {
   catalog,
   quality,
-  submissions,
   search,
   semanticSearch,
   assistant,
-  evidence,
-  comments,
-  audit,
   jobRuns,
   dependencies: statusDependencies,
   resolveActor: createCompositeActorResolver(resolvers),

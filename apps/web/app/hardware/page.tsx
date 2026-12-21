@@ -2,7 +2,7 @@ import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
 import { Skeleton } from "@matrixbase/ui/components/skeleton";
-import { ArrowLeft, GitCompareArrows } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -30,7 +30,7 @@ export default async function HardwarePage() {
         {tCommon("backToMatrixBase")}
       </Link>
 
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="mt-6">
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
@@ -46,13 +46,6 @@ export default async function HardwarePage() {
             {t("description")}
           </p>
         </div>
-        <Link
-          href="/compare"
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          <GitCompareArrows size={14} aria-hidden="true" />
-          {t("compareLink")}
-        </Link>
       </div>
 
       {result.status === "unavailable" ? (

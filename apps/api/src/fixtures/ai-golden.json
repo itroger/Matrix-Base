@@ -41,20 +41,6 @@
       "query": "Gemma 2 9B IT 模型",
       "expectedType": "aiModel",
       "expectedSlug": "gemma-2"
-    },
-    {
-      "id": "en-benchmark-mlperf",
-      "language": "en",
-      "query": "MLPerf Inference v5.0 Llama 2 70B offline throughput",
-      "expectedType": "benchmark",
-      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline"
-    },
-    {
-      "id": "zh-benchmark-mlperf",
-      "language": "zh",
-      "query": "MLPerf 离线推理吞吐量",
-      "expectedType": "benchmark",
-      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline"
     }
   ],
   "assistant": [
@@ -73,14 +59,6 @@
       "expectedType": "hardware",
       "expectedSlug": "nvidia-b200-sxm",
       "mustMention": ["B200", "HBM"]
-    },
-    {
-      "id": "assistant-en-benchmark",
-      "language": "en",
-      "question": "Summarize the MLPerf Inference v5.0 Llama 2 70B offline benchmark result.",
-      "expectedType": "benchmark",
-      "expectedSlug": "mlperf-inference-v5-0-llama2-70b-offline",
-      "mustMention": ["MLPerf"]
     },
     {
       "id": "assistant-zh-model",

@@ -120,7 +120,9 @@ export function createSemanticService(options: {
       let countRows: Record<string, unknown>[];
       try {
         const literal = vectorLiteral(queryEmbedding);
-        const typeFilter = query.type ? sql`WHERE type = ${query.type}` : sql``;
+        const typeFilter = query.type
+          ? sql`WHERE type = ${query.type}`
+          : sql`WHERE type IN ('hardware', 'aiModel', 'technology', 'marketObservation')`;
         const result = await db.execute(sql`
           SELECT id, type, record_id, slug, title, subtitle, summary, href,
                  1 - (embedding <=> ${literal}::text::vector) AS similarity
@@ -259,9 +261,7 @@ export function createSemanticService(options: {
       const byType: Record<SearchType, number> = {
         hardware: 0,
         aiModel: 0,
-        benchmark: 0,
         technology: 0,
-        article: 0,
         marketObservation: 0,
       };
       for (const document of documents) {

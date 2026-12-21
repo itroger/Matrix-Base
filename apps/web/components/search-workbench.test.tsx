@@ -65,18 +65,18 @@ test("SearchWorkbench queries MSW and renders type-filtered results", async () =
       const url = new URL(request.url);
       requests.push(url.search);
       const type = url.searchParams.get("type");
-      if (type === "article") {
+      if (type === "marketObservation") {
         return HttpResponse.json({
           query: url.searchParams.get("q") ?? "",
           items: [
             {
-              type: "article",
+              type: "marketObservation",
               recordId: crypto.randomUUID(),
-              slug: "understanding-hbm",
-              title: "Understanding HBM",
-              subtitle: "MatrixBase Editorial · 2026-02-01",
-              summary: "How stacked DRAM changes accelerator design.",
-              href: "/articles/understanding-hbm",
+              slug: "hbm-market-update",
+              title: "HBM Supply Update",
+              subtitle: "Memory · MatrixBase Analyst · 2026-02-01",
+              summary: "Dated analyst note on stacked DRAM supply.",
+              href: "/news/hbm-market-update",
             },
           ],
           total: 1,
@@ -119,14 +119,15 @@ test("SearchWorkbench queries MSW and renders type-filtered results", async () =
   );
   expect(requests.some((query) => query.includes("q=hbm"))).toBe(true);
 
-  await user.click(screen.getByRole("button", { name: "Articles" }));
-  const articleLink = await screen.findByRole("link", {
-    name: /Understanding HBM/i,
+  await user.click(screen.getByRole("button", { name: "News" }));
+  const newsLink = await screen.findByRole("link", {
+    name: /HBM Supply Update/i,
   });
-  expect(articleLink.getAttribute("href")).toBe("/articles/understanding-hbm");
+  expect(newsLink.getAttribute("href")).toBe("/news/hbm-market-update");
   expect(
     requests.some(
-      (query) => query.includes("q=hbm") && query.includes("type=article"),
+      (query) =>
+        query.includes("q=hbm") && query.includes("type=marketObservation"),
     ),
   ).toBe(true);
 });

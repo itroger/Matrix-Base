@@ -61,13 +61,13 @@ test("AssistantPanel submits questions and renders grounded citations", async ()
         answer: `Grounded answer for: ${body.question} [1]`,
         citations: [
           {
-            type: "benchmark",
+            type: "technology",
             recordId: crypto.randomUUID(),
-            slug: "mlperf-inference-v5-0-llama2-70b-offline",
-            title: "MLPerf Inference v5.0 Datacenter Llama 2 70B Offline",
-            subtitle: "Version 5.0 · Offline throughput (tokens/s)",
-            summary: "1 verified result across 1 scope",
-            href: "/benchmarks/mlperf-inference-v5-0-llama2-70b-offline",
+            slug: "high-bandwidth-memory",
+            title: "High Bandwidth Memory",
+            subtitle: "Memory",
+            summary: "Stacked DRAM for accelerators.",
+            href: "/technologies/high-bandwidth-memory",
           },
         ],
         grounded: true,
@@ -80,17 +80,17 @@ test("AssistantPanel submits questions and renders grounded citations", async ()
   const input = screen.getByRole("textbox", {
     name: /ask the matrixbase assistant/i,
   });
-  await user.type(input, "What did MLPerf report?");
+  await user.type(input, "What is HBM?");
   await user.click(screen.getByRole("button", { name: "Ask" }));
 
   expect(
-    await screen.findByText(/Grounded answer for: What did MLPerf report\?/),
+    await screen.findByText(/Grounded answer for: What is HBM\?/),
   ).toBeTruthy();
   const citation = await screen.findByRole("link", {
-    name: /MLPerf Inference v5.0 Datacenter Llama 2 70B Offline/i,
+    name: /High Bandwidth Memory/i,
   });
   expect(citation.getAttribute("href")).toBe(
-    "/benchmarks/mlperf-inference-v5-0-llama2-70b-offline",
+    "/technologies/high-bandwidth-memory",
   );
 });
 

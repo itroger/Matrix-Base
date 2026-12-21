@@ -195,7 +195,6 @@ try {
   assert.ok(firstReindex.documents >= 2);
   assert.ok(firstReindex.embedded >= 2);
   assert.ok(firstReindex.byType.technology >= 1);
-  assert.ok(firstReindex.byType.article >= 1);
 
   const secondReindex = await semanticService.reindex();
   assert.equal(secondReindex.embedded, 0);
@@ -210,7 +209,7 @@ try {
     (item) => item.recordId === articleId,
   );
   assert.ok(articleHit, "Expected fixture article in semantic results");
-  assert.equal(articleHit?.type, "article");
+  assert.equal(articleHit?.type, "technology");
   assert.equal(articleHit?.href, `/articles/${articleSlug}`);
   assert.ok((articleHit?.similarity ?? 0) > 0);
 
@@ -234,7 +233,7 @@ try {
   assert.equal(semanticApi.limit, 5);
   assert.ok(
     semanticApi.items.some(
-      (item) => item.type === "article" && item.recordId === articleId,
+      (item) => item.type === "technology" && item.recordId === technologyId,
     ),
   );
   assert.equal((await app.request("/api/v1/search/semantic")).status, 400);
@@ -253,7 +252,7 @@ try {
   assert.ok(
     answer.citations.some(
       (citation) =>
-        citation.type === "article" && citation.recordId === articleId,
+        citation.type === "technology" && citation.recordId === technologyId,
     ),
   );
   assert.equal(generatorCalls, 1);

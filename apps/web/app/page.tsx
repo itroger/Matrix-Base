@@ -4,9 +4,7 @@ import { Card } from "@matrixbase/ui/components/card";
 import { Input } from "@matrixbase/ui/components/input";
 import {
   ArrowUpRight,
-  ChartNoAxesCombined,
   Cpu,
-  FileText,
   Layers3,
   Network,
   Search,
@@ -15,25 +13,20 @@ import {
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import {
-  fetchCatalogArticles,
-  fetchCatalogBenchmarks,
   fetchCatalogGpus,
   fetchCatalogModels,
   fetchCatalogTechnologies,
-  fetchMarketObservations,
+  fetchNews,
 } from "../lib/api";
 
 export default async function Home() {
   const t = await getTranslations("Home");
-  const [gpus, models, benchmarks, technologies, articles, observations] =
-    await Promise.all([
-      fetchCatalogGpus(),
-      fetchCatalogModels(),
-      fetchCatalogBenchmarks(),
-      fetchCatalogTechnologies(),
-      fetchCatalogArticles(),
-      fetchMarketObservations(),
-    ]);
+  const [gpus, models, technologies, observations] = await Promise.all([
+    fetchCatalogGpus(),
+    fetchCatalogModels(),
+    fetchCatalogTechnologies(),
+    fetchNews(),
+  ]);
 
   const stats = [
     {
@@ -47,24 +40,14 @@ export default async function Home() {
       href: "/models",
     },
     {
-      label: t("statBenchmarks"),
-      count: benchmarks.status === "ok" ? benchmarks.data.length : null,
-      href: "/benchmarks",
-    },
-    {
       label: t("statTechnologies"),
       count: technologies.status === "ok" ? technologies.data.length : null,
       href: "/technologies",
     },
     {
-      label: t("statArticles"),
-      count: articles.status === "ok" ? articles.data.length : null,
-      href: "/articles",
-    },
-    {
-      label: t("statMarket"),
+      label: t("statNews"),
       count: observations.status === "ok" ? observations.data.length : null,
-      href: "/market-observations",
+      href: "/news",
     },
   ];
   const statsAvailable = stats.some((stat) => stat.count !== null);
@@ -87,14 +70,6 @@ export default async function Home() {
       icon: Layers3,
     },
     {
-      href: "/benchmarks",
-      key: "benchmarks",
-      title: t("sections.benchmarks.title"),
-      detail: t("sections.benchmarks.detail"),
-      count: benchmarks.status === "ok" ? benchmarks.data.length : null,
-      icon: ChartNoAxesCombined,
-    },
-    {
       href: "/technologies",
       key: "technologies",
       title: t("sections.technologies.title"),
@@ -103,18 +78,10 @@ export default async function Home() {
       icon: Network,
     },
     {
-      href: "/articles",
-      key: "articles",
-      title: t("sections.articles.title"),
-      detail: t("sections.articles.detail"),
-      count: articles.status === "ok" ? articles.data.length : null,
-      icon: FileText,
-    },
-    {
-      href: "/market-observations",
-      key: "market",
-      title: t("sections.market.title"),
-      detail: t("sections.market.detail"),
+      href: "/news",
+      key: "news",
+      title: t("sections.news.title"),
+      detail: t("sections.news.detail"),
       count: observations.status === "ok" ? observations.data.length : null,
       icon: TrendingUp,
     },
@@ -204,7 +171,7 @@ export default async function Home() {
             <p className="text-xs text-muted-foreground">{t("statsNote")}</p>
           </div>
           {statsAvailable ? (
-            <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {stats.map((stat) => (
                 <Link
                   key={stat.label}

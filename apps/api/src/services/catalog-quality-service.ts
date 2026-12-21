@@ -531,9 +531,7 @@ export function createCatalogQualityService(
     const expectedDocuments = buildSearchDocuments({
       gpus,
       models,
-      benchmarks,
       technologies,
-      articles,
       marketObservations: observations,
     });
 

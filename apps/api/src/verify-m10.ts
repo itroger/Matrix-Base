@@ -67,7 +67,6 @@ const jobRunReader = createJobRunReader(database.db);
 const app = createApp(database.ready, {
   catalog: rawCatalog,
   search: searchIndex,
-  evidence,
   jobRuns: jobRunReader,
   resolveActor: createBearerActorResolver(
     JSON.stringify({

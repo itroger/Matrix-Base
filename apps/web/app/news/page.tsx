@@ -1,16 +1,16 @@
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowLeft, ArrowUpRight, FileText } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { fetchCatalogArticles } from "../../lib/api";
+import { fetchNews } from "../../lib/api";
 
 export const dynamic = "force-dynamic";
 
-export default async function ArticlesPage() {
-  const t = await getTranslations("Articles");
-  const result = await fetchCatalogArticles();
+export default async function NewsPage() {
+  const t = await getTranslations("News");
+  const result = await fetchNews();
 
   return (
     <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
@@ -48,25 +48,25 @@ export default async function ArticlesPage() {
         </Card>
       ) : (
         <section className="mt-8 grid gap-4 sm:grid-cols-2">
-          {result.data.map((article) => (
+          {result.data.map((observation) => (
             <Link
-              key={article.id}
-              href={`/articles/${article.slug}`}
+              key={observation.id}
+              href={`/news/${observation.slug}`}
               className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <Card className="h-full p-6 transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-primary/60 group-hover:shadow-sm">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="rounded-lg bg-secondary p-2.5 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                      <FileText size={20} aria-hidden="true" />
+                      <TrendingUp size={20} aria-hidden="true" />
                     </div>
                     <div>
                       <Badge variant="outline" className="mb-1 text-[11px]">
-                        {t("byAuthor", { author: article.author })} ·{" "}
-                        {t("publishedOn", { date: article.publishedOn })}
+                        {observation.topic} ·{" "}
+                        {t("byAnalyst", { analyst: observation.analyst })}
                       </Badge>
                       <h2 className="text-lg font-semibold tracking-tight">
-                        {article.title}
+                        {observation.title}
                       </h2>
                     </div>
                   </div>
@@ -77,7 +77,10 @@ export default async function ArticlesPage() {
                   />
                 </div>
                 <p className="mt-4 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
-                  {article.summary}
+                  {observation.summary}
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {t("observedOn", { date: observation.observedOn })}
                 </p>
               </Card>
             </Link>

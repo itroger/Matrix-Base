@@ -3,12 +3,7 @@ import {
   ApiErrorResponse,
   AssistantAnswer,
   AssistantQuestion,
-  AuditEventListResponse,
   AuthActorResponse,
-  CatalogArticleItem,
-  CatalogArticleListResponse,
-  CatalogBenchmarkItem,
-  CatalogBenchmarkListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
   CatalogMarketObservationItem,
@@ -18,17 +13,7 @@ import {
   CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
-  CreateRevisionRequest,
-  CreateSubmissionRequest,
-  CreateSubmissionResponse,
-  EvidenceArtifact,
-  EvidenceArtifactListResponse,
   JobRunListResponse,
-  PublishRecordRequest,
-  PublishRecordResponse,
-  ReviewDecisionRequest,
-  RevisionComment,
-  RevisionCommentListResponse,
   RevisionListResponse,
   SearchResponse,
   SemanticSearchResponse,
@@ -72,7 +57,7 @@ export function buildOpenApiDocument() {
       title: "MatrixBase API",
       version: "0.1.0",
       description:
-        "Data-driven hardware, AI model, and benchmark catalog API with field-level provenance and review workflows.",
+        "Data-driven hardware, AI model, and technology catalog API with field-level provenance.",
     },
     servers: [{ url: "/" }],
     components: {
@@ -81,14 +66,14 @@ export function buildOpenApiDocument() {
           type: "http",
           scheme: "bearer",
           description:
-            "Server-issued bearer token mapped to a verified actor identity and role (submitter, reviewer, admin).",
+            "Server-issued bearer token mapped to a verified actor identity and role.",
         },
         sessionCookie: {
           type: "apiKey",
           in: "cookie",
           name: "better-auth.session_token",
           description:
-            "Better Auth HTTP-only session cookie bound to an auth_users record and role.",
+            "Better Auth HTTP-only session cookie bound to a user session.",
         },
       },
       schemas: {
@@ -96,35 +81,20 @@ export function buildOpenApiDocument() {
         ApiErrorResponse: toSchema(ApiErrorResponse),
         AuthActorResponse: toSchema(AuthActorResponse),
         DataRevision: toSchema(DataRevision),
-        CreateRevisionRequest: toSchema(CreateRevisionRequest),
-        CreateSubmissionRequest: toSchema(CreateSubmissionRequest),
-        CreateSubmissionResponse: toSchema(CreateSubmissionResponse),
-        ReviewDecisionRequest: toSchema(ReviewDecisionRequest),
-        PublishRecordRequest: toSchema(PublishRecordRequest),
-        PublishRecordResponse: toSchema(PublishRecordResponse),
         RevisionListResponse: toSchema(RevisionListResponse),
         CatalogGpuItem: toSchema(CatalogGpuItem),
         CatalogQualityReport: toSchema(CatalogQualityReport),
         CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
         CatalogModelItem: toSchema(CatalogModelItem),
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
-        CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
-        CatalogBenchmarkListResponse: toSchema(CatalogBenchmarkListResponse),
         CatalogTechnologyItem: toSchema(CatalogTechnologyItem),
         CatalogTechnologyListResponse: toSchema(CatalogTechnologyListResponse),
-        CatalogArticleItem: toSchema(CatalogArticleItem),
-        CatalogArticleListResponse: toSchema(CatalogArticleListResponse),
         CatalogMarketObservationItem: toSchema(CatalogMarketObservationItem),
         CatalogMarketObservationListResponse: toSchema(
           CatalogMarketObservationListResponse,
         ),
         SearchResponse: toSchema(SearchResponse),
-        EvidenceArtifact: toSchema(EvidenceArtifact),
-        EvidenceArtifactListResponse: toSchema(EvidenceArtifactListResponse),
         JobRunListResponse: toSchema(JobRunListResponse),
-        RevisionComment: toSchema(RevisionComment),
-        RevisionCommentListResponse: toSchema(RevisionCommentListResponse),
-        AuditEventListResponse: toSchema(AuditEventListResponse),
         SemanticSearchResponse: toSchema(SemanticSearchResponse),
         AssistantQuestion: toSchema(AssistantQuestion),
         AssistantAnswer: toSchema(AssistantAnswer),
@@ -251,80 +221,6 @@ export function buildOpenApiDocument() {
             },
           },
         },
-        post: {
-          summary: "Submit a new pending field revision",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/CreateRevisionRequest" },
-              },
-            },
-          },
-          responses: {
-            "201": {
-              description: "Revision stored as pending",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/DataRevision" },
-                },
-              },
-            },
-            "400": { description: "Validation error" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Insufficient permissions" },
-            "409": { description: "Source snapshot or predecessor conflict" },
-          },
-        },
-      },
-      "/api/v1/submissions": {
-        post: {
-          summary:
-            "Atomically submit all pending field revisions for a new content record with idempotency",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  $ref: "#/components/schemas/CreateSubmissionRequest",
-                },
-              },
-            },
-          },
-          responses: {
-            "201": {
-              description:
-                "All pending field revisions created atomically for the new record",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/CreateSubmissionResponse",
-                  },
-                },
-              },
-            },
-            "200": {
-              description:
-                "Idempotent replay of an already committed submission",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/CreateSubmissionResponse",
-                  },
-                },
-              },
-            },
-            "400": { description: "Validation error" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Submitter role required" },
-            "409": {
-              description:
-                "Idempotency conflict, source snapshot conflict, or database conflict; no partial writes persist",
-            },
-          },
-        },
       },
       "/api/v1/revisions/{id}": {
         get: {
@@ -347,78 +243,6 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "Revision not found" },
-          },
-        },
-      },
-      "/api/v1/revisions/{id}/review": {
-        post: {
-          summary: "Verify or reject a pending field revision (terminal)",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/ReviewDecisionRequest" },
-              },
-            },
-          },
-          responses: {
-            "200": {
-              description: "Revision transitioned to verified or rejected",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/DataRevision" },
-                },
-              },
-            },
-            "400": { description: "Validation error" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Reviewer role required" },
-            "404": { description: "Revision not found" },
-            "409": {
-              description:
-                "Terminal status, chronology error, or stale predecessor",
-            },
-          },
-        },
-      },
-      "/api/v1/publish": {
-        post: {
-          summary: "Atomically publish verified field revisions for a record",
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: { $ref: "#/components/schemas/PublishRecordRequest" },
-              },
-            },
-          },
-          responses: {
-            "200": {
-              description: "Record published from verified revisions",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/PublishRecordResponse",
-                  },
-                },
-              },
-            },
-            "401": { description: "Authentication required" },
-            "403": { description: "Reviewer role required" },
-            "409": { description: "Unique constraint conflict" },
-            "422": {
-              description: "Incomplete verified evidence or invalid reference",
-            },
           },
         },
       },
@@ -522,23 +346,6 @@ export function buildOpenApiDocument() {
           },
         },
       },
-      "/api/v1/catalog/benchmarks": {
-        get: {
-          summary: "List published benchmarks and their verified results",
-          responses: {
-            "200": {
-              description: "Published benchmark catalog items",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/CatalogBenchmarkListResponse",
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
       "/api/v1/search": {
         get: {
           summary:
@@ -614,199 +421,6 @@ export function buildOpenApiDocument() {
           },
         },
       },
-      "/api/v1/revisions/{id}/evidence": {
-        get: {
-          summary: "List archived raw evidence artifacts for a revision",
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Evidence artifact metadata",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/EvidenceArtifactListResponse",
-                  },
-                },
-              },
-            },
-          },
-        },
-        post: {
-          summary:
-            "Upload a raw evidence snapshot (bytes) for a revision into object storage",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-            {
-              name: "filename",
-              in: "query",
-              schema: { type: "string", maxLength: 255 },
-            },
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              "application/octet-stream": {
-                schema: { type: "string", format: "binary" },
-              },
-            },
-          },
-          responses: {
-            "201": {
-              description: "Evidence artifact stored and hashed",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/EvidenceArtifact" },
-                },
-              },
-            },
-            "400": { description: "Invalid revision ID or empty payload" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Insufficient permissions" },
-            "404": { description: "Revision not found" },
-            "413": { description: "Evidence payload exceeds maximum size" },
-            "503": { description: "Evidence storage unavailable" },
-          },
-        },
-      },
-      "/api/v1/evidence/{id}": {
-        get: {
-          summary: "Download a raw evidence artifact by UUID",
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Raw evidence bytes",
-              content: {
-                "application/octet-stream": {
-                  schema: { type: "string", format: "binary" },
-                },
-              },
-            },
-            "404": { description: "Evidence artifact not found" },
-            "503": { description: "Evidence storage unavailable" },
-          },
-        },
-      },
-      "/api/v1/revisions/{id}/comments": {
-        get: {
-          summary: "List review discussion comments for a revision",
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Revision comments ordered oldest first",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/RevisionCommentListResponse",
-                  },
-                },
-              },
-            },
-            "400": { description: "Invalid revision ID" },
-          },
-        },
-        post: {
-          summary: "Add a review discussion comment to a revision",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            {
-              name: "id",
-              in: "path",
-              required: true,
-              schema: { type: "string", format: "uuid" },
-            },
-          ],
-          requestBody: {
-            required: true,
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  required: ["body"],
-                  properties: {
-                    body: { type: "string", minLength: 1, maxLength: 4000 },
-                  },
-                },
-              },
-            },
-          },
-          responses: {
-            "201": {
-              description: "Comment created",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/RevisionComment" },
-                },
-              },
-            },
-            "400": { description: "Validation error" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Insufficient permissions" },
-            "404": { description: "Revision not found" },
-          },
-        },
-      },
-      "/api/v1/audit": {
-        get: {
-          summary: "Query audit events (reviewer/admin)",
-          security: [{ bearerAuth: [] }],
-          parameters: [
-            { name: "action", in: "query", schema: { type: "string" } },
-            { name: "targetId", in: "query", schema: { type: "string" } },
-            {
-              name: "limit",
-              in: "query",
-              schema: {
-                type: "integer",
-                minimum: 1,
-                maximum: 100,
-                default: 50,
-              },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Audit events ordered newest first",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/AuditEventListResponse",
-                  },
-                },
-              },
-            },
-            "400": { description: "Invalid query parameters" },
-            "401": { description: "Authentication required" },
-            "403": { description: "Reviewer or admin role required" },
-          },
-        },
-      },
       "/api/v1/jobs/runs": {
         get: {
           summary: "List recent background job run records (admin)",
@@ -822,31 +436,6 @@ export function buildOpenApiDocument() {
             },
             "401": { description: "Authentication required" },
             "403": { description: "Admin role required" },
-          },
-        },
-      },
-      "/api/v1/catalog/benchmarks/{slug}": {
-        get: {
-          summary:
-            "Get a published benchmark by slug with verified results and provenance",
-          parameters: [
-            {
-              name: "slug",
-              in: "path",
-              required: true,
-              schema: { type: "string" },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Published benchmark record",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/CatalogBenchmarkItem" },
-                },
-              },
-            },
-            "404": { description: "Benchmark not found" },
           },
         },
       },
@@ -980,48 +569,6 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "Technology not found" },
-          },
-        },
-      },
-      "/api/v1/catalog/articles": {
-        get: {
-          summary: "List published MDX technical articles",
-          responses: {
-            "200": {
-              description: "Published article records",
-              content: {
-                "application/json": {
-                  schema: {
-                    $ref: "#/components/schemas/CatalogArticleListResponse",
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-      "/api/v1/catalog/articles/{slug}": {
-        get: {
-          summary:
-            "Get a published article by slug with optional technology and provenance",
-          parameters: [
-            {
-              name: "slug",
-              in: "path",
-              required: true,
-              schema: { type: "string" },
-            },
-          ],
-          responses: {
-            "200": {
-              description: "Published article record",
-              content: {
-                "application/json": {
-                  schema: { $ref: "#/components/schemas/CatalogArticleItem" },
-                },
-              },
-            },
-            "404": { description: "Article not found" },
           },
         },
       },

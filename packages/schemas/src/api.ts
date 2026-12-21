@@ -328,9 +328,7 @@ export type CatalogMarketObservationItem = z.infer<
 export const SearchTypeSchema = z.enum([
   "hardware",
   "aiModel",
-  "benchmark",
   "technology",
-  "article",
   "marketObservation",
 ]);
 export type SearchType = z.infer<typeof SearchTypeSchema>;

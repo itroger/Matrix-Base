@@ -21,17 +21,14 @@ export async function SiteFooter() {
           <Link href="/models" className="hover:text-foreground">
             {tNav("models")}
           </Link>
-          <Link href="/benchmarks" className="hover:text-foreground">
-            {tNav("benchmarks")}
+          <Link href="/technologies" className="hover:text-foreground">
+            {tNav("technologies")}
           </Link>
-          <Link href="/compare" className="hover:text-foreground">
-            {tNav("compare")}
+          <Link href="/news" className="hover:text-foreground">
+            {tNav("news")}
           </Link>
           <Link href="/assistant" className="hover:text-foreground">
             {tNav("assistant")}
-          </Link>
-          <Link href="/submit" className="hover:text-foreground">
-            {tNav("submit")}
           </Link>
         </div>
       </div>

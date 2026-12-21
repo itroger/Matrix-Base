@@ -7,22 +7,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MdxContent } from "../../../components/mdx-content";
-import {
-  fetchCatalogArticleBySlug,
-  fetchVerifiedRevisions,
-} from "../../../lib/api";
+import { fetchNewsBySlug, fetchVerifiedRevisions } from "../../../lib/api";
 
 export const dynamic = "force-dynamic";
 
-export default async function ArticleDetailPage({
+export default async function NewsDetailPage({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const t = await getTranslations("Articles");
+  const t = await getTranslations("News");
   const tCommon = await getTranslations("Common");
-  const result = await fetchCatalogArticleBySlug(slug);
+  const result = await fetchNewsBySlug(slug);
 
   if (result.status === "not_found") {
     notFound();
@@ -32,7 +29,7 @@ export default async function ArticleDetailPage({
     return (
       <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
         <Link
-          href="/articles"
+          href="/news"
           className={buttonVariants({
             variant: "ghost",
             size: "sm",
@@ -40,7 +37,7 @@ export default async function ArticleDetailPage({
           })}
         >
           <ArrowLeft size={14} aria-hidden="true" />
-          {t("backToArticles")}
+          {t("backToList")}
         </Link>
         <Card className="mt-8 p-8">
           <h1 className="text-xl font-semibold">{t("unavailableTitle")}</h1>
@@ -52,8 +49,11 @@ export default async function ArticleDetailPage({
     );
   }
 
-  const { article, technology, provenance } = result.data;
-  const revisions = await fetchVerifiedRevisions("article", article.id);
+  const { observation, provenance } = result.data;
+  const revisions = await fetchVerifiedRevisions(
+    "marketObservation",
+    observation.id,
+  );
   const revisionById = new Map<string, DataRevision>(
     revisions.map((rev) => [rev.id, rev]),
   );
@@ -61,7 +61,7 @@ export default async function ArticleDetailPage({
   return (
     <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
       <Link
-        href="/articles"
+        href="/news"
         className={buttonVariants({
           variant: "ghost",
           size: "sm",
@@ -69,38 +69,28 @@ export default async function ArticleDetailPage({
         })}
       >
         <ArrowLeft size={14} aria-hidden="true" />
-        {t("backToArticles")}
+        {t("backToList")}
       </Link>
 
       <header className="mt-6">
-        <Badge variant="outline">
-          {t("byAuthor", { author: article.author })} ·{" "}
-          {t("publishedOn", { date: article.publishedOn })}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="secondary">{observation.topic}</Badge>
+          <Badge variant="outline">
+            {t("byAnalyst", { analyst: observation.analyst })} ·{" "}
+            {t("observedOn", { date: observation.observedOn })}
+          </Badge>
+        </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          {article.title}
+          {observation.title}
         </h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-          {article.summary}
+          {observation.summary}
         </p>
-        {technology && (
-          <p className="mt-4 text-sm">
-            <span className="text-muted-foreground">
-              {t("linkedTechnology")}:
-            </span>{" "}
-            <Link
-              href={`/technologies/${technology.slug}`}
-              className="font-medium text-primary underline-offset-2 hover:underline"
-            >
-              {technology.name}
-            </Link>
-          </p>
-        )}
       </header>
 
       <article className="mt-8 border-t border-border pt-2">
         <MdxContent
-          source={article.body}
+          source={observation.body}
           fallbackTitle={t("renderFallbackTitle")}
         />
       </article>
