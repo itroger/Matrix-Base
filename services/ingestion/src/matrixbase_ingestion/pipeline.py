@@ -258,6 +258,7 @@ def build_gpu_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
         ("baseClockMHz", "MHz"),
         ("boostClockMHz", "MHz"),
         ("boardPowerW", "W"),
+        ("aiTops", "AI TOPS"),
     ]
     for field, default_unit in optional_float_fields:
         claim = s_data.get(field)

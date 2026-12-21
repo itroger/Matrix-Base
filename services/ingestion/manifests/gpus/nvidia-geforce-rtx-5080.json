@@ -49,6 +49,10 @@
     "shaderCores": {
       "rawValue": "10752",
       "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "1801",
+      "rawUnit": "AI TOPS"
     }
   }
 }

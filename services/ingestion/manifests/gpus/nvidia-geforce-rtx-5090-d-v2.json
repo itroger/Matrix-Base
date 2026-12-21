@@ -1,0 +1,58 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",
+    "retrievedAt": "2026-12-21T01:40:00Z",
+    "locator": "GeForce RTX 5090 D V2 Specifications — Blackwell Architecture (24 GB GDDR7, 384-bit, 21,760 CUDA Cores, 2,375 AI TOPS, 575 W)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA GeForce RTX 5090 D V2",
+    "slug": "nvidia-geforce-rtx-5090-d-v2",
+    "releasedOn": "2025-08-12"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "24",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "GDDR7",
+    "busWidthBits": {
+      "rawValue": "384",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "1344",
+      "rawUnit": "GB/s"
+    },
+    "baseClockMHz": {
+      "rawValue": "2017",
+      "rawUnit": "MHz"
+    },
+    "boostClockMHz": {
+      "rawValue": "2407",
+      "rawUnit": "MHz"
+    },
+    "boardPowerW": {
+      "rawValue": "575",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "21760",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "2375",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

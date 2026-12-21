@@ -47,6 +47,7 @@ FIXTURE_MANIFEST = {
         "busWidthBits": {"rawValue": "384", "rawUnit": "bits"},
         "bandwidthGBps": {"rawValue": "1792.0", "rawUnit": "GB/s"},
         "boardPowerW": {"rawValue": "450", "rawUnit": "W"},
+        "aiTops": {"rawValue": "3352", "rawUnit": "AI TOPS"},
     },
 }
 
@@ -93,6 +94,11 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(mem["value"], 24 * 1024**3)
         self.assertEqual(mem["rawValue"], "24")
         self.assertEqual(mem["rawUnit"], "GiB")
+
+        ai_tops = fields[("gpuSpecs", "aiTops")]
+        self.assertEqual(ai_tops["value"], 3352)
+        self.assertEqual(ai_tops["rawValue"], "3352")
+        self.assertEqual(ai_tops["rawUnit"], "AI TOPS")
 
         # Omitted optional fields are never substituted with zero
         self.assertNotIn(("gpuSpecs", "baseClockMHz"), fields)

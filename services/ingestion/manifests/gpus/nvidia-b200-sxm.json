@@ -24,6 +24,10 @@
       "rawUnit": "GB",
       "normalizedUnit": "GB"
     },
-    "memoryType": "HBM3e"
+    "memoryType": "HBM3e",
+    "aiTops": {
+      "rawValue": "18000",
+      "rawUnit": "AI TOPS"
+    }
   }
 }

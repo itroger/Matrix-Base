@@ -55,14 +55,29 @@ const columnHelper = createColumnHelper<typeof features, HardwareRow>();
 
 function parseSortParam(param: string): SortingState {
   const [id, dir] = param.split(":");
-  if (!id) return [{ id: "name", desc: false }];
-  return [{ id, desc: dir === "desc" }];
+  if (!id) return [{ id: "name", desc: true }];
+  return [{ id, desc: dir !== "asc" }];
 }
 
 function serializeSortState(state: SortingState): string {
   const first = state[0];
-  if (!first) return "name:asc";
+  if (!first) return "name:desc";
   return `${first.id}:${first.desc ? "desc" : "asc"}`;
+}
+
+function compareHardwareNames(
+  rowA: { getValue: (columnId: string) => unknown },
+  rowB: { getValue: (columnId: string) => unknown },
+  columnId: string,
+): number {
+  const a = String(rowA.getValue(columnId) ?? "");
+  const b = String(rowB.getValue(columnId) ?? "");
+  if (a !== b && a.startsWith(b)) return -1;
+  if (b.startsWith(a)) return 1;
+  return a.localeCompare(b, undefined, {
+    numeric: true,
+    sensitivity: "base",
+  });
 }
 
 export function HardwareCatalog({
@@ -88,7 +103,7 @@ export function HardwareCatalog({
   );
   const [sortParam, setSortParam] = useQueryState(
     "sort",
-    parseAsString.withDefault("name:asc"),
+    parseAsString.withDefault("name:desc"),
   );
 
   const manufacturers = useMemo(() => {
@@ -135,6 +150,7 @@ export function HardwareCatalog({
       [
         columnHelper.accessor("name", {
           header: t("colHardware"),
+          sortFn: compareHardwareNames,
           cell: (info) => (
             <Link
               href={`/hardware/${info.row.original.slug}`}
@@ -271,7 +287,12 @@ export function HardwareCatalog({
                       {header.isPlaceholder ? null : (
                         <button
                           type="button"
-                          onClick={header.column.getToggleSortingHandler()}
+                          onClick={() => {
+                            const nextDesc = sorted !== "desc";
+                            void setSortParam(
+                              `${header.column.id}:${nextDesc ? "desc" : "asc"}`,
+                            );
+                          }}
                           className="inline-flex cursor-pointer items-center gap-1.5 hover:text-foreground"
                         >
                           <table.FlexRender header={header} />
