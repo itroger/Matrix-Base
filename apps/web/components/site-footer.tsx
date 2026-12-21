@@ -1,9 +1,18 @@
-import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+"use client";
 
-export async function SiteFooter() {
-  const tHome = await getTranslations("Home");
-  const tNav = await getTranslations("Nav");
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { shouldHideSiteChrome } from "../lib/site-chrome";
+
+export function SiteFooter() {
+  const pathname = usePathname();
+  const tHome = useTranslations("Home");
+  const tNav = useTranslations("Nav");
+
+  if (shouldHideSiteChrome(pathname)) {
+    return null;
+  }
 
   return (
     <footer className="mt-auto border-t border-border bg-card/50">

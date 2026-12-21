@@ -1,4 +1,3 @@
-import type { DataRevision } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
@@ -7,7 +6,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MdxContent } from "../../../components/mdx-content";
-import { fetchNewsBySlug, fetchVerifiedRevisions } from "../../../lib/api";
+import { fetchNewsBySlug } from "../../../lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +17,6 @@ export default async function NewsDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("News");
-  const tCommon = await getTranslations("Common");
   const result = await fetchNewsBySlug(slug);
 
   if (result.status === "not_found") {
@@ -49,14 +47,7 @@ export default async function NewsDetailPage({
     );
   }
 
-  const { observation, provenance } = result.data;
-  const revisions = await fetchVerifiedRevisions(
-    "marketObservation",
-    observation.id,
-  );
-  const revisionById = new Map<string, DataRevision>(
-    revisions.map((rev) => [rev.id, rev]),
-  );
+  const { observation } = result.data;
 
   return (
     <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
@@ -94,41 +85,6 @@ export default async function NewsDetailPage({
           fallbackTitle={t("renderFallbackTitle")}
         />
       </article>
-
-      {Object.keys(provenance ?? {}).length > 0 && (
-        <Card className="mt-12 overflow-hidden">
-          <div className="border-b border-border px-6 py-4">
-            <h2 className="text-lg font-semibold">{t("provenanceTitle")}</h2>
-          </div>
-          <ul className="divide-y divide-border text-sm">
-            {Object.entries(provenance ?? {}).map(([field, revisionId]) => {
-              const rev = revisionById.get(revisionId);
-              if (!rev) return null;
-              return (
-                <li key={field} className="px-6 py-4">
-                  <div className="font-semibold">{field}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {tCommon("sourceProvenance", {
-                      kind: rev.source.kind,
-                      publisher: rev.source.publisher,
-                      locator: rev.source.locator,
-                    })}{" "}
-                    ·{" "}
-                    <a
-                      href={rev.source.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary underline-offset-2 hover:underline"
-                    >
-                      {tCommon("reference")}
-                    </a>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
     </main>
   );
 }

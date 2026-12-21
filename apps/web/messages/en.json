@@ -74,31 +74,28 @@
     "similarity": "similarity {score}"
   },
   "Technologies": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "Technologies",
-    "description": "Verified computing architectures, standards, and emerging techniques with field-level source provenance.",
+    "description": "Verified computing architectures, standards, and emerging techniques.",
     "emptyTitle": "No published technologies yet",
     "emptyBody": "Verified technology records will appear here once published.",
     "unavailableTitle": "Catalog service is currently unavailable",
     "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published technologies.",
-    "sourceLabel": "Source",
-    "provenanceTitle": "Field Source Provenance",
     "categoryLabel": "Category",
-    "backToTechnologies": "← Technologies"
+    "backToTechnologies": "Technologies"
   },
   "News": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "News",
-    "description": "Dated analyst notes on the computing and AI hardware industry, rendered from MDX with source provenance.",
+    "description": "Dated analyst notes on the computing and AI hardware industry, rendered from MDX.",
     "emptyTitle": "No published news yet",
     "emptyBody": "Verified news records will appear here once published.",
     "unavailableTitle": "Catalog service is currently unavailable",
     "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published news.",
-    "backToList": "← News",
+    "backToList": "News",
     "byAnalyst": "By {analyst}",
     "observedOn": "Published {date}",
     "topicLabel": "Topic",
-    "provenanceTitle": "News Source Provenance",
     "readObservation": "Read news",
     "renderFallbackTitle": "Unable to render MDX body"
   },
@@ -109,7 +106,7 @@
     "switchLabel": "Switch language"
   },
   "Assistant": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "AI Assistant",
     "description": "Ask grounded questions about verified, published hardware, AI models, technologies, and news. Answers are generated only from published records with citations.",
     "inputLabel": "Ask the MatrixBase assistant",
@@ -137,14 +134,11 @@
   "NotFound": {
     "title": "Page not found",
     "description": "The page or record you requested does not exist or is not published yet.",
-    "back": "← Back to MatrixBase"
+    "back": "Back to MatrixBase"
   },
   "Common": {
     "skipToContent": "Skip to main content",
-    "backToMatrixBase": "← MatrixBase",
-    "sourceProvenance": "Source ({kind}): {publisher} — {locator}",
-    "raw": "Raw: {value}",
-    "reference": "Reference",
+    "backToMatrixBase": "MatrixBase",
     "notPublished": "Not published",
     "slugLabel": "slug: {slug}",
     "loading": "Loading…",
@@ -156,7 +150,7 @@
   },
   "Hardware": {
     "title": "Hardware",
-    "description": "Verified GPU, CPU, and accelerator specifications with field-level source provenance.",
+    "description": "Verified GPU, CPU, and accelerator specifications.",
     "count": "{count, plural, one {# published GPU SKU} other {# published GPU SKUs}}",
     "unavailableTitle": "Catalog service is currently unavailable",
     "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published hardware records.",
@@ -167,7 +161,7 @@
     "bandwidth": "Bandwidth",
     "boostClock": "Boost Clock",
     "boardPower": "Board Power",
-    "backToHardware": "← Hardware",
+    "backToHardware": "Hardware",
     "detailUnavailableTitle": "Catalog service is currently unavailable",
     "detailUnavailableBody": "Unable to load hardware specifications from the MatrixBase API.",
     "released": "Released {date}",
@@ -192,18 +186,63 @@
     "colHardware": "Model",
     "colManufacturer": "Manufacturer",
     "colArchitecture": "Architecture",
-    "noMatch": "No published hardware matches your filter."
+    "noMatch": "No published hardware matches your filter.",
+    "topicsTitle": "Hardware Topics",
+    "topicsDescription": "Browse published graphics cards and hardware models by manufacturer topic.",
+    "topicCount": "{count, plural, one {# published GPU} other {# published GPUs}}",
+    "topicEmptyTitle": "No published hardware yet",
+    "topicEmptyBody": "No published {topic} hardware records yet.",
+    "backToTopics": "Hardware topics",
+    "topic": {
+      "nvidia": {
+        "name": "NVIDIA",
+        "description": "Browse published NVIDIA graphics card specifications."
+      },
+      "intel": {
+        "name": "INTEL",
+        "description": "Browse published INTEL graphics card specifications."
+      },
+      "amd": {
+        "name": "AMD",
+        "description": "Browse published AMD graphics card specifications."
+      },
+      "apple": {
+        "name": "APPLE",
+        "description": "Browse published APPLE graphics card specifications."
+      }
+    },
+    "backToNvidiaTopics": "Back",
+    "nvidiaTopicsDescription": "Browse NVIDIA graphics cards and computing platforms by use case.",
+    "nvidiaTopicEmptyBody": "No published {topic} hardware records yet.",
+    "nvidiaTopic": {
+      "geforce": {
+        "name": "GeForce",
+        "description": "GeForce RTX graphics cards for gaming and creation."
+      },
+      "rtx-pro": {
+        "name": "RTX PRO",
+        "description": "RTX PRO graphics cards for professional workstations and enterprise workloads."
+      },
+      "dgx-spark": {
+        "name": "DGX Spark",
+        "description": "DGX Spark platform for local AI development and inference."
+      },
+      "data-center-gpu": {
+        "name": "Data Center GPU",
+        "description": "NVIDIA GPUs for data centers and large-scale AI training and inference."
+      }
+    }
   },
   "Models": {
     "title": "AI Models",
-    "description": "Verified AI model families, parameter counts, precision, and context windows with field-level source provenance.",
+    "description": "Verified AI model families, parameter counts, precision, and context windows.",
     "count": "{models, plural, one {# model} other {# models}} · {variants, plural, one {# variant} other {# variants}}",
     "unavailableTitle": "Catalog service is currently unavailable",
     "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published AI models.",
     "emptyTitle": "No published models yet",
     "emptyBody": "Verified AI model and variant records will appear here once source revisions are published.",
     "loading": "Loading models table…",
-    "backToModels": "← AI Models",
+    "backToModels": "AI Models",
     "detailUnavailableTitle": "Catalog service is currently unavailable",
     "detailUnavailableBody": "Unable to load AI model records from the MatrixBase API.",
     "metaLabel": "{developer} · AI Model",

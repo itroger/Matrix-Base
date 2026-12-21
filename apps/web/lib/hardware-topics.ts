@@ -1,0 +1,78 @@
+import type { CatalogGpuItem } from "@matrixbase/schemas";
+
+export const HARDWARE_TOPICS = ["nvidia", "intel", "amd", "apple"] as const;
+
+export type HardwareTopic = (typeof HARDWARE_TOPICS)[number];
+
+const MANUFACTURER_ALIASES: Record<HardwareTopic, readonly string[]> = {
+  nvidia: ["nvidia"],
+  intel: ["intel"],
+  amd: ["amd", "advanced micro devices"],
+  apple: ["apple"],
+};
+
+export function isHardwareTopic(value: string): value is HardwareTopic {
+  return (HARDWARE_TOPICS as readonly string[]).includes(value);
+}
+
+export function filterGpusByTopic(
+  items: readonly CatalogGpuItem[],
+  topic: HardwareTopic,
+): CatalogGpuItem[] {
+  const aliases = MANUFACTURER_ALIASES[topic];
+  return items.filter(({ manufacturer }) => {
+    const slug = manufacturer.slug.trim().toLowerCase();
+    const name = manufacturer.name.trim().toLowerCase();
+    return aliases.some(
+      (alias) =>
+        slug === alias ||
+        name === alias ||
+        name.startsWith(`${alias} `) ||
+        name.includes(alias),
+    );
+  });
+}
+
+export const NVIDIA_TOPICS = [
+  "geforce",
+  "rtx-pro",
+  "dgx-spark",
+  "data-center-gpu",
+] as const;
+
+export type NvidiaTopic = (typeof NVIDIA_TOPICS)[number];
+
+export function isNvidiaTopic(value: string): value is NvidiaTopic {
+  return (NVIDIA_TOPICS as readonly string[]).includes(value);
+}
+
+export function classifyNvidiaGpu(item: CatalogGpuItem): NvidiaTopic {
+  const text = `${item.hardware.name} ${item.hardware.slug}`
+    .trim()
+    .toLowerCase();
+  if (text.includes("geforce")) return "geforce";
+  if (
+    text.includes("rtx pro") ||
+    text.includes("rtx-pro") ||
+    text.includes("rtxpro")
+  ) {
+    return "rtx-pro";
+  }
+  if (
+    text.includes("dgx spark") ||
+    text.includes("dgx-spark") ||
+    text.includes("dgxspark")
+  ) {
+    return "dgx-spark";
+  }
+  return "data-center-gpu";
+}
+
+export function filterGpusByNvidiaTopic(
+  items: readonly CatalogGpuItem[],
+  topic: NvidiaTopic,
+): CatalogGpuItem[] {
+  return filterGpusByTopic(items, "nvidia").filter(
+    (item) => classifyNvidiaGpu(item) === topic,
+  );
+}

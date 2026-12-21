@@ -1,4 +1,3 @@
-import type { DataRevision } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
@@ -8,43 +7,11 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   fetchCatalogModelBySlug,
-  fetchVerifiedRevisions,
   formatContextTokens,
   formatParameters,
 } from "../../../lib/api";
 
 export const dynamic = "force-dynamic";
-
-async function RevisionMeta({ rev }: { rev: DataRevision | undefined }) {
-  if (!rev) return null;
-  const tCommon = await getTranslations("Common");
-  return (
-    <div className="mt-1 text-xs text-muted-foreground">
-      <span>
-        {tCommon("sourceProvenance", {
-          kind: rev.source.kind,
-          publisher: rev.source.publisher,
-          locator: rev.source.locator,
-        })}
-      </span>
-      {" · "}
-      <span>
-        {tCommon("raw", {
-          value: `${rev.rawValue}${rev.rawUnit ? ` ${rev.rawUnit}` : ""}`,
-        })}
-      </span>
-      {" · "}
-      <a
-        href={rev.source.url}
-        target="_blank"
-        rel="noreferrer"
-        className="text-primary underline-offset-2 hover:underline"
-      >
-        {tCommon("reference")}
-      </a>
-    </div>
-  );
-}
 
 export default async function ModelDetailPage({
   params,
@@ -86,32 +53,7 @@ export default async function ModelDetailPage({
     );
   }
 
-  const { model, variants, provenance } = result.data;
-
-  const [modelRevisions, ...variantRevisionLists] = await Promise.all([
-    fetchVerifiedRevisions("aiModel", model.id),
-    ...variants.map(({ variant }) =>
-      fetchVerifiedRevisions("modelVariant", variant.id),
-    ),
-  ]);
-
-  const modelRevById = new Map<string, DataRevision>(
-    modelRevisions.map((rev) => [rev.id, rev]),
-  );
-
-  const variantRevById = new Map<string, DataRevision>();
-  for (const list of variantRevisionLists) {
-    for (const rev of list) {
-      variantRevById.set(rev.id, rev);
-    }
-  }
-
-  const modelNameRev = provenance?.name
-    ? modelRevById.get(provenance.name)
-    : undefined;
-  const developerRev = provenance?.developer
-    ? modelRevById.get(provenance.developer)
-    : undefined;
+  const { model, variants } = result.data;
   const notPublished = tCommon("notPublished");
 
   return (
@@ -135,7 +77,6 @@ export default async function ModelDetailPage({
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           {model.name}
         </h1>
-        <RevisionMeta rev={modelNameRev ?? developerRev} />
       </header>
 
       <section aria-label={t("variantsAria")} className="mt-8 space-y-4">
@@ -148,7 +89,7 @@ export default async function ModelDetailPage({
             {t("noVariants")}
           </Card>
         ) : (
-          variants.map(({ variant, provenance: vProv }) => {
+          variants.map(({ variant }) => {
             const fields: { key: string; label: string; display: string }[] = [
               {
                 key: "parameters",
@@ -179,24 +120,19 @@ export default async function ModelDetailPage({
                   </p>
                 </div>
                 <dl className="divide-y divide-border">
-                  {fields.map(({ key, label, display }) => {
-                    const revId = vProv?.[key];
-                    const rev = revId ? variantRevById.get(revId) : undefined;
-                    return (
-                      <div
-                        key={key}
-                        className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
-                      >
-                        <dt className="text-sm font-medium text-muted-foreground">
-                          {label}
-                        </dt>
-                        <dd className="sm:col-span-2">
-                          <div className="text-sm font-semibold">{display}</div>
-                          <RevisionMeta rev={rev} />
-                        </dd>
-                      </div>
-                    );
-                  })}
+                  {fields.map(({ key, label, display }) => (
+                    <div
+                      key={key}
+                      className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
+                    >
+                      <dt className="text-sm font-medium text-muted-foreground">
+                        {label}
+                      </dt>
+                      <dd className="sm:col-span-2">
+                        <div className="text-sm font-semibold">{display}</div>
+                      </dd>
+                    </div>
+                  ))}
                 </dl>
               </Card>
             );

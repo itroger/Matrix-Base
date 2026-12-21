@@ -74,31 +74,28 @@
     "similarity": "相似度 {score}"
   },
   "Technologies": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "技术",
-    "description": "经验证的计算架构、标准与新兴技术，附带字段级来源溯源。",
+    "description": "经验证的计算架构、标准与新兴技术。",
     "emptyTitle": "暂无已发布的技术",
-    "emptyBody": "经验证的来源修订在发布后将显示在此处。",
+    "emptyBody": "经验证的记录发布后将显示在此处。",
     "unavailableTitle": "目录服务暂不可用",
     "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的技术。",
-    "sourceLabel": "来源",
-    "provenanceTitle": "字段来源溯源",
     "categoryLabel": "分类",
-    "backToTechnologies": "← 技术"
+    "backToTechnologies": "技术"
   },
   "News": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "资讯",
-    "description": "带日期的计算与 AI 硬件领域分析师笔记，使用 MDX 渲染并附带来源溯源。",
+    "description": "带日期的计算与 AI 硬件领域分析师笔记，使用 MDX 渲染。",
     "emptyTitle": "暂无已发布的资讯",
-    "emptyBody": "经验证的资讯记录在发布后将显示在此处。",
+    "emptyBody": "经验证的资讯记录发布后将显示在此处。",
     "unavailableTitle": "目录服务暂不可用",
     "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的资讯。",
-    "backToList": "← 资讯",
+    "backToList": "资讯",
     "byAnalyst": "分析师：{analyst}",
     "observedOn": "日期：{date}",
     "topicLabel": "主题",
-    "provenanceTitle": "资讯来源溯源",
     "readObservation": "阅读资讯",
     "renderFallbackTitle": "无法渲染 MDX 正文"
   },
@@ -109,7 +106,7 @@
     "switchLabel": "切换语言"
   },
   "Assistant": {
-    "back": "← MatrixBase",
+    "back": "MatrixBase",
     "title": "AI 智能助手",
     "description": "就经验证并发布的硬件、AI 模型、技术与资讯内容提问。回答仅基于已发布记录生成，并附带引用。",
     "inputLabel": "向 MatrixBase 助手提问",
@@ -118,7 +115,7 @@
     "submitting": "思考中…",
     "disclaimer": "回答基于经验证的已发布记录，可能不包含未发布信息。请始终核对引用记录。",
     "answerTitle": "基于资料的回答",
-    "citationsTitle": "引用来源",
+    "citationsTitle": "引用",
     "noCitations": "没有引用已发布记录。",
     "unavailableTitle": "智能助手暂不可用",
     "unavailableBody": "AI 助手尚未配置或无法回答。请确认已设置 AI_API_KEY，且 API 与搜索服务正在运行。",
@@ -137,14 +134,11 @@
   "NotFound": {
     "title": "页面未找到",
     "description": "您请求的页面或记录不存在，或尚未发布。",
-    "back": "← 返回 MatrixBase"
+    "back": "返回 MatrixBase"
   },
   "Common": {
     "skipToContent": "跳转到主要内容",
-    "backToMatrixBase": "← MatrixBase",
-    "sourceProvenance": "来源（{kind}）：{publisher} — {locator}",
-    "raw": "原始值：{value}",
-    "reference": "参考资料",
+    "backToMatrixBase": "MatrixBase",
     "notPublished": "未发布",
     "slugLabel": "slug：{slug}",
     "loading": "加载中…",
@@ -156,18 +150,18 @@
   },
   "Hardware": {
     "title": "硬件",
-    "description": "经验证的 GPU、CPU 与加速器规格，附带字段级来源溯源。",
+    "description": "经验证的 GPU、CPU 与加速器规格。",
     "count": "已发布 {count} 款 GPU SKU",
     "unavailableTitle": "目录服务暂不可用",
     "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的硬件记录。",
     "emptyTitle": "暂无已发布记录",
-    "emptyBody": "经验证的硬件规格将在来源修订发布后显示在此处。",
+    "emptyBody": "经验证的硬件规格将在发布后显示在此处。",
     "publishedAria": "已发布 GPU",
     "memory": "显存",
     "bandwidth": "带宽",
     "boostClock": "加速频率",
     "boardPower": "功耗",
-    "backToHardware": "← 硬件",
+    "backToHardware": "硬件",
     "detailUnavailableTitle": "目录服务暂不可用",
     "detailUnavailableBody": "无法从 MatrixBase API 加载硬件规格。",
     "released": "发布日期：{date}",
@@ -192,18 +186,63 @@
     "colHardware": "型号",
     "colManufacturer": "厂商",
     "colArchitecture": "架构",
-    "noMatch": "没有匹配的已发布硬件。"
+    "noMatch": "没有匹配的已发布硬件。",
+    "topicsTitle": "硬件专题",
+    "topicsDescription": "按厂商专题浏览已发布的显卡与硬件型号。",
+    "topicCount": "{count} 款已发布显卡",
+    "topicEmptyTitle": "暂无已发布硬件",
+    "topicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
+    "backToTopics": "硬件专题",
+    "topic": {
+      "nvidia": {
+        "name": "NVIDIA",
+        "description": "浏览已发布的 NVIDIA 显卡规格。"
+      },
+      "intel": {
+        "name": "INTEL",
+        "description": "浏览已发布的 INTEL 显卡规格。"
+      },
+      "amd": {
+        "name": "AMD",
+        "description": "浏览已发布的 AMD 显卡规格。"
+      },
+      "apple": {
+        "name": "APPLE",
+        "description": "浏览已发布的 APPLE 显卡规格。"
+      }
+    },
+    "backToNvidiaTopics": "返回",
+    "nvidiaTopicsDescription": "按应用场景浏览 NVIDIA 显卡与计算平台。",
+    "nvidiaTopicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
+    "nvidiaTopic": {
+      "geforce": {
+        "name": "GeForce",
+        "description": "面向游戏与创作的 GeForce RTX 显卡。"
+      },
+      "rtx-pro": {
+        "name": "RTX PRO",
+        "description": "面向专业工作站与企业应用的 RTX PRO 显卡。"
+      },
+      "dgx-spark": {
+        "name": "DGX Spark",
+        "description": "面向本地 AI 开发与推理的 DGX Spark 平台。"
+      },
+      "data-center-gpu": {
+        "name": "Data Center GPU",
+        "description": "面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
+      }
+    }
   },
   "Models": {
     "title": "AI 模型",
-    "description": "经验证的 AI 模型系列、参数量、精度与上下文窗口，附带字段级来源溯源。",
+    "description": "经验证的 AI 模型系列、参数量、精度与上下文窗口。",
     "count": "{models} 个模型 · {variants} 个变体",
     "unavailableTitle": "目录服务暂不可用",
     "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的 AI 模型。",
     "emptyTitle": "暂无已发布模型",
-    "emptyBody": "经验证的 AI 模型与变体记录将在来源修订发布后显示在此处。",
+    "emptyBody": "经验证的 AI 模型与变体记录将在发布后显示在此处。",
     "loading": "正在加载模型表格…",
-    "backToModels": "← AI 模型",
+    "backToModels": "AI 模型",
     "detailUnavailableTitle": "目录服务暂不可用",
     "detailUnavailableBody": "无法从 MatrixBase API 加载 AI 模型记录。",
     "metaLabel": "{developer} · AI 模型",

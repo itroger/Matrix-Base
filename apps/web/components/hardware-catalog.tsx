@@ -63,7 +63,17 @@ function serializeSortState(state: SortingState): string {
   return `${first.id}:${first.desc ? "desc" : "asc"}`;
 }
 
-export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
+export function HardwareCatalog({
+  items,
+  showSearch = true,
+  showManufacturerFilter = true,
+  showManufacturerColumn = true,
+}: {
+  items: CatalogGpuItem[];
+  showSearch?: boolean;
+  showManufacturerFilter?: boolean;
+  showManufacturerColumn?: boolean;
+}) {
   const t = useTranslations("Hardware");
   const tCommon = useTranslations("Common");
   const notPublished = tCommon("notPublished");
@@ -129,10 +139,14 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
             </Link>
           ),
         }),
-        columnHelper.accessor("manufacturer", {
-          header: t("colManufacturer"),
-          cell: (info) => info.getValue(),
-        }),
+        ...(showManufacturerColumn
+          ? [
+              columnHelper.accessor("manufacturer", {
+                header: t("colManufacturer"),
+                cell: (info) => info.getValue(),
+              }),
+            ]
+          : []),
         columnHelper.accessor("architecture", {
           header: t("colArchitecture"),
           cell: (info) => <Badge variant="secondary">{info.getValue()}</Badge>,
@@ -158,7 +172,7 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
           cell: (info) => formatOptional(info.getValue(), "W", notPublished),
         }),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
-    [notPublished, t],
+    [notPublished, showManufacturerColumn, t],
   );
 
   const table = useTable({
@@ -174,46 +188,55 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
 
   return (
     <section aria-label={t("publishedAria")} className="mt-8 space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="hardware-search" className="relative flex-1 min-w-56">
-          <span className="sr-only">{t("searchLabel")}</span>
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            id="hardware-search"
-            type="search"
-            value={query}
-            onChange={(e) => void setQuery(e.target.value)}
-            placeholder={t("placeholder")}
-            className="bg-card pl-9"
-          />
-        </label>
+      {showSearch || showManufacturerFilter ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {showSearch ? (
+            <label
+              htmlFor="hardware-search"
+              className="relative flex-1 min-w-56"
+            >
+              <span className="sr-only">{t("searchLabel")}</span>
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                id="hardware-search"
+                type="search"
+                value={query}
+                onChange={(e) => void setQuery(e.target.value)}
+                placeholder={t("placeholder")}
+                className="bg-card pl-9"
+              />
+            </label>
+          ) : null}
 
-        <label
-          htmlFor="hardware-manufacturer"
-          className="flex items-center gap-2 text-sm"
-        >
-          <span className="shrink-0 text-muted-foreground">
-            {t("manufacturerLabel")}
-          </span>
-          <Select
-            id="hardware-manufacturer"
-            value={manufacturer}
-            onChange={(e) => void setManufacturer(e.target.value)}
-            className="w-auto min-w-36 bg-card"
-          >
-            <option value="all">{t("allManufacturers")}</option>
-            {manufacturers.map((mfr) => (
-              <option key={mfr} value={mfr}>
-                {mfr}
-              </option>
-            ))}
-          </Select>
-        </label>
-      </div>
+          {showManufacturerFilter ? (
+            <label
+              htmlFor="hardware-manufacturer"
+              className="flex items-center gap-2 text-sm"
+            >
+              <span className="shrink-0 text-muted-foreground">
+                {t("manufacturerLabel")}
+              </span>
+              <Select
+                id="hardware-manufacturer"
+                value={manufacturer}
+                onChange={(e) => void setManufacturer(e.target.value)}
+                className="w-auto min-w-36 bg-card"
+              >
+                <option value="all">{t("allManufacturers")}</option>
+                {manufacturers.map((mfr) => (
+                  <option key={mfr} value={mfr}>
+                    {mfr}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ) : null}
+        </div>
+      ) : null}
 
       <Card className="overflow-hidden">
         <Table>

@@ -1,4 +1,3 @@
-import type { DataRevision } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
@@ -8,7 +7,6 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   fetchCatalogGpuBySlug,
-  fetchVerifiedRevisions,
   formatMemoryBytes,
   formatOptional,
 } from "../../../lib/api";
@@ -55,12 +53,7 @@ export default async function HardwareDetailPage({
     );
   }
 
-  const { hardware, manufacturer, architecture, specs, provenance } =
-    result.data;
-  const revisions = await fetchVerifiedRevisions("gpuSpecs", hardware.id);
-  const revisionById = new Map<string, DataRevision>(
-    revisions.map((rev) => [rev.id, rev]),
-  );
+  const { hardware, manufacturer, architecture, specs } = result.data;
   const notPublished = tCommon("notPublished");
 
   const specRows: { key: string; label: string; display: string }[] = [
@@ -147,52 +140,19 @@ export default async function HardwareDetailPage({
           <h2 className="text-lg font-semibold">{t("verifiedSpecs")}</h2>
         </div>
         <dl className="divide-y divide-border">
-          {specRows.map(({ key, label, display }) => {
-            const activeRevisionId = provenance?.[key];
-            const rev = activeRevisionId
-              ? revisionById.get(activeRevisionId)
-              : undefined;
-
-            return (
-              <div
-                key={key}
-                className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
-              >
-                <dt className="text-sm font-medium text-muted-foreground">
-                  {label}
-                </dt>
-                <dd className="sm:col-span-2">
-                  <div className="text-sm font-semibold">{display}</div>
-                  {rev && (
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      <span>
-                        {tCommon("sourceProvenance", {
-                          kind: rev.source.kind,
-                          publisher: rev.source.publisher,
-                          locator: rev.source.locator,
-                        })}
-                      </span>
-                      {" · "}
-                      <span>
-                        {tCommon("raw", {
-                          value: `${rev.rawValue}${rev.rawUnit ? ` ${rev.rawUnit}` : ""}`,
-                        })}
-                      </span>
-                      {" · "}
-                      <a
-                        href={rev.source.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary underline-offset-2 hover:underline"
-                      >
-                        {tCommon("reference")}
-                      </a>
-                    </div>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
+          {specRows.map(({ key, label, display }) => (
+            <div
+              key={key}
+              className="grid gap-2 px-6 py-4 sm:grid-cols-3 sm:items-start"
+            >
+              <dt className="text-sm font-medium text-muted-foreground">
+                {label}
+              </dt>
+              <dd className="sm:col-span-2">
+                <div className="text-sm font-semibold">{display}</div>
+              </dd>
+            </div>
+          ))}
         </dl>
       </Card>
     </main>
