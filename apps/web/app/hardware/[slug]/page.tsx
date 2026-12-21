@@ -195,14 +195,20 @@ export default async function HardwareDetailPage({
                 <Table>
                   <TableHeader>
                     <TableRow className="hover:bg-transparent">
-                      <TableHead>{t("asusSeriesColumn")}</TableHead>
+                      <TableHead className="sticky left-0 z-20 bg-muted shadow-[1px_0_0_var(--border)]">
+                        {t("asusSeriesColumn")}
+                      </TableHead>
                       <TableHead>{t("asusModelColumn")}</TableHead>
+                      <TableHead>{t("asusDimensionsColumn")}</TableHead>
+                      <TableHead>{t("asusSlotColumn")}</TableHead>
+                      <TableHead>{t("asusFanColumn")}</TableHead>
+                      <TableHead>{t("asusInterfacesColumn")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {asusSeries.map((item) => (
-                      <TableRow key={item.slug}>
-                        <TableCell className="whitespace-nowrap font-semibold">
+                      <TableRow key={item.slug} className="group">
+                        <TableCell className="sticky left-0 z-10 whitespace-nowrap bg-card font-semibold shadow-[1px_0_0_var(--border)] transition-colors group-hover:bg-muted">
                           {item.series}
                           {item.chineseName ? (
                             <span className="ml-1.5 text-sm font-normal text-neutral-400">
@@ -210,8 +216,20 @@ export default async function HardwareDetailPage({
                             </span>
                           ) : null}
                         </TableCell>
-                        <TableCell className="text-neutral-300">
+                        <TableCell className="whitespace-nowrap text-neutral-300">
                           {item.productName}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums text-neutral-300">
+                          {item.dimensions}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums text-neutral-300">
+                          {t("asusSlotValue", { count: item.slotWidth })}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap tabular-nums text-neutral-300">
+                          {t("asusFanValue", { count: item.fanCount })}
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap text-neutral-300">
+                          {item.interfaces}
                         </TableCell>
                       </TableRow>
                     ))}

@@ -237,7 +237,13 @@
     "asusSeriesTitle": "ASUS 华硕",
     "asusSeriesDescription": "该型号对应的华硕系列显卡。",
     "asusSeriesColumn": "系列",
-    "asusModelColumn": "型号"
+    "asusModelColumn": "型号",
+    "asusDimensionsColumn": "尺寸",
+    "asusSlotColumn": "插槽",
+    "asusFanColumn": "风扇",
+    "asusInterfacesColumn": "接口",
+    "asusSlotValue": "{count} 槽",
+    "asusFanValue": "{count} 个"
   },
   "Models": {
     "title": "AI 模型",

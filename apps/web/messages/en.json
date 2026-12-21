@@ -237,7 +237,13 @@
     "asusSeriesTitle": "ASUS",
     "asusSeriesDescription": "ASUS series graphics cards available for this model.",
     "asusSeriesColumn": "Series",
-    "asusModelColumn": "Model"
+    "asusModelColumn": "Model",
+    "asusDimensionsColumn": "Dimensions",
+    "asusSlotColumn": "Slot",
+    "asusFanColumn": "Fans",
+    "asusInterfacesColumn": "Interfaces",
+    "asusSlotValue": "{count, plural, one {# slot} other {# slots}}",
+    "asusFanValue": "{count, plural, one {# fan} other {# fans}}"
   },
   "Models": {
     "title": "AI Models",
