@@ -1,5 +1,8 @@
 import type { DataRevision } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
+import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -59,8 +62,16 @@ export default async function ModelDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
-        <Link href="/models" className="text-sm font-medium text-primary">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
+        <Link
+          href="/models"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "-ml-2.5 text-muted-foreground",
+          })}
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
           {t("backToModels")}
         </Link>
         <Card className="mt-8 p-8">
@@ -104,16 +115,26 @@ export default async function ModelDetailPage({
   const notPublished = tCommon("notPublished");
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
-      <Link href="/models" className="text-sm font-medium text-primary">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
+      <Link
+        href="/models"
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-2.5 text-muted-foreground",
+        })}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         {t("backToModels")}
       </Link>
 
-      <header className="mt-8">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <header className="mt-6">
+        <Badge variant="secondary">
           {t("metaLabel", { developer: model.developer })}
-        </p>
-        <h1 className="mt-1 text-4xl font-bold tracking-tight">{model.name}</h1>
+        </Badge>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          {model.name}
+        </h1>
         <RevisionMeta rev={modelNameRev ?? developerRev} />
       </header>
 

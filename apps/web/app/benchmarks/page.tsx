@@ -1,5 +1,7 @@
+import { Badge } from "@matrixbase/ui/components/badge";
+import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowUpRight, ChartNoAxesCombined } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChartNoAxesCombined } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { fetchCatalogBenchmarks } from "../../lib/api";
@@ -17,23 +19,38 @@ export default async function BenchmarksPage() {
       : 0;
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
-      <Link href="/" className="text-sm font-medium text-primary">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
+      <Link
+        href="/"
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-2.5 text-muted-foreground",
+        })}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         {tCommon("backToMatrixBase")}
       </Link>
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="mt-3 text-muted-foreground">{t("description")}</p>
-        </div>
-        {result.status === "ok" && result.data.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {t("count", {
-              benchmarks: result.data.length,
-              results: totalResults,
-            })}
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              {t("title")}
+            </h1>
+            {result.status === "ok" && result.data.length > 0 && (
+              <Badge variant="secondary" className="tabular-nums">
+                {t("count", {
+                  benchmarks: result.data.length,
+                  results: totalResults,
+                })}
+              </Badge>
+            )}
+          </div>
+          <p className="mt-2.5 max-w-2xl text-muted-foreground">
+            {t("description")}
           </p>
-        )}
+        </div>
       </div>
 
       {result.status === "unavailable" ? (
@@ -64,28 +81,28 @@ export default async function BenchmarksPage() {
               <Link
                 key={benchmark.id}
                 href={`/benchmarks/${benchmark.slug}`}
-                className="group rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+                className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Card className="h-full p-6 transition-colors group-hover:border-primary">
+                <Card className="h-full p-6 transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-primary/60 group-hover:shadow-sm">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="rounded-lg bg-muted p-2.5 text-primary">
+                      <div className="rounded-lg bg-secondary p-2.5 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                         <ChartNoAxesCombined size={20} aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                        <Badge variant="outline" className="mb-1 text-[11px]">
                           {tCommon("versionDirection", {
                             version: benchmark.version,
                             direction,
                           })}
-                        </p>
-                        <h2 className="mt-0.5 text-lg font-semibold">
+                        </Badge>
+                        <h2 className="text-lg font-semibold tracking-tight">
                           {benchmark.name}
                         </h2>
                       </div>
                     </div>
                     <ArrowUpRight
-                      className="shrink-0 text-muted-foreground group-hover:text-primary"
+                      className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       size={18}
                       aria-hidden="true"
                     />
@@ -103,7 +120,7 @@ export default async function BenchmarksPage() {
                       <dt className="text-xs text-muted-foreground">
                         {t("verifiedResults")}
                       </dt>
-                      <dd className="mt-0.5 font-medium">
+                      <dd className="mt-0.5 font-medium tabular-nums">
                         {t("runs", { count: results.length })}
                         {scopes.length > 0
                           ? t("acrossScopes", { count: scopes.length })

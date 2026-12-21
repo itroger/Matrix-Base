@@ -1,7 +1,16 @@
 "use client";
 
 import { AssistantAnswer as AssistantAnswerSchema } from "@matrixbase/schemas";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@matrixbase/ui/components/alert";
+import { Badge } from "@matrixbase/ui/components/badge";
+import { Button } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import { Label } from "@matrixbase/ui/components/label";
+import { Textarea } from "@matrixbase/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowUpRight, Bot, Send } from "lucide-react";
 import Link from "next/link";
@@ -60,33 +69,28 @@ export function AssistantPanel() {
     <div className="mt-8 space-y-5">
       <Card className="p-6">
         <form onSubmit={handleSubmit} className="space-y-3">
-          <label
-            htmlFor="assistant-question"
-            className="block text-sm font-medium"
-          >
+          <Label htmlFor="assistant-question" className="block">
             {t("inputLabel")}
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="assistant-question"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             maxLength={500}
             rows={3}
             placeholder={t("placeholder")}
-            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="max-w-xl text-xs text-muted-foreground">
               {t("disclaimer")}
             </p>
-            <button
+            <Button
               type="submit"
               disabled={mutation.isPending || !question.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
               <Send size={14} aria-hidden="true" />
               {mutation.isPending ? t("submitting") : t("submit")}
-            </button>
+            </Button>
           </div>
         </form>
         <div className="mt-4 border-t border-border pt-3">
@@ -96,17 +100,19 @@ export function AssistantPanel() {
           <div className="mt-2 flex flex-wrap gap-2">
             {[t("exampleOne"), t("exampleTwo"), t("exampleThree")].map(
               (example) => (
-                <button
+                <Button
                   key={example}
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     setQuestion(example);
                     mutation.mutate(example);
                   }}
-                  className="rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground hover:border-primary hover:text-foreground"
+                  className="h-auto whitespace-normal py-1.5 text-left text-xs font-normal text-muted-foreground hover:text-foreground"
                 >
                   {example}
-                </button>
+                </Button>
               ),
             )}
           </div>
@@ -114,29 +120,31 @@ export function AssistantPanel() {
       </Card>
 
       {error ? (
-        <Card className="p-6">
-          <h2 className="text-lg font-semibold">
+        <Alert variant="destructive">
+          <AlertTitle className="text-base">
             {error instanceof AssistantRequestError &&
             error.status === 503 &&
             error.code === "AI_UNAVAILABLE"
               ? t("unavailableTitle")
               : t("errorTitle")}
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          </AlertTitle>
+          <AlertDescription>
             {error instanceof AssistantRequestError &&
             error.status === 503 &&
             error.code === "AI_UNAVAILABLE"
               ? t("unavailableBody")
               : t("errorBody")}
-          </p>
-        </Card>
+          </AlertDescription>
+        </Alert>
       ) : answer ? (
         <Card className="p-6">
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-muted p-2 text-primary">
+          <div className="flex items-center gap-2.5">
+            <div className="rounded-lg bg-secondary p-2 text-primary">
               <Bot size={18} aria-hidden="true" />
             </div>
-            <h2 className="text-lg font-semibold">{t("answerTitle")}</h2>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {t("answerTitle")}
+            </h2>
           </div>
           <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">
             {answer.answer}
@@ -153,14 +161,18 @@ export function AssistantPanel() {
                   <li key={`${citation.type}:${citation.recordId}`}>
                     <Link
                       href={citation.href}
-                      className="group flex items-start justify-between gap-3 rounded-lg border border-border bg-background p-3 hover:border-primary"
+                      className="group flex items-start justify-between gap-3 rounded-lg border border-border bg-background p-3.5 transition-colors hover:border-primary/60"
                     >
                       <div>
-                        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                          [{index + 1}] {tSearch(`types.${citation.type}`)} ·{" "}
-                          {citation.subtitle}
-                        </p>
-                        <p className="mt-0.5 text-sm font-semibold">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="secondary" className="text-[11px]">
+                            [{index + 1}] {tSearch(`types.${citation.type}`)}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {citation.subtitle}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-sm font-semibold">
                           {citation.title}
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -170,7 +182,7 @@ export function AssistantPanel() {
                       <ArrowUpRight
                         size={16}
                         aria-hidden="true"
-                        className="shrink-0 text-muted-foreground group-hover:text-primary"
+                        className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       />
                     </Link>
                   </li>

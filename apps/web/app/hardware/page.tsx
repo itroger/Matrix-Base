@@ -1,4 +1,8 @@
+import { Badge } from "@matrixbase/ui/components/badge";
+import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import { Skeleton } from "@matrixbase/ui/components/skeleton";
+import { ArrowLeft, GitCompareArrows } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
@@ -13,28 +17,42 @@ export default async function HardwarePage() {
   const result = await fetchCatalogGpus();
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-12">
-      <Link href="/" className="text-sm font-medium text-primary">
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
+      <Link
+        href="/"
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-2.5 text-muted-foreground",
+        })}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         {tCommon("backToMatrixBase")}
       </Link>
-      <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="mt-3 text-muted-foreground">{t("description")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+              {t("title")}
+            </h1>
+            {result.status === "ok" && result.data.length > 0 && (
+              <Badge variant="secondary" className="tabular-nums">
+                {t("count", { count: result.data.length })}
+              </Badge>
+            )}
+          </div>
+          <p className="mt-2.5 max-w-2xl text-muted-foreground">
+            {t("description")}
+          </p>
         </div>
-        <div className="flex flex-col items-start gap-2 sm:items-end">
-          {result.status === "ok" && result.data.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("count", { count: result.data.length })}
-            </p>
-          )}
-          <Link
-            href="/compare"
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            {t("compareLink")}
-          </Link>
-        </div>
+        <Link
+          href="/compare"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          <GitCompareArrows size={14} aria-hidden="true" />
+          {t("compareLink")}
+        </Link>
       </div>
 
       {result.status === "unavailable" ? (
@@ -52,8 +70,9 @@ export default async function HardwarePage() {
       ) : result.status === "ok" ? (
         <Suspense
           fallback={
-            <Card className="mt-8 p-8 text-sm text-muted-foreground">
-              {t("loading")}
+            <Card className="mt-8 space-y-3 p-6">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-48 w-full" />
             </Card>
           }
         >

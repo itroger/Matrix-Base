@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@matrixbase/ui/components/button";
 import { Languages } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,8 +14,9 @@ export function LanguageSwitcher() {
   const nextLocale = locale === "zh" ? "en" : "zh";
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       disabled={isPending}
       aria-label={t("switchLabel")}
       onClick={() => {
@@ -22,10 +24,10 @@ export function LanguageSwitcher() {
         document.cookie = `NEXT_LOCALE=${nextLocale}; path=/; max-age=31536000; samesite=lax`;
         startTransition(() => router.refresh());
       }}
-      className="fixed bottom-4 right-16 z-50 inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-semibold text-foreground shadow-sm hover:border-primary disabled:opacity-50"
+      className="h-8 gap-1.5 px-2.5 text-xs font-medium text-muted-foreground hover:text-foreground"
     >
       <Languages size={14} aria-hidden="true" />
-      {nextLocale.toUpperCase()}
-    </button>
+      <span>{nextLocale.toUpperCase()}</span>
+    </Button>
   );
 }

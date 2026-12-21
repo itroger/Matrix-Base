@@ -4,7 +4,10 @@ import type {
   CatalogBenchmarkItem,
   CatalogBenchmarkResultEntry,
 } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
 import { Card } from "@matrixbase/ui/components/card";
+import { Input } from "@matrixbase/ui/components/input";
+import { Select } from "@matrixbase/ui/components/select";
 import {
   type ColumnDef,
   createColumnHelper,
@@ -190,11 +193,7 @@ export function BenchmarkDetailCatalog({
         }),
         columnHelper.accessor("scope", {
           header: t("colScope"),
-          cell: (info) => (
-            <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-              {info.getValue()}
-            </span>
-          ),
+          cell: (info) => <Badge variant="secondary">{info.getValue()}</Badge>,
         }),
         columnHelper.accessor("runtime", {
           header: t("colEnvironment"),
@@ -271,29 +270,36 @@ export function BenchmarkDetailCatalog({
   return (
     <div className="mt-8 space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="relative flex-1 min-w-56">
+        <label htmlFor="benchmark-filter" className="relative flex-1 min-w-56">
           <span className="sr-only">{t("filterAria")}</span>
           <Search
             size={16}
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <Input
+            id="benchmark-filter"
             type="search"
             value={query}
             onChange={(e) => void setQuery(e.target.value)}
             placeholder={t("filterPlaceholder")}
-            className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+            className="bg-card pl-9"
           />
         </label>
 
         {scopes.length > 0 && (
-          <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{t("scopeLabel")}</span>
-            <select
+          <label
+            htmlFor="benchmark-scope"
+            className="flex items-center gap-2 text-sm"
+          >
+            <span className="shrink-0 text-muted-foreground">
+              {t("scopeLabel")}
+            </span>
+            <Select
+              id="benchmark-scope"
               value={activeScope}
               onChange={(e) => void setScope(e.target.value)}
-              className="rounded-lg border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-auto min-w-36 bg-card"
             >
               {scopes.map((s) => (
                 <option key={s} value={s}>
@@ -303,7 +309,7 @@ export function BenchmarkDetailCatalog({
               {scopes.length > 1 && (
                 <option value="all">{t("allScopes")}</option>
               )}
-            </select>
+            </Select>
           </label>
         )}
       </div>

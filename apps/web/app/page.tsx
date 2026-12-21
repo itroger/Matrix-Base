@@ -1,4 +1,7 @@
+import { Badge } from "@matrixbase/ui/components/badge";
+import { Button } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import { Input } from "@matrixbase/ui/components/input";
 import {
   ArrowUpRight,
   ChartNoAxesCombined,
@@ -22,7 +25,6 @@ import {
 
 export default async function Home() {
   const t = await getTranslations("Home");
-  const tNav = await getTranslations("Nav");
   const [gpus, models, benchmarks, technologies, articles, observations] =
     await Promise.all([
       fetchCatalogGpus(),
@@ -32,39 +34,48 @@ export default async function Home() {
       fetchCatalogArticles(),
       fetchMarketObservations(),
     ]);
+
   const stats = [
     {
       label: t("statHardware"),
       count: gpus.status === "ok" ? gpus.data.length : null,
+      href: "/hardware",
     },
     {
       label: t("statModels"),
       count: models.status === "ok" ? models.data.length : null,
+      href: "/models",
     },
     {
       label: t("statBenchmarks"),
       count: benchmarks.status === "ok" ? benchmarks.data.length : null,
+      href: "/benchmarks",
     },
     {
       label: t("statTechnologies"),
       count: technologies.status === "ok" ? technologies.data.length : null,
+      href: "/technologies",
     },
     {
       label: t("statArticles"),
       count: articles.status === "ok" ? articles.data.length : null,
+      href: "/articles",
     },
     {
       label: t("statMarket"),
       count: observations.status === "ok" ? observations.data.length : null,
+      href: "/market-observations",
     },
   ];
   const statsAvailable = stats.some((stat) => stat.count !== null);
+
   const sections = [
     {
       href: "/hardware",
       key: "hardware",
       title: t("sections.hardware.title"),
       detail: t("sections.hardware.detail"),
+      count: gpus.status === "ok" ? gpus.data.length : null,
       icon: Cpu,
     },
     {
@@ -72,6 +83,7 @@ export default async function Home() {
       key: "models",
       title: t("sections.models.title"),
       detail: t("sections.models.detail"),
+      count: models.status === "ok" ? models.data.length : null,
       icon: Layers3,
     },
     {
@@ -79,6 +91,7 @@ export default async function Home() {
       key: "benchmarks",
       title: t("sections.benchmarks.title"),
       detail: t("sections.benchmarks.detail"),
+      count: benchmarks.status === "ok" ? benchmarks.data.length : null,
       icon: ChartNoAxesCombined,
     },
     {
@@ -86,6 +99,7 @@ export default async function Home() {
       key: "technologies",
       title: t("sections.technologies.title"),
       detail: t("sections.technologies.detail"),
+      count: technologies.status === "ok" ? technologies.data.length : null,
       icon: Network,
     },
     {
@@ -93,6 +107,7 @@ export default async function Home() {
       key: "articles",
       title: t("sections.articles.title"),
       detail: t("sections.articles.detail"),
+      count: articles.status === "ok" ? articles.data.length : null,
       icon: FileText,
     },
     {
@@ -100,132 +115,109 @@ export default async function Home() {
       key: "market",
       title: t("sections.market.title"),
       detail: t("sections.market.detail"),
+      count: observations.status === "ok" ? observations.data.length : null,
       icon: TrendingUp,
     },
   ] as const;
 
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-border bg-card">
-        <nav
-          className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-6 py-5"
-          aria-label={tNav("ariaLabel")}
-        >
-          <Link href="/" className="text-xl font-bold tracking-tight">
-            Matrix<span className="text-primary">Base</span>
-          </Link>
-          <div className="flex flex-wrap gap-5 text-sm font-medium text-muted-foreground">
-            {sections.map(({ href, title }) => (
-              <Link key={href} href={href} className="hover:text-primary">
-                {title}
-              </Link>
-            ))}
-            <Link href="/search" className="hover:text-primary">
-              {tNav("search")}
-            </Link>
-            <Link href="/compare" className="hover:text-primary">
-              {tNav("compare")}
-            </Link>
-            <Link href="/assistant" className="hover:text-primary">
-              {tNav("assistant")}
-            </Link>
-            <Link href="/submit" className="hover:text-primary">
-              {tNav("submit")}
-            </Link>
-            <Link href="/audit" className="hover:text-primary">
-              {tNav("audit")}
-            </Link>
-            <Link href="/review" className="hover:text-primary">
-              {tNav("review")}
-            </Link>
-          </div>
-        </nav>
-      </header>
-      <main id="main-content" className="mx-auto max-w-6xl px-6 pt-20 pb-16">
-        <div className="max-w-3xl">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-            {t("titleLine1")}
-            <br className="hidden sm:block" /> {t("titleLine2")}
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            {t("description")}
-          </p>
-          <search className="mt-7 block max-w-xl">
-            <form action="/search" className="flex flex-wrap gap-2">
-              <label htmlFor="site-search" className="sr-only">
-                {t("searchLabel")}
-              </label>
-              <div className="relative min-w-[220px] flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  size={16}
-                  aria-hidden="true"
-                />
-                <input
-                  id="site-search"
-                  name="q"
-                  type="search"
-                  placeholder={t("searchPlaceholder")}
-                  className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
-              >
-                {t("searchButton")}
-              </button>
-            </form>
-          </search>
-        </div>
-        <section
-          aria-label={t("exploreLabel")}
-          className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {sections.map(({ href, title, detail, icon: Icon }) => (
-            <Link
-              href={href}
-              key={href}
-              className="group rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <Card className="h-full p-6 transition-colors group-hover:border-primary">
-                <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-muted p-3 text-primary">
-                    <Icon size={24} aria-hidden="true" />
-                  </div>
+    <main id="main-content" className="mx-auto max-w-6xl px-6 py-16 sm:py-20">
+      <div className="max-w-3xl">
+        <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
+          {t("titleLine1")}
+          <br className="hidden sm:block" /> {t("titleLine2")}
+        </h1>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          {t("description")}
+        </p>
+        <search className="mt-8 block max-w-xl">
+          <form action="/search" className="flex flex-wrap gap-2">
+            <label htmlFor="site-search" className="sr-only">
+              {t("searchLabel")}
+            </label>
+            <div className="relative min-w-[220px] flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                size={16}
+                aria-hidden="true"
+              />
+              <Input
+                id="site-search"
+                name="q"
+                type="search"
+                placeholder={t("searchPlaceholder")}
+                className="h-10 bg-card pl-9"
+              />
+            </div>
+            <Button type="submit" size="lg">
+              {t("searchButton")}
+            </Button>
+          </form>
+        </search>
+      </div>
+
+      <section
+        aria-label={t("exploreLabel")}
+        className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {sections.map(({ href, title, detail, count, icon: Icon }) => (
+          <Link
+            href={href}
+            key={href}
+            className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Card className="h-full p-6 transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-primary/60 group-hover:shadow-sm">
+              <div className="flex items-center justify-between">
+                <div className="rounded-lg bg-secondary p-2.5 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                  <Icon size={22} aria-hidden="true" />
+                </div>
+                <div className="flex items-center gap-2">
+                  {count !== null && (
+                    <Badge variant="secondary" className="tabular-nums">
+                      {count}
+                    </Badge>
+                  )}
                   <ArrowUpRight
-                    className="text-muted-foreground group-hover:text-primary"
+                    className="text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                     size={18}
                     aria-hidden="true"
                   />
                 </div>
-                <h2 className="mt-5 text-xl font-semibold">{title}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {detail}
-                </p>
-              </Card>
-            </Link>
-          ))}
-        </section>
-        <section
-          aria-label={t("statsAria")}
-          className="mt-12 rounded-xl border border-border bg-card p-6"
-        >
+              </div>
+              <h2 className="mt-5 text-lg font-semibold tracking-tight">
+                {title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                {detail}
+              </p>
+            </Card>
+          </Link>
+        ))}
+      </section>
+
+      <section aria-label={t("statsAria")} className="mt-12">
+        <Card className="p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">{t("statsTitle")}</h2>
+            <h2 className="text-base font-semibold tracking-tight">
+              {t("statsTitle")}
+            </h2>
             <p className="text-xs text-muted-foreground">{t("statsNote")}</p>
           </div>
           {statsAvailable ? (
-            <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {stats.map((stat) => (
-                <div key={stat.label} className="rounded-lg bg-muted/50 p-3">
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="rounded-lg border border-border/60 bg-muted/40 p-3.5 transition-colors hover:border-primary/50 hover:bg-muted/70"
+                >
                   <dt className="text-xs text-muted-foreground">
                     {stat.label}
                   </dt>
-                  <dd className="mt-1 text-2xl font-bold tabular-nums">
+                  <dd className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight">
                     {stat.count ?? "—"}
                   </dd>
-                </div>
+                </Link>
               ))}
             </dl>
           ) : (
@@ -233,11 +225,8 @@ export default async function Home() {
               {t("statsUnavailable")}
             </p>
           )}
-        </section>
-      </main>
-      <footer className="mx-auto max-w-6xl border-t border-border px-6 py-5 text-sm text-muted-foreground">
-        {t("footer")}
-      </footer>
-    </div>
+        </Card>
+      </section>
+    </main>
   );
 }

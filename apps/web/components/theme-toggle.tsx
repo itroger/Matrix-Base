@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@matrixbase/ui/components/button";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
@@ -17,21 +18,22 @@ export function ThemeToggle() {
   const isDark = mounted && resolvedTheme === "dark";
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="icon"
       aria-label={t("toggle")}
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="fixed bottom-4 right-4 z-50 inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm hover:border-primary"
+      className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
     >
       {mounted ? (
         isDark ? (
-          <Sun size={15} aria-hidden="true" />
+          <Sun size={16} aria-hidden="true" />
         ) : (
-          <Moon size={15} aria-hidden="true" />
+          <Moon size={16} aria-hidden="true" />
         )
       ) : (
-        <span className="h-[15px] w-[15px]" />
+        <span className="h-4 w-4" />
       )}
-    </button>
+    </Button>
   );
 }

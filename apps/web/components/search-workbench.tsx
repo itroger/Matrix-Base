@@ -5,7 +5,10 @@ import type {
   SearchType,
   SemanticSearchResponse,
 } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
 import { Card } from "@matrixbase/ui/components/card";
+import { Input } from "@matrixbase/ui/components/input";
+import { TabsList, TabsTrigger } from "@matrixbase/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -102,20 +105,20 @@ export function SearchWorkbench({
             size={16}
             aria-hidden="true"
           />
-          <input
+          <Input
             type="search"
             value={q}
             onChange={(event) => setQ(event.target.value)}
             placeholder={t("placeholder")}
             aria-label={t("inputLabel")}
-            className="w-full rounded-lg border border-border bg-card py-2.5 pl-9 pr-9 text-sm focus:border-primary focus:outline-none"
+            className="h-10 bg-card pl-9 pr-9"
           />
           {q ? (
             <button
               type="button"
               onClick={() => setQ("")}
               aria-label={t("clearLabel")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+              className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-muted-foreground hover:text-foreground"
             >
               <X size={14} aria-hidden="true" />
             </button>
@@ -123,47 +126,37 @@ export function SearchWorkbench({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
-        <fieldset
-          aria-label={t("modeLabel")}
-          className="m-0 flex flex-wrap gap-1.5 border-0 p-0"
-        >
-          {(["keyword", "semantic"] as const).map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={mode === option}
-              onClick={() => setModeParam(option === "keyword" ? null : option)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                mode === option
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border bg-card hover:border-primary"
-              }`}
-            >
-              {option === "keyword" ? t("modeKeyword") : t("modeSemantic")}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <fieldset aria-label={t("modeLabel")} className="m-0 border-0 p-0">
+          <TabsList>
+            {(["keyword", "semantic"] as const).map((option) => (
+              <TabsTrigger
+                key={option}
+                active={mode === option}
+                aria-pressed={mode === option}
+                onClick={() =>
+                  setModeParam(option === "keyword" ? null : option)
+                }
+              >
+                {option === "keyword" ? t("modeKeyword") : t("modeSemantic")}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </fieldset>
 
-        <fieldset
-          aria-label={t("filterLabel")}
-          className="m-0 flex flex-wrap gap-2 border-0 p-0"
-        >
-          {TYPE_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              aria-pressed={type === option}
-              onClick={() => setTypeParam(option === "all" ? null : option)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                type === option
-                  ? "bg-primary text-primary-foreground"
-                  : "border border-border bg-card hover:border-primary"
-              }`}
-            >
-              {t(`types.${option}`)}
-            </button>
-          ))}
+        <fieldset aria-label={t("filterLabel")} className="m-0 border-0 p-0">
+          <TabsList>
+            {TYPE_OPTIONS.map((option) => (
+              <TabsTrigger
+                key={option}
+                active={type === option}
+                aria-pressed={type === option}
+                onClick={() => setTypeParam(option === "all" ? null : option)}
+              >
+                {t(`types.${option}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </fieldset>
       </div>
 
@@ -218,28 +211,40 @@ export function SearchWorkbench({
                 <Link
                   key={`${item.type}:${item.recordId}`}
                   href={item.href}
-                  className="group rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+                  className="group rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Card className="h-full p-6 transition-colors group-hover:border-primary">
+                  <Card className="h-full p-6 transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-primary/60 group-hover:shadow-sm">
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-muted p-2.5 text-primary">
+                        <div className="rounded-lg bg-secondary p-2.5 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
                           <Icon size={20} aria-hidden="true" />
                         </div>
                         <div>
-                          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                            {t(`types.${item.type}`)} · {item.subtitle}
-                            {similarity !== undefined
-                              ? ` · ${t("similarity", { score: similarity.toFixed(2) })}`
-                              : ""}
-                          </p>
-                          <h2 className="mt-0.5 text-lg font-semibold">
+                          <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                            <Badge variant="outline" className="text-[11px]">
+                              {t(`types.${item.type}`)}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {item.subtitle}
+                            </span>
+                            {similarity !== undefined && (
+                              <Badge
+                                variant="secondary"
+                                className="text-[11px]"
+                              >
+                                {t("similarity", {
+                                  score: similarity.toFixed(2),
+                                })}
+                              </Badge>
+                            )}
+                          </div>
+                          <h2 className="text-lg font-semibold tracking-tight">
                             {item.title}
                           </h2>
                         </div>
                       </div>
                       <ArrowUpRight
-                        className="shrink-0 text-muted-foreground group-hover:text-primary"
+                        className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                         size={18}
                         aria-hidden="true"
                       />

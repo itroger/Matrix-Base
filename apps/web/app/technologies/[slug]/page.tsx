@@ -1,6 +1,8 @@
 import type { DataRevision } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
+import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -27,8 +29,16 @@ export default async function TechnologyDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
-        <Link href="/technologies" className="text-sm font-medium text-primary">
+      <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
+        <Link
+          href="/technologies"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "-ml-2.5 text-muted-foreground",
+          })}
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
           {t("backToTechnologies")}
         </Link>
         <Card className="mt-8 p-8">
@@ -48,16 +58,22 @@ export default async function TechnologyDetailPage({
   );
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl px-6 py-12">
-      <Link href="/technologies" className="text-sm font-medium text-primary">
+    <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
+      <Link
+        href="/technologies"
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-2.5 text-muted-foreground",
+        })}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         {t("backToTechnologies")}
       </Link>
 
-      <header className="mt-8">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          {technology.category}
-        </p>
-        <h1 className="mt-1 text-4xl font-bold tracking-tight">
+      <header className="mt-6">
+        <Badge variant="secondary">{technology.category}</Badge>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           {technology.name}
         </h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">

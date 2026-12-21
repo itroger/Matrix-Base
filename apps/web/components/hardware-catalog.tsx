@@ -1,7 +1,18 @@
 "use client";
 
 import type { CatalogGpuItem } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
 import { Card } from "@matrixbase/ui/components/card";
+import { Input } from "@matrixbase/ui/components/input";
+import { Select } from "@matrixbase/ui/components/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@matrixbase/ui/components/table";
 import {
   type ColumnDef,
   createColumnHelper,
@@ -124,7 +135,7 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
         }),
         columnHelper.accessor("architecture", {
           header: t("colArchitecture"),
-          cell: (info) => info.getValue(),
+          cell: (info) => <Badge variant="secondary">{info.getValue()}</Badge>,
         }),
         columnHelper.accessor("memoryBytes", {
           header: t("memory"),
@@ -164,30 +175,35 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
   return (
     <section aria-label={t("publishedAria")} className="mt-8 space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="relative flex-1 min-w-56">
+        <label htmlFor="hardware-search" className="relative flex-1 min-w-56">
           <span className="sr-only">{t("searchLabel")}</span>
           <Search
             size={16}
             aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
-          <input
+          <Input
+            id="hardware-search"
             type="search"
             value={query}
             onChange={(e) => void setQuery(e.target.value)}
             placeholder={t("placeholder")}
-            className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none"
+            className="bg-card pl-9"
           />
         </label>
 
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">
+        <label
+          htmlFor="hardware-manufacturer"
+          className="flex items-center gap-2 text-sm"
+        >
+          <span className="shrink-0 text-muted-foreground">
             {t("manufacturerLabel")}
           </span>
-          <select
+          <Select
+            id="hardware-manufacturer"
             value={manufacturer}
             onChange={(e) => void setManufacturer(e.target.value)}
-            className="rounded-lg border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-auto min-w-36 bg-card"
           >
             <option value="all">{t("allManufacturers")}</option>
             {manufacturers.map((mfr) => (
@@ -195,79 +211,71 @@ export function HardwareCatalog({ items }: { items: CatalogGpuItem[] }) {
                 {mfr}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
 
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => {
-                    const sorted = header.column.getIsSorted();
-                    return (
-                      <th
-                        key={header.id}
-                        className="whitespace-nowrap px-4 py-3 font-medium"
-                      >
-                        {header.isPlaceholder ? null : (
-                          <button
-                            type="button"
-                            onClick={header.column.getToggleSortingHandler()}
-                            className="inline-flex items-center gap-1.5 hover:text-foreground"
-                          >
-                            <table.FlexRender header={header} />
-                            {sorted === "asc" ? (
-                              <ArrowUp size={14} aria-hidden="true" />
-                            ) : sorted === "desc" ? (
-                              <ArrowDown size={14} aria-hidden="true" />
-                            ) : (
-                              <ArrowUpDown
-                                size={14}
-                                aria-hidden="true"
-                                className="opacity-40"
-                              />
-                            )}
-                          </button>
-                        )}
-                      </th>
-                    );
-                  })}
-                </tr>
-              ))}
-            </thead>
-            <tbody className="divide-y divide-border">
-              {table.getRowModel().rows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={columns.length}
-                    className="px-4 py-8 text-center text-muted-foreground"
-                  >
-                    {t("noMatch")}
-                  </td>
-                </tr>
-              ) : (
-                table.getRowModel().rows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="transition-colors hover:bg-muted/20"
-                  >
-                    {row.getAllCells().map((cell) => (
-                      <td
-                        key={cell.id}
-                        className="whitespace-nowrap px-4 py-3.5 align-top"
-                      >
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="hover:bg-transparent">
+                {headerGroup.headers.map((header) => {
+                  const sorted = header.column.getIsSorted();
+                  return (
+                    <TableHead key={header.id}>
+                      {header.isPlaceholder ? null : (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className="inline-flex cursor-pointer items-center gap-1.5 hover:text-foreground"
+                        >
+                          <table.FlexRender header={header} />
+                          {sorted === "asc" ? (
+                            <ArrowUp size={14} aria-hidden="true" />
+                          ) : sorted === "desc" ? (
+                            <ArrowDown size={14} aria-hidden="true" />
+                          ) : (
+                            <ArrowUpDown
+                              size={14}
+                              aria-hidden="true"
+                              className="opacity-40"
+                            />
+                          )}
+                        </button>
+                      )}
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="py-10 text-center text-muted-foreground"
+                >
+                  {t("noMatch")}
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <TableRow key={row.id}>
+                  {row.getAllCells().map((cell) => (
+                    <TableCell
+                      key={cell.id}
+                      className="whitespace-nowrap tabular-nums"
+                    >
+                      <table.FlexRender cell={cell} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </Card>
     </section>
   );

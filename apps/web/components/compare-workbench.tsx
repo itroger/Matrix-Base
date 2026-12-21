@@ -1,7 +1,17 @@
 "use client";
 
 import type { CatalogGpuItem, CatalogModelItem } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
+import { Button } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@matrixbase/ui/components/table";
 import { Download, X } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -188,15 +198,17 @@ function ComparisonSection({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <p className="text-xs text-muted-foreground">{description}</p>
                 <div className="flex flex-wrap gap-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => onSelectedChange([])}
-                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium hover:border-primary"
                   >
                     {t("clear")}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={() =>
                       downloadCsv(
                         csvFilename,
@@ -212,92 +224,91 @@ function ComparisonSection({
                         ),
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
                   >
                     <Download size={13} aria-hidden="true" />
                     {t("downloadCsv")}
-                  </button>
+                  </Button>
                 </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead className="border-b border-border bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="px-4 py-3 font-medium">
-                        {t("specColumn")}
-                      </th>
-                      {selectedOptions.map((option) => (
-                        <th
-                          key={option.slug}
-                          scope="col"
-                          className="min-w-48 px-4 py-3 align-top font-medium"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <Link
-                                href={option.href}
-                                className="text-sm font-semibold normal-case tracking-normal text-primary hover:underline"
-                              >
-                                {option.title}
-                              </Link>
-                              <p className="mt-0.5 text-xs font-normal normal-case tracking-normal text-muted-foreground">
-                                {option.subtitle}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onSelectedChange(
-                                  selectedSlugs.filter(
-                                    (slug) => slug !== option.slug,
-                                  ),
-                                )
-                              }
-                              aria-label={t("remove", { name: option.title })}
-                              className="rounded-md p-1 text-muted-foreground hover:border-primary hover:text-foreground"
-                            >
-                              <X size={14} aria-hidden="true" />
-                            </button>
-                          </div>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {rows.map((row) => (
-                      <tr
-                        key={row.key}
-                        data-differs={row.differs ? "true" : "false"}
-                        className={row.differs ? "bg-primary/5" : undefined}
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead scope="col">{t("specColumn")}</TableHead>
+                    {selectedOptions.map((option) => (
+                      <TableHead
+                        key={option.slug}
+                        scope="col"
+                        className="min-w-48 align-top normal-case tracking-normal"
                       >
-                        <th
-                          scope="row"
-                          className="px-4 py-3 align-top font-medium text-muted-foreground"
-                        >
-                          <span className="inline-flex flex-wrap items-center gap-1.5">
-                            {row.label}
-                            {row.differs && (
-                              <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                                {t("differs")}
-                              </span>
-                            )}
-                          </span>
-                        </th>
-                        {row.values.map((value, index) => (
-                          <td
-                            key={`${row.key}-${selectedOptions[index]?.slug ?? index}`}
-                            className={`px-4 py-3 align-top ${
-                              row.differs ? "font-medium" : ""
-                            }`}
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <Link
+                              href={option.href}
+                              className="text-sm font-semibold text-primary hover:underline"
+                            >
+                              {option.title}
+                            </Link>
+                            <p className="mt-0.5 text-xs font-normal text-muted-foreground">
+                              {option.subtitle}
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() =>
+                              onSelectedChange(
+                                selectedSlugs.filter(
+                                  (slug) => slug !== option.slug,
+                                ),
+                              )
+                            }
+                            aria-label={t("remove", { name: option.title })}
+                            className="h-7 w-7 text-muted-foreground hover:text-foreground"
                           >
-                            {value}
-                          </td>
-                        ))}
-                      </tr>
+                            <X size={14} aria-hidden="true" />
+                          </Button>
+                        </div>
+                      </TableHead>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow
+                      key={row.key}
+                      data-differs={row.differs ? "true" : "false"}
+                      className={row.differs ? "bg-primary/5" : undefined}
+                    >
+                      <th
+                        scope="row"
+                        className="px-4 py-3 text-left align-top font-medium text-muted-foreground"
+                      >
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
+                          {row.label}
+                          {row.differs && (
+                            <Badge variant="secondary" className="text-[10px]">
+                              {t("differs")}
+                            </Badge>
+                          )}
+                        </span>
+                      </th>
+                      {row.values.map((value, index) => (
+                        <TableCell
+                          key={`${row.key}-${selectedOptions[index]?.slug ?? index}`}
+                          className={
+                            row.differs
+                              ? "align-top font-medium tabular-nums"
+                              : "align-top tabular-nums"
+                          }
+                        >
+                          {value}
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
             </Card>
           )}
         </>

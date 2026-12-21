@@ -1,5 +1,8 @@
 import type { DataRevision } from "@matrixbase/schemas";
+import { Badge } from "@matrixbase/ui/components/badge";
+import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -27,8 +30,16 @@ export default async function ArticleDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
-        <Link href="/articles" className="text-sm font-medium text-primary">
+      <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
+        <Link
+          href="/articles"
+          className={buttonVariants({
+            variant: "ghost",
+            size: "sm",
+            className: "-ml-2.5 text-muted-foreground",
+          })}
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
           {t("backToArticles")}
         </Link>
         <Card className="mt-8 p-8">
@@ -48,17 +59,25 @@ export default async function ArticleDetailPage({
   );
 
   return (
-    <main id="main-content" className="mx-auto max-w-3xl px-6 py-12">
-      <Link href="/articles" className="text-sm font-medium text-primary">
+    <main id="main-content" className="mx-auto max-w-3xl px-6 py-10">
+      <Link
+        href="/articles"
+        className={buttonVariants({
+          variant: "ghost",
+          size: "sm",
+          className: "-ml-2.5 text-muted-foreground",
+        })}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
         {t("backToArticles")}
       </Link>
 
-      <header className="mt-8">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <header className="mt-6">
+        <Badge variant="outline">
           {t("byAuthor", { author: article.author })} ·{" "}
           {t("publishedOn", { date: article.publishedOn })}
-        </p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight">
+        </Badge>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
           {article.title}
         </h1>
         <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
