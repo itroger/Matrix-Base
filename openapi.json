@@ -595,6 +595,10 @@
                 "type": "integer",
                 "exclusiveMinimum": 0,
                 "maximum": 9007199254740991
+              },
+              "aiTops": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             },
             "required": [
@@ -1207,6 +1211,10 @@
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "aiTops": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
                     }
                   },
                   "required": [

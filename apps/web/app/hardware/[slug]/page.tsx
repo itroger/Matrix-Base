@@ -10,6 +10,12 @@ import {
   formatMemoryBytes,
   formatOptional,
 } from "../../../lib/api";
+import {
+  classifyNvidiaGpu,
+  classifyNvidiaName,
+  isHardwareTopic,
+  stripLeadingBrand,
+} from "../../../lib/hardware-topics";
 
 export const dynamic = "force-dynamic";
 
@@ -27,11 +33,26 @@ export default async function HardwareDetailPage({
     notFound();
   }
 
+  const manufacturerSlug =
+    result.status === "ok"
+      ? result.data.manufacturer.slug.trim().toLowerCase()
+      : slug.toLowerCase().startsWith("nvidia-")
+        ? "nvidia"
+        : "";
+  const backHref =
+    result.status === "ok" && manufacturerSlug === "nvidia"
+      ? `/hardware/nvidia/${classifyNvidiaGpu(result.data)}`
+      : isHardwareTopic(manufacturerSlug)
+        ? `/hardware/${manufacturerSlug}`
+        : slug.toLowerCase().startsWith("nvidia-")
+          ? `/hardware/nvidia/${classifyNvidiaName(slug)}`
+          : "/hardware";
+
   if (result.status === "unavailable") {
     return (
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
         <Link
-          href="/hardware"
+          href={backHref}
           className={buttonVariants({
             variant: "ghost",
             size: "sm",
@@ -54,6 +75,15 @@ export default async function HardwareDetailPage({
   }
 
   const { hardware, manufacturer, architecture, specs } = result.data;
+  const isNvidia =
+    manufacturer.slug.toLowerCase() === "nvidia" ||
+    manufacturer.name.toLowerCase().includes("nvidia");
+  const displayHardwareName = isNvidia
+    ? stripLeadingBrand(hardware.name, "NVIDIA")
+    : hardware.name;
+  const displayArchitectureName = isNvidia
+    ? stripLeadingBrand(architecture.name, "NVIDIA")
+    : architecture.name;
   const notPublished = tCommon("notPublished");
 
   const specRows: { key: string; label: string; display: string }[] = [
@@ -108,7 +138,7 @@ export default async function HardwareDetailPage({
   return (
     <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
       <Link
-        href="/hardware"
+        href={backHref}
         className={buttonVariants({
           variant: "ghost",
           size: "sm",
@@ -122,11 +152,11 @@ export default async function HardwareDetailPage({
       <header className="mt-6">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary">{manufacturer.name}</Badge>
-          <Badge variant="outline">{architecture.name}</Badge>
+          <Badge variant="outline">{displayArchitectureName}</Badge>
           <Badge variant="outline">{hardware.kind.toUpperCase()}</Badge>
         </div>
         <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          {hardware.name}
+          {displayHardwareName}
         </h1>
         {hardware.releasedOn && (
           <p className="mt-2 text-sm text-muted-foreground">

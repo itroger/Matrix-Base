@@ -29,6 +29,7 @@ import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatMemoryBytes, formatOptional } from "../lib/api";
+import { stripLeadingBrand } from "../lib/hardware-topics";
 
 interface HardwareRow {
   id: string;
@@ -39,7 +40,8 @@ interface HardwareRow {
   memoryBytes: number;
   memoryType: string;
   bandwidthGBps: number | undefined;
-  boostClockMHz: number | undefined;
+  shaderCores: number | undefined;
+  aiTops: number | undefined;
   boardPowerW: number | undefined;
 }
 
@@ -68,11 +70,13 @@ export function HardwareCatalog({
   showSearch = true,
   showManufacturerFilter = true,
   showManufacturerColumn = true,
+  stripNamePrefix,
 }: {
   items: CatalogGpuItem[];
   showSearch?: boolean;
   showManufacturerFilter?: boolean;
   showManufacturerColumn?: boolean;
+  stripNamePrefix?: string;
 }) {
   const t = useTranslations("Hardware");
   const tCommon = useTranslations("Common");
@@ -103,7 +107,8 @@ export function HardwareCatalog({
         memoryBytes: specs.memoryBytes,
         memoryType: specs.memoryType,
         bandwidthGBps: specs.bandwidthGBps,
-        boostClockMHz: specs.boostClockMHz,
+        shaderCores: specs.shaderCores,
+        aiTops: specs.aiTops,
         boardPowerW: specs.boardPowerW,
       }),
     );
@@ -135,7 +140,9 @@ export function HardwareCatalog({
               href={`/hardware/${info.row.original.slug}`}
               className="font-semibold text-primary hover:underline"
             >
-              {info.getValue()}
+              {stripNamePrefix
+                ? stripLeadingBrand(info.getValue(), stripNamePrefix)
+                : info.getValue()}
             </Link>
           ),
         }),
@@ -147,10 +154,6 @@ export function HardwareCatalog({
               }),
             ]
           : []),
-        columnHelper.accessor("architecture", {
-          header: t("colArchitecture"),
-          cell: (info) => <Badge variant="secondary">{info.getValue()}</Badge>,
-        }),
         columnHelper.accessor("memoryBytes", {
           header: t("memory"),
           cell: (info) =>
@@ -161,10 +164,21 @@ export function HardwareCatalog({
           sortUndefined: "last",
           cell: (info) => formatOptional(info.getValue(), "GB/s", notPublished),
         }),
-        columnHelper.accessor("boostClockMHz", {
-          header: t("boostClock"),
+        columnHelper.accessor("shaderCores", {
+          header: t("cudaCores"),
           sortUndefined: "last",
-          cell: (info) => formatOptional(info.getValue(), "MHz", notPublished),
+          cell: (info) =>
+            info.getValue() !== undefined
+              ? info.getValue()?.toLocaleString("en-US")
+              : notPublished,
+        }),
+        columnHelper.accessor("aiTops", {
+          header: t("aiTops"),
+          sortUndefined: "last",
+          cell: (info) =>
+            info.getValue() !== undefined
+              ? info.getValue()?.toLocaleString("en-US")
+              : notPublished,
         }),
         columnHelper.accessor("boardPowerW", {
           header: t("boardPower"),
@@ -172,7 +186,7 @@ export function HardwareCatalog({
           cell: (info) => formatOptional(info.getValue(), "W", notPublished),
         }),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
-    [notPublished, showManufacturerColumn, t],
+    [notPublished, showManufacturerColumn, stripNamePrefix, t],
   );
 
   const table = useTable({
@@ -246,7 +260,14 @@ export function HardwareCatalog({
                 {headerGroup.headers.map((header) => {
                   const sorted = header.column.getIsSorted();
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      className={
+                        header.column.id === "name"
+                          ? "sticky left-0 z-20 bg-muted shadow-[1px_0_0_var(--border)]"
+                          : undefined
+                      }
+                    >
                       {header.isPlaceholder ? null : (
                         <button
                           type="button"
@@ -285,11 +306,15 @@ export function HardwareCatalog({
               </TableRow>
             ) : (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id}>
+                <TableRow key={row.id} className="group">
                   {row.getAllCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className="whitespace-nowrap tabular-nums"
+                      className={
+                        cell.column.id === "name"
+                          ? "sticky left-0 z-10 whitespace-nowrap bg-card tabular-nums shadow-[1px_0_0_var(--border)] transition-colors group-hover:bg-muted"
+                          : "whitespace-nowrap tabular-nums"
+                      }
                     >
                       <table.FlexRender cell={cell} />
                     </TableCell>

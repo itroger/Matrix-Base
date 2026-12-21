@@ -46,10 +46,8 @@ export function isNvidiaTopic(value: string): value is NvidiaTopic {
   return (NVIDIA_TOPICS as readonly string[]).includes(value);
 }
 
-export function classifyNvidiaGpu(item: CatalogGpuItem): NvidiaTopic {
-  const text = `${item.hardware.name} ${item.hardware.slug}`
-    .trim()
-    .toLowerCase();
+export function classifyNvidiaName(value: string): NvidiaTopic {
+  const text = value.trim().toLowerCase();
   if (text.includes("geforce")) return "geforce";
   if (
     text.includes("rtx pro") ||
@@ -68,6 +66,10 @@ export function classifyNvidiaGpu(item: CatalogGpuItem): NvidiaTopic {
   return "data-center-gpu";
 }
 
+export function classifyNvidiaGpu(item: CatalogGpuItem): NvidiaTopic {
+  return classifyNvidiaName(`${item.hardware.name} ${item.hardware.slug}`);
+}
+
 export function filterGpusByNvidiaTopic(
   items: readonly CatalogGpuItem[],
   topic: NvidiaTopic,
@@ -75,4 +77,13 @@ export function filterGpusByNvidiaTopic(
   return filterGpusByTopic(items, "nvidia").filter(
     (item) => classifyNvidiaGpu(item) === topic,
   );
+}
+
+export function stripLeadingBrand(value: string, brand: string): string {
+  const normalizedBrand = brand.trim().toLowerCase();
+  if (!normalizedBrand) return value;
+  if (value.trim().toLowerCase().startsWith(normalizedBrand)) {
+    return value.trim().slice(brand.trim().length).trimStart();
+  }
+  return value;
 }

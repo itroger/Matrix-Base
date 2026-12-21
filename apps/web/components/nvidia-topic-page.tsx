@@ -87,6 +87,7 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
                 showSearch={false}
                 showManufacturerFilter={false}
                 showManufacturerColumn={false}
+                stripNamePrefix="NVIDIA"
               />
             </Suspense>
           )}

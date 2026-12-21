@@ -1,0 +1,2 @@
+ALTER TABLE "gpu_specs" ADD COLUMN "ai_tops" double precision;--> statement-breakpoint
+ALTER TABLE "gpu_specs" ADD CONSTRAINT "gpu_specs_ai_tops_positive" CHECK ("gpu_specs"."ai_tops" IS NULL OR ("gpu_specs"."ai_tops" > 0 AND "gpu_specs"."ai_tops" <> 'Infinity'::double precision AND "gpu_specs"."ai_tops" <> 'NaN'::double precision));

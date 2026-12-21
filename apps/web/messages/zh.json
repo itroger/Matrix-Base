@@ -217,21 +217,23 @@
     "nvidiaTopic": {
       "geforce": {
         "name": "GeForce",
-        "description": "面向游戏与创作的 GeForce RTX 显卡。"
+        "description": "基于 Blackwell 架构、面向游戏与创作的 GeForce RTX 显卡。"
       },
       "rtx-pro": {
         "name": "RTX PRO",
-        "description": "面向专业工作站与企业应用的 RTX PRO 显卡。"
+        "description": "基于 Blackwell 架构、面向专业工作站与企业应用的 RTX PRO 显卡。"
       },
       "dgx-spark": {
         "name": "DGX Spark",
-        "description": "面向本地 AI 开发与推理的 DGX Spark 平台。"
+        "description": "基于 Blackwell 架构、面向本地 AI 开发与推理的 DGX Spark 平台。"
       },
       "data-center-gpu": {
         "name": "Data Center GPU",
-        "description": "面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
+        "description": "基于 Blackwell 架构、面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
       }
-    }
+    },
+    "cudaCores": "CUDA 核心",
+    "aiTops": "AI TOPS"
   },
   "Models": {
     "title": "AI 模型",

@@ -36,4 +36,6 @@ export type CatalogGpuItemSpecs = {
    * @exclusiveMinimum 0
    */
   shaderCores?: number;
+  /** @exclusiveMinimum 0 */
+  aiTops?: number;
 };
