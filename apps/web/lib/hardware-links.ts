@@ -1,5 +1,10 @@
 const NVIDIA_PRODUCT_URLS: Record<string, string> = {
   "nvidia-b200-sxm": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
+  "nvidia-b300-sxm": "https://www.nvidia.com/en-us/data-center/dgx-b300/",
+  "nvidia-gb200-grace-blackwell-superchip":
+    "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+  "nvidia-gb300-grace-blackwell-ultra-superchip":
+    "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
   "nvidia-geforce-rtx-5050":
     "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5050/",
   "nvidia-geforce-rtx-5060":

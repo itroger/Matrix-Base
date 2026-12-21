@@ -1,0 +1,45 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://docs.nvidia.com/reference-architectures/hgx-ai-factory/components",
+    "retrievedAt": "2026-12-21T07:40:00Z",
+    "locator": "Table 1: HGX H200, B200 and B300 GPU and per Node & Memory specifications — NVIDIA B300 SXM (288GB HBM3e, up to 8TB/s); NVIDIA HGX Specifications — HGX B300 FP4 Tensor Core 144 PFLOPS | 108 PFLOPS (sparse | dense), i.e. 18 PFLOPS | 13.5 PFLOPS per GPU, up to 1,100 W"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell Ultra",
+    "slug": "nvidia-blackwell-ultra"
+  },
+  "hardware": {
+    "name": "NVIDIA B300 SXM",
+    "slug": "nvidia-b300-sxm"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "288",
+      "rawUnit": "GB",
+      "normalizedUnit": "GB"
+    },
+    "memoryType": "HBM3e",
+    "busWidthBits": {
+      "rawValue": "8192",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "8000",
+      "rawUnit": "GB/s"
+    },
+    "aiTops": {
+      "rawValue": "18000",
+      "rawUnit": "AI TOPS"
+    },
+    "boardPowerW": {
+      "rawValue": "1100",
+      "rawUnit": "W"
+    }
+  }
+}

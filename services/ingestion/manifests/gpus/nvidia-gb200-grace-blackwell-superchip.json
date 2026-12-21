@@ -1,0 +1,45 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
+    "retrievedAt": "2026-12-21T07:40:00Z",
+    "locator": "GB200 NVL72 Specs — GB200 Grace Blackwell Superchip (1 Grace CPU, 2 Blackwell GPUs, 372 GB HBM3E, 16 TB/s, 40 PFLOPS NVFP4 sparse)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA GB200 Grace Blackwell Superchip",
+    "slug": "nvidia-gb200-grace-blackwell-superchip"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "372",
+      "rawUnit": "GB",
+      "normalizedUnit": "GB"
+    },
+    "memoryType": "HBM3e",
+    "busWidthBits": {
+      "rawValue": "16384",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "16000",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "2700",
+      "rawUnit": "W"
+    },
+    "aiTops": {
+      "rawValue": "40000",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

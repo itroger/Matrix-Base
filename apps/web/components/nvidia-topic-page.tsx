@@ -12,11 +12,22 @@ import {
 } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
+const DATA_CENTER_DISPLAY_NAMES: Record<string, string> = {
+  "nvidia-b200-sxm": "NVIDIA B200",
+  "nvidia-b300-sxm": "NVIDIA B300",
+};
+
 export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
+  const isDataCenterGpu = topic === "data-center-gpu";
+  const visibleSlugs = new Set(Object.keys(DATA_CENTER_DISPLAY_NAMES));
   const items =
-    result.status === "ok" ? filterGpusByNvidiaTopic(result.data, topic) : [];
+    result.status === "ok"
+      ? filterGpusByNvidiaTopic(result.data, topic).filter(
+          (item) => !isDataCenterGpu || visibleSlugs.has(item.hardware.slug),
+        )
+      : [];
 
   return (
     <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
@@ -87,7 +98,22 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
                 showSearch={false}
                 showManufacturerFilter={false}
                 showManufacturerColumn={false}
-                showLaunchPriceColumn={topic !== "rtx-pro"}
+                showArchitectureColumn={isDataCenterGpu}
+                showBusWidthColumn
+                showBandwidthColumn
+                showShaderCoresColumn={!isDataCenterGpu}
+                showRayTracingColumn={!isDataCenterGpu}
+                showBoardPowerColumn
+                showLaunchPriceColumn={
+                  topic !== "rtx-pro" && !isDataCenterGpu
+                }
+                aiTopsLabel={
+                  isDataCenterGpu ? t("fp4TensorCores") : undefined
+                }
+                formatAiTopsAsFp4={isDataCenterGpu}
+                displayNames={
+                  isDataCenterGpu ? DATA_CENTER_DISPLAY_NAMES : undefined
+                }
                 stripNamePrefix="NVIDIA"
               />
             </Suspense>

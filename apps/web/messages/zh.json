@@ -212,28 +212,25 @@
       }
     },
     "backToNvidiaTopics": "返回",
-    "nvidiaTopicsDescription": "按应用场景浏览 NVIDIA 显卡与计算平台。",
+    "nvidiaTopicsDescription": "NVIDIA 显卡与计算平台。",
     "nvidiaTopicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
     "nvidiaTopic": {
       "geforce": {
         "name": "GeForce",
-        "description": "基于 Blackwell 架构、面向游戏与创作的 GeForce RTX 显卡。"
+        "description": "面向游戏与创作的 GeForce RTX 显卡。"
       },
       "rtx-pro": {
         "name": "RTX PRO",
-        "description": "基于 Blackwell 架构、面向专业工作站与企业应用的 RTX PRO 显卡。"
-      },
-      "dgx-spark": {
-        "name": "DGX Spark",
-        "description": "基于 Blackwell 架构、面向本地 AI 开发与推理的 DGX Spark 平台。"
+        "description": "面向专业工作站与企业应用的 RTX PRO 显卡。"
       },
       "data-center-gpu": {
-        "name": "Data Center GPU",
-        "description": "基于 Blackwell 架构、面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
+        "name": "Data Center",
+        "description": "面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
       }
     },
     "cudaCores": "CUDA 核心",
     "aiTops": "Tensor 核心",
+    "fp4TensorCores": "FP4 Tensor 核心",
     "asusSeriesTitle": "ASUS 华硕",
     "asusSeriesColumn": "系列",
     "asusModelColumn": "型号",

@@ -36,7 +36,6 @@ export function filterGpusByTopic(
 export const NVIDIA_TOPICS = [
   "geforce",
   "rtx-pro",
-  "dgx-spark",
   "data-center-gpu",
 ] as const;
 
@@ -56,13 +55,6 @@ export function classifyNvidiaName(value: string): NvidiaTopic {
   ) {
     return "rtx-pro";
   }
-  if (
-    text.includes("dgx spark") ||
-    text.includes("dgx-spark") ||
-    text.includes("dgxspark")
-  ) {
-    return "dgx-spark";
-  }
   return "data-center-gpu";
 }
 
@@ -77,6 +69,25 @@ export function filterGpusByNvidiaTopic(
   return filterGpusByTopic(items, "nvidia").filter(
     (item) => classifyNvidiaGpu(item) === topic,
   );
+}
+
+export const DATA_CENTER_FP4_DENSE_PFLOPS: Record<string, number> = {
+  "nvidia-b200-sxm": 9,
+  "nvidia-b300-sxm": 13.5,
+  "nvidia-gb200-grace-blackwell-superchip": 20,
+  "nvidia-gb300-grace-blackwell-ultra-superchip": 30,
+};
+
+export function formatDataCenterFp4Tops(
+  aiTops: number,
+  hardwareSlug: string,
+): string {
+  const densePflops = DATA_CENTER_FP4_DENSE_PFLOPS[hardwareSlug];
+  if (densePflops === undefined) {
+    return `${aiTops.toLocaleString("en-US")} AI TOPS`;
+  }
+  const sparsePflops = aiTops / 1000;
+  return `${sparsePflops.toLocaleString("en-US")} PFLOPS | ${densePflops.toLocaleString("en-US")} PFLOPS`;
 }
 
 export function stripLeadingBrand(value: string, brand: string): string {

@@ -12,7 +12,6 @@ export const dynamic = "force-dynamic";
 const NVIDIA_TOPIC_STYLES: Record<NvidiaTopic, string> = {
   geforce: "from-[#76B900]/25",
   "rtx-pro": "from-[#76B900]/18",
-  "dgx-spark": "from-emerald-500/20",
   "data-center-gpu": "from-lime-500/20",
 };
 

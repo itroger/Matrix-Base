@@ -4,7 +4,7 @@
     "publisher": "NVIDIA Corporation",
     "url": "https://docs.nvidia.com/enterprise-reference-architectures/hgx-ai-factory/latest/components.html",
     "retrievedAt": "2026-12-20T17:30:00Z",
-    "locator": "Table 1: HGX H200, B200 and B300 GPU and per Node & Memory specifications — NVIDIA B200 SXM (180GB HBM3e, up to 8TB/s)"
+    "locator": "Table 1: HGX H200, B200 and B300 GPU and per Node & Memory specifications — NVIDIA B200 SXM (180GB HBM3e, up to 8TB/s); Blackwell GPU Individual Specifications — FP4 Tensor Core 18 PFLOPS | 9 PFLOPS (sparse | dense)"
   },
   "manufacturer": {
     "name": "NVIDIA",
@@ -25,6 +25,18 @@
       "normalizedUnit": "GB"
     },
     "memoryType": "HBM3e",
+    "busWidthBits": {
+      "rawValue": "8192",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "8000",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "1000",
+      "rawUnit": "W"
+    },
     "aiTops": {
       "rawValue": "18000",
       "rawUnit": "AI TOPS"

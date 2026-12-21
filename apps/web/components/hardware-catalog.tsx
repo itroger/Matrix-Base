@@ -30,7 +30,10 @@ import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatMemoryBytes, formatOptional } from "../lib/api";
 import { getGpuLaunchPrice } from "../lib/hardware-pricing";
-import { stripLeadingBrand } from "../lib/hardware-topics";
+import {
+  formatDataCenterFp4Tops,
+  stripLeadingBrand,
+} from "../lib/hardware-topics";
 
 interface HardwareRow {
   id: string;
@@ -135,14 +138,32 @@ export function HardwareCatalog({
   showSearch = true,
   showManufacturerFilter = true,
   showManufacturerColumn = true,
+  showArchitectureColumn = false,
+  showBusWidthColumn = true,
+  showBandwidthColumn = true,
+  showShaderCoresColumn = true,
+  showRayTracingColumn = true,
+  showBoardPowerColumn = true,
   showLaunchPriceColumn = true,
+  aiTopsLabel,
+  formatAiTopsAsFp4 = false,
+  displayNames,
   stripNamePrefix,
 }: {
   items: CatalogGpuItem[];
   showSearch?: boolean;
   showManufacturerFilter?: boolean;
   showManufacturerColumn?: boolean;
+  showArchitectureColumn?: boolean;
+  showBusWidthColumn?: boolean;
+  showBandwidthColumn?: boolean;
+  showShaderCoresColumn?: boolean;
+  showRayTracingColumn?: boolean;
+  showBoardPowerColumn?: boolean;
   showLaunchPriceColumn?: boolean;
+  aiTopsLabel?: string;
+  formatAiTopsAsFp4?: boolean;
+  displayNames?: Record<string, string>;
   stripNamePrefix?: string;
 }) {
   const t = useTranslations("Hardware");
@@ -206,16 +227,20 @@ export function HardwareCatalog({
         columnHelper.accessor("name", {
           header: t("colHardware"),
           sortFn: compareHardwareNames,
-          cell: (info) => (
-            <Link
-              href={`/hardware/${info.row.original.slug}`}
-              className="font-semibold text-primary hover:underline"
-            >
-              {stripNamePrefix
-                ? stripLeadingBrand(info.getValue(), stripNamePrefix)
-                : info.getValue()}
-            </Link>
-          ),
+          cell: (info) => {
+            const label =
+              displayNames?.[info.row.original.slug] ?? info.getValue();
+            return (
+              <Link
+                href={`/hardware/${info.row.original.slug}`}
+                className="font-semibold text-primary hover:underline"
+              >
+                {stripNamePrefix
+                  ? stripLeadingBrand(label, stripNamePrefix)
+                  : label}
+              </Link>
+            );
+          },
         }),
         ...(showManufacturerColumn
           ? [
@@ -225,50 +250,85 @@ export function HardwareCatalog({
               }),
             ]
           : []),
+        ...(showArchitectureColumn
+          ? [
+              columnHelper.accessor("architecture", {
+                header: t("colArchitecture"),
+                cell: (info) =>
+                  stripLeadingBrand(info.getValue(), "NVIDIA"),
+              }),
+            ]
+          : []),
         columnHelper.accessor("memoryBytes", {
           header: t("memory"),
           cell: (info) =>
             `${formatMemoryBytes(info.getValue())} ${info.row.original.memoryType}`,
         }),
-        columnHelper.accessor("busWidthBits", {
-          header: t("specLabels.busWidth"),
-          sortUndefined: "last",
-          cell: (info) => formatOptional(info.getValue(), "bit", notPublished),
-        }),
-        columnHelper.accessor("bandwidthGBps", {
-          header: t("bandwidth"),
-          sortUndefined: "last",
-          cell: (info) => formatOptional(info.getValue(), "GB/s", notPublished),
-        }),
-        columnHelper.accessor("shaderCores", {
-          header: t("cudaCores"),
-          sortUndefined: "last",
-          cell: (info) =>
-            info.getValue() !== undefined
-              ? info.getValue()?.toLocaleString("en-US")
-              : notPublished,
-        }),
+        ...(showBusWidthColumn
+          ? [
+              columnHelper.accessor("busWidthBits", {
+                header: t("specLabels.busWidth"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  formatOptional(info.getValue(), "bit", notPublished),
+              }),
+            ]
+          : []),
+        ...(showBandwidthColumn
+          ? [
+              columnHelper.accessor("bandwidthGBps", {
+                header: t("bandwidth"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  formatOptional(info.getValue(), "GB/s", notPublished),
+              }),
+            ]
+          : []),
+        ...(showShaderCoresColumn
+          ? [
+              columnHelper.accessor("shaderCores", {
+                header: t("cudaCores"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  info.getValue() !== undefined
+                    ? info.getValue()?.toLocaleString("en-US")
+                    : notPublished,
+              }),
+            ]
+          : []),
         columnHelper.accessor("aiTops", {
-          header: t("aiTops"),
+          header: aiTopsLabel ?? t("aiTops"),
           sortUndefined: "last",
-          cell: (info) =>
-            info.getValue() !== undefined
-              ? `${info.getValue()?.toLocaleString("en-US")} AI TOPS`
-              : notPublished,
+          cell: (info) => {
+            const value = info.getValue();
+            if (value === undefined) return notPublished;
+            return formatAiTopsAsFp4
+              ? formatDataCenterFp4Tops(value, info.row.original.slug)
+              : `${value.toLocaleString("en-US")} AI TOPS`;
+          },
         }),
-        columnHelper.accessor("rayTracingCores", {
-          header: t("rayTracingCores"),
-          sortUndefined: "last",
-          cell: (info) =>
-            info.getValue() !== undefined
-              ? `${info.getValue()?.toLocaleString("en-US")} TFLOPS`
-              : notPublished,
-        }),
-        columnHelper.accessor("boardPowerW", {
-          header: t("boardPower"),
-          sortUndefined: "last",
-          cell: (info) => formatOptional(info.getValue(), "W", notPublished),
-        }),
+        ...(showRayTracingColumn
+          ? [
+              columnHelper.accessor("rayTracingCores", {
+                header: t("rayTracingCores"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  info.getValue() !== undefined
+                    ? `${info.getValue()?.toLocaleString("en-US")} TFLOPS`
+                    : notPublished,
+              }),
+            ]
+          : []),
+        ...(showBoardPowerColumn
+          ? [
+              columnHelper.accessor("boardPowerW", {
+                header: t("boardPower"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  formatOptional(info.getValue(), "W", notPublished),
+              }),
+            ]
+          : []),
         ...(showLaunchPriceColumn
           ? [
               columnHelper.accessor("launchPrice", {
@@ -281,9 +341,18 @@ export function HardwareCatalog({
           : []),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
     [
+      aiTopsLabel,
+      displayNames,
+      formatAiTopsAsFp4,
       notPublished,
+      showArchitectureColumn,
+      showBandwidthColumn,
+      showBoardPowerColumn,
+      showBusWidthColumn,
       showLaunchPriceColumn,
       showManufacturerColumn,
+      showRayTracingColumn,
+      showShaderCoresColumn,
       stripNamePrefix,
       t,
     ],

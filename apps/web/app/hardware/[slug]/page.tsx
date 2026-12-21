@@ -25,6 +25,8 @@ import { getGpuLaunchPrice } from "../../../lib/hardware-pricing";
 import {
   classifyNvidiaGpu,
   classifyNvidiaName,
+  DATA_CENTER_FP4_DENSE_PFLOPS,
+  formatDataCenterFp4Tops,
   isHardwareTopic,
   stripLeadingBrand,
 } from "../../../lib/hardware-topics";
@@ -98,9 +100,10 @@ export default async function HardwareDetailPage({
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
     manufacturer.name.toLowerCase().includes("nvidia");
-  const displayHardwareName = isNvidia
+  const rawDisplayHardwareName = isNvidia
     ? stripLeadingBrand(hardware.name, "NVIDIA")
     : hardware.name;
+  const displayHardwareName = rawDisplayHardwareName.replace(/\s+SXM$/i, "");
   const displayArchitectureName = isNvidia
     ? stripLeadingBrand(architecture.name, "NVIDIA")
     : architecture.name;
@@ -109,6 +112,8 @@ export default async function HardwareDetailPage({
   const showLaunchPrice =
     classifyNvidiaName(`${hardware.name} ${hardware.slug}`) !== "rtx-pro";
   const nvidiaUrl = getNvidiaProductUrl(hardware.slug);
+  const isDataCenterFp4 = hardware.slug in DATA_CENTER_FP4_DENSE_PFLOPS;
+  const aiTopsLabel = isDataCenterFp4 ? t("fp4TensorCores") : t("aiTops");
   const notPublished = tCommon("notPublished");
   const gpuStats: { label: string; value: string }[] = [
     {
@@ -127,27 +132,37 @@ export default async function HardwareDetailPage({
       label: t("bandwidth"),
       value: formatOptional(specs.bandwidthGBps, "GB/s", notPublished),
     },
+    ...(isDataCenterFp4
+      ? []
+      : [
+          {
+            label: t("cudaCores"),
+            value:
+              specs.shaderCores !== undefined
+                ? specs.shaderCores.toLocaleString("en-US")
+                : notPublished,
+          },
+        ]),
     {
-      label: t("cudaCores"),
-      value:
-        specs.shaderCores !== undefined
-          ? specs.shaderCores.toLocaleString("en-US")
-          : notPublished,
-    },
-    {
-      label: t("aiTops"),
+      label: aiTopsLabel,
       value:
         specs.aiTops !== undefined
-          ? `${specs.aiTops.toLocaleString("en-US")} AI TOPS`
+          ? isDataCenterFp4
+            ? formatDataCenterFp4Tops(specs.aiTops, hardware.slug)
+            : `${specs.aiTops.toLocaleString("en-US")} AI TOPS`
           : notPublished,
     },
-    {
-      label: t("rayTracingCores"),
-      value:
-        specs.rayTracingCores !== undefined
-          ? `${specs.rayTracingCores.toLocaleString("en-US")} TFLOPS`
-          : notPublished,
-    },
+    ...(isDataCenterFp4
+      ? []
+      : [
+          {
+            label: t("rayTracingCores"),
+            value:
+              specs.rayTracingCores !== undefined
+                ? `${specs.rayTracingCores.toLocaleString("en-US")} TFLOPS`
+                : notPublished,
+          },
+        ]),
     {
       label: t("boardPower"),
       value: formatOptional(specs.boardPowerW, "W", notPublished),

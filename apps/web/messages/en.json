@@ -212,28 +212,25 @@
       }
     },
     "backToNvidiaTopics": "Back",
-    "nvidiaTopicsDescription": "Browse NVIDIA graphics cards and computing platforms by use case.",
+    "nvidiaTopicsDescription": "NVIDIA graphics cards and computing platforms.",
     "nvidiaTopicEmptyBody": "No published {topic} hardware records yet.",
     "nvidiaTopic": {
       "geforce": {
         "name": "GeForce",
-        "description": "Blackwell-based GeForce RTX graphics cards for gaming and creation."
+        "description": "GeForce RTX graphics cards for gaming and creation."
       },
       "rtx-pro": {
         "name": "RTX PRO",
-        "description": "Blackwell-based RTX PRO graphics cards for professional workstations and enterprise workloads."
-      },
-      "dgx-spark": {
-        "name": "DGX Spark",
-        "description": "Blackwell-based DGX Spark platform for local AI development and inference."
+        "description": "RTX PRO graphics cards for professional workstations and enterprise workloads."
       },
       "data-center-gpu": {
-        "name": "Data Center GPU",
-        "description": "Blackwell-based NVIDIA GPUs for data centers and large-scale AI training and inference."
+        "name": "Data Center",
+        "description": "NVIDIA GPUs for data centers and large-scale AI training and inference."
       }
     },
     "cudaCores": "CUDA Cores",
     "aiTops": "Tensor Cores",
+    "fp4TensorCores": "FP4 Tensor Core",
     "asusSeriesTitle": "ASUS",
     "asusSeriesColumn": "Series",
     "asusModelColumn": "Model",
