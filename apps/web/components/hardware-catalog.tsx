@@ -91,6 +91,39 @@ function compareHardwareNames(
     return aExtendsB ? -1 : 1;
   }
 
+  const tokensA = a.toLowerCase().split(/\s+/);
+  const tokensB = b.toLowerCase().split(/\s+/);
+  let common = 0;
+  while (
+    common < tokensA.length &&
+    common < tokensB.length &&
+    tokensA[common] === tokensB[common]
+  ) {
+    common += 1;
+  }
+  if (common > 0) {
+    const restA = tokensA.slice(common);
+    const restB = tokensB.slice(common);
+    if (restA.length > 0 && restB.length > 0) {
+      const longer = restA.length > restB.length ? restA : restB;
+      const shorter = restA.length > restB.length ? restB : restA;
+      const suffixMatches =
+        longer.length > shorter.length &&
+        longer
+          .slice(longer.length - shorter.length)
+          .every((token, index) => token === shorter[index]);
+      if (suffixMatches) {
+        const extras = longer.slice(0, longer.length - shorter.length);
+        const hasCapacityVariant = extras.some((token) =>
+          /^\d+(gb|tb)$/.test(token),
+        );
+        if (hasCapacityVariant) {
+          return restA.length > restB.length ? 1 : -1;
+        }
+      }
+    }
+  }
+
   return a.localeCompare(b, undefined, {
     numeric: true,
     sensitivity: "base",
@@ -102,12 +135,14 @@ export function HardwareCatalog({
   showSearch = true,
   showManufacturerFilter = true,
   showManufacturerColumn = true,
+  showLaunchPriceColumn = true,
   stripNamePrefix,
 }: {
   items: CatalogGpuItem[];
   showSearch?: boolean;
   showManufacturerFilter?: boolean;
   showManufacturerColumn?: boolean;
+  showLaunchPriceColumn?: boolean;
   stripNamePrefix?: string;
 }) {
   const t = useTranslations("Hardware");
@@ -234,13 +269,24 @@ export function HardwareCatalog({
           sortUndefined: "last",
           cell: (info) => formatOptional(info.getValue(), "W", notPublished),
         }),
-        columnHelper.accessor("launchPrice", {
-          header: t("launchPriceColumn"),
-          sortUndefined: "last",
-          cell: (info) => info.getValue() ?? t("launchPriceUnavailable"),
-        }),
+        ...(showLaunchPriceColumn
+          ? [
+              columnHelper.accessor("launchPrice", {
+                header: t("launchPriceColumn"),
+                sortUndefined: "last",
+                cell: (info) =>
+                  info.getValue() ?? t("launchPriceUnavailable"),
+              }),
+            ]
+          : []),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
-    [notPublished, showManufacturerColumn, stripNamePrefix, t],
+    [
+      notPublished,
+      showLaunchPriceColumn,
+      showManufacturerColumn,
+      stripNamePrefix,
+      t,
+    ],
   );
 
   const table = useTable({

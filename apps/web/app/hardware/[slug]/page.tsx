@@ -106,6 +106,8 @@ export default async function HardwareDetailPage({
     : architecture.name;
   const asusSeries = getAsusSeriesForHardware(hardware.slug);
   const launchPrice = getGpuLaunchPrice(hardware.slug);
+  const showLaunchPrice =
+    classifyNvidiaName(`${hardware.name} ${hardware.slug}`) !== "rtx-pro";
   const nvidiaUrl = getNvidiaProductUrl(hardware.slug);
   const notPublished = tCommon("notPublished");
   const gpuStats: { label: string; value: string }[] = [
@@ -236,11 +238,13 @@ export default async function HardwareDetailPage({
               {hardware.releasedOn ? (
                 <p>{t("released", { date: hardware.releasedOn })}</p>
               ) : null}
-              <p>
-                {t("launchPrice", {
-                  price: launchPrice ?? t("launchPriceUnavailable"),
-                })}
-              </p>
+              {showLaunchPrice ? (
+                <p>
+                  {t("launchPrice", {
+                    price: launchPrice ?? t("launchPriceUnavailable"),
+                  })}
+                </p>
+              ) : null}
             </div>
           </header>
 

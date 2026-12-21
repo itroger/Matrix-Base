@@ -32,6 +32,8 @@ const NVIDIA_PRODUCT_URLS: Record<string, string> = {
     "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
   "nvidia-rtx-pro-5000-blackwell-72gb":
     "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/",
+  "nvidia-rtx-pro-5500-blackwell":
+    "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5500/",
   "nvidia-rtx-pro-6000-blackwell-max-q":
     "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/",
   "nvidia-rtx-pro-6000-blackwell-server":
