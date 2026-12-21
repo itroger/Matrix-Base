@@ -30,8 +30,7 @@ const server = setupServer();
 let restoreFetch: (() => void) | undefined;
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
-  restoreFetch = installRelativeFetchBase();
+  restoreFetch = installRelativeFetchBase(server);
 });
 afterEach(() => {
   cleanup();
@@ -39,7 +38,6 @@ afterEach(() => {
 });
 afterAll(() => {
   restoreFetch?.();
-  server.close();
 });
 
 function renderPanel() {

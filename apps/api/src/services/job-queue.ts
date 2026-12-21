@@ -7,7 +7,7 @@ import {
   sql,
 } from "@matrixbase/database";
 import type { JobRun, JobRunQuery, JobRunStatus } from "@matrixbase/schemas";
-import PgBoss from "pg-boss";
+import { PgBoss } from "pg-boss";
 
 export interface RuntimeJob {
   id: string;
@@ -134,14 +134,10 @@ export async function startJobRuntime(
         retryLimit: 0,
         expireInSeconds: definition.options?.expireInSeconds ?? 300,
       };
-      await boss.createQueue(deadLetter, {
-        ...deadLetterOptions,
-        name: deadLetter,
-      });
-      await boss.updateQueue(deadLetter, {
-        ...deadLetterOptions,
-        name: deadLetter,
-      });
+      const { policy: _deadLetterPolicy, ...deadLetterUpdateOptions } =
+        deadLetterOptions;
+      await boss.createQueue(deadLetter, deadLetterOptions);
+      await boss.updateQueue(deadLetter, deadLetterUpdateOptions);
 
       const queueOptions: JobQueueOptions = {
         policy: definition.options?.policy ?? "standard",
@@ -151,14 +147,9 @@ export async function startJobRuntime(
         expireInSeconds: definition.options?.expireInSeconds ?? 300,
         deadLetter,
       };
-      await boss.createQueue(definition.name, {
-        ...queueOptions,
-        name: definition.name,
-      });
-      await boss.updateQueue(definition.name, {
-        ...queueOptions,
-        name: definition.name,
-      });
+      const { policy: _queuePolicy, ...queueUpdateOptions } = queueOptions;
+      await boss.createQueue(definition.name, queueOptions);
+      await boss.updateQueue(definition.name, queueUpdateOptions);
 
       await boss.work(
         definition.name,

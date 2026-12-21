@@ -1,6 +1,6 @@
 import { createDatabase } from "@matrixbase/database";
 import { JobRunQuery } from "@matrixbase/schemas";
-import PgBoss from "pg-boss";
+import { PgBoss } from "pg-boss";
 import { createJobRunReader } from "./services/job-queue";
 
 const [command, ...rest] = process.argv.slice(2);

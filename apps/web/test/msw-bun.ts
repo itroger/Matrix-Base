@@ -1,25 +1,46 @@
+import { getResponse, type RequestHandler } from "msw";
+import type { SetupServer } from "msw/node";
+
 /**
- * MSW's Node server intercepts absolute fetch URLs under Bun, while browser-like
- * components use same-origin relative paths. Install this after `server.listen`
- * so relative requests resolve against a local origin before reaching MSW.
+ * MSW v3's Node interceptors rely on Node-specific internals (`_wrapHandle`)
+ * that are not available in Bun's native `fetch`, and browser-like components
+ * issue same-origin relative paths. Install this helper to resolve relative
+ * URLs against a local origin and dispatch requests directly through MSW's
+ * `getResponse` against the active `setupServer` handlers.
  */
 export function installRelativeFetchBase(
+  server?: SetupServer,
   baseUrl = "http://localhost:3000",
 ): () => void {
-  const patchedFetch = globalThis.fetch.bind(globalThis);
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+  const originalFetch = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    let resolvedInput: RequestInfo | URL = input;
     if (typeof input === "string" && input.startsWith("/")) {
-      return patchedFetch(new URL(input, baseUrl).toString(), init);
+      resolvedInput = new URL(input, baseUrl).toString();
+    } else if (input instanceof URL && input.origin === "null") {
+      resolvedInput = new URL(
+        `${input.pathname}${input.search}`,
+        baseUrl,
+      ).toString();
     }
-    if (input instanceof URL && input.origin === "null") {
-      return patchedFetch(
-        new URL(`${input.pathname}${input.search}`, baseUrl).toString(),
-        init,
-      );
+
+    if (server) {
+      const request =
+        resolvedInput instanceof Request
+          ? resolvedInput
+          : new Request(resolvedInput, init);
+      const handlers = server.listHandlers() as RequestHandler[];
+      const response = await getResponse(handlers, request);
+      if (response) {
+        return response;
+      }
+      throw new Error(`Unhandled request: ${request.method} ${request.url}`);
     }
-    return patchedFetch(input, init);
+
+    return originalFetch(resolvedInput, init);
   }) as typeof fetch;
+
   return () => {
-    globalThis.fetch = patchedFetch;
+    globalThis.fetch = originalFetch;
   };
 }

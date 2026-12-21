@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "types": ["bun", "node"],
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [
