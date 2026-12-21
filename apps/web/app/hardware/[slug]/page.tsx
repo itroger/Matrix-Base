@@ -14,8 +14,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { fetchCatalogGpuBySlug } from "../../../lib/api";
+import {
+  fetchCatalogGpuBySlug,
+  formatMemoryBytes,
+  formatOptional,
+} from "../../../lib/api";
 import { getAsusSeriesForHardware } from "../../../lib/asus-series";
+import { getGpuLaunchPrice } from "../../../lib/hardware-pricing";
 import {
   classifyNvidiaGpu,
   classifyNvidiaName,
@@ -32,6 +37,7 @@ export default async function HardwareDetailPage({
 }) {
   const { slug } = await params;
   const t = await getTranslations("Hardware");
+  const tCommon = await getTranslations("Common");
   const result = await fetchCatalogGpuBySlug(slug);
 
   if (result.status === "not_found") {
@@ -87,7 +93,7 @@ export default async function HardwareDetailPage({
     );
   }
 
-  const { hardware, manufacturer, architecture } = result.data;
+  const { hardware, manufacturer, architecture, specs } = result.data;
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
     manufacturer.name.toLowerCase().includes("nvidia");
@@ -98,6 +104,48 @@ export default async function HardwareDetailPage({
     ? stripLeadingBrand(architecture.name, "NVIDIA")
     : architecture.name;
   const asusSeries = getAsusSeriesForHardware(hardware.slug);
+  const launchPrice = getGpuLaunchPrice(hardware.slug);
+  const notPublished = tCommon("notPublished");
+  const gpuStats: { label: string; value: string }[] = [
+    {
+      label: t("memory"),
+      value: `${formatMemoryBytes(specs.memoryBytes)} ${specs.memoryType}`,
+    },
+    {
+      label: t("specLabels.busWidth"),
+      value: formatOptional(specs.busWidthBits, "bit", notPublished),
+    },
+    {
+      label: t("bandwidth"),
+      value: formatOptional(specs.bandwidthGBps, "GB/s", notPublished),
+    },
+    {
+      label: t("cudaCores"),
+      value:
+        specs.shaderCores !== undefined
+          ? specs.shaderCores.toLocaleString("en-US")
+          : notPublished,
+    },
+    {
+      label: t("aiTops"),
+      value:
+        specs.aiTops !== undefined
+          ? specs.aiTops.toLocaleString("en-US")
+          : notPublished,
+    },
+    {
+      label: t("specLabels.baseClock"),
+      value: formatOptional(specs.baseClockMHz, "MHz", notPublished),
+    },
+    {
+      label: t("boostClock"),
+      value: formatOptional(specs.boostClockMHz, "MHz", notPublished),
+    },
+    {
+      label: t("boardPower"),
+      value: formatOptional(specs.boardPowerW, "W", notPublished),
+    },
+  ];
 
   return (
     <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
@@ -153,41 +201,53 @@ export default async function HardwareDetailPage({
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
               {displayHardwareName}
             </h1>
-            {hardware.releasedOn && (
-              <p className="mt-3 text-sm text-neutral-400">
-                {t("released", { date: hardware.releasedOn })}
+            <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {gpuStats.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-sm border border-white/10 bg-[#1a1a1a] px-4 py-3"
+                >
+                  <dt className="text-xs text-neutral-400">{stat.label}</dt>
+                  <dd className="mt-1 text-base font-semibold tabular-nums text-white">
+                    {stat.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm text-neutral-400">
+              {hardware.releasedOn ? (
+                <p>{t("released", { date: hardware.releasedOn })}</p>
+              ) : null}
+              <p>
+                {t("launchPrice", {
+                  price: launchPrice ?? t("launchPriceUnavailable"),
+                })}
               </p>
-            )}
+            </div>
           </header>
 
           {asusSeries.length > 0 && (
             <section className="mt-10" aria-label={t("asusSeriesTitle")}>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold tracking-tight">
-                    {t("asusSeriesTitle")}
-                  </h2>
-                  <p className="mt-1.5 text-sm text-neutral-400">
-                    {t("asusSeriesDescription")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4 rounded-sm border border-white/10 bg-black px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-2xl font-bold tracking-tight">
+                  {t("asusSeriesTitle")}
+                </h2>
+                <div className="flex items-center gap-3">
                   <Image
                     src="/logos/asus.svg"
                     alt="ASUS official logo"
                     width={96}
                     height={32}
                     unoptimized
-                    className="h-6 w-auto object-contain"
+                    className="h-5 w-auto object-contain"
                   />
-                  <span className="h-6 w-px bg-white/15" aria-hidden="true" />
                   <Image
                     src="/logos/rog.svg"
                     alt="ROG official logo"
                     width={36}
                     height={36}
                     unoptimized
-                    className="h-8 w-8 object-contain"
+                    className="h-6 w-6 object-contain"
                   />
                 </div>
               </div>

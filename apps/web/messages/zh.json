@@ -235,7 +235,6 @@
     "cudaCores": "CUDA 核心",
     "aiTops": "AI TOPS",
     "asusSeriesTitle": "ASUS 华硕",
-    "asusSeriesDescription": "该型号对应的华硕系列显卡。",
     "asusSeriesColumn": "系列",
     "asusModelColumn": "型号",
     "asusDimensionsColumn": "尺寸",
@@ -243,7 +242,10 @@
     "asusFanColumn": "风扇",
     "asusInterfacesColumn": "接口",
     "asusSlotValue": "{count} 槽",
-    "asusFanValue": "{count} 个"
+    "asusFanValue": "{count} 个",
+    "launchPrice": "首发价：{price}",
+    "launchPriceUnavailable": "未公布",
+    "launchPriceColumn": "首发价"
   },
   "Models": {
     "title": "AI 模型",

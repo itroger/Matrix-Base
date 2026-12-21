@@ -235,7 +235,6 @@
     "cudaCores": "CUDA Cores",
     "aiTops": "AI TOPS",
     "asusSeriesTitle": "ASUS",
-    "asusSeriesDescription": "ASUS series graphics cards available for this model.",
     "asusSeriesColumn": "Series",
     "asusModelColumn": "Model",
     "asusDimensionsColumn": "Dimensions",
@@ -243,7 +242,10 @@
     "asusFanColumn": "Fans",
     "asusInterfacesColumn": "Interfaces",
     "asusSlotValue": "{count, plural, one {# slot} other {# slots}}",
-    "asusFanValue": "{count, plural, one {# fan} other {# fans}}"
+    "asusFanValue": "{count, plural, one {# fan} other {# fans}}",
+    "launchPrice": "Launch price: {price}",
+    "launchPriceUnavailable": "Not announced",
+    "launchPriceColumn": "Launch Price"
   },
   "Models": {
     "title": "AI Models",

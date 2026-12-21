@@ -29,6 +29,7 @@ import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatMemoryBytes, formatOptional } from "../lib/api";
+import { getGpuLaunchPrice } from "../lib/hardware-pricing";
 import { stripLeadingBrand } from "../lib/hardware-topics";
 
 interface HardwareRow {
@@ -39,10 +40,12 @@ interface HardwareRow {
   architecture: string;
   memoryBytes: number;
   memoryType: string;
+  busWidthBits: number | undefined;
   bandwidthGBps: number | undefined;
   shaderCores: number | undefined;
   aiTops: number | undefined;
   boardPowerW: number | undefined;
+  launchPrice: string | undefined;
 }
 
 const features = tableFeatures({
@@ -134,10 +137,12 @@ export function HardwareCatalog({
         architecture: architecture.name,
         memoryBytes: specs.memoryBytes,
         memoryType: specs.memoryType,
+        busWidthBits: specs.busWidthBits,
         bandwidthGBps: specs.bandwidthGBps,
         shaderCores: specs.shaderCores,
         aiTops: specs.aiTops,
         boardPowerW: specs.boardPowerW,
+        launchPrice: getGpuLaunchPrice(hardware.slug),
       }),
     );
 
@@ -188,6 +193,11 @@ export function HardwareCatalog({
           cell: (info) =>
             `${formatMemoryBytes(info.getValue())} ${info.row.original.memoryType}`,
         }),
+        columnHelper.accessor("busWidthBits", {
+          header: t("specLabels.busWidth"),
+          sortUndefined: "last",
+          cell: (info) => formatOptional(info.getValue(), "bit", notPublished),
+        }),
         columnHelper.accessor("bandwidthGBps", {
           header: t("bandwidth"),
           sortUndefined: "last",
@@ -213,6 +223,11 @@ export function HardwareCatalog({
           header: t("boardPower"),
           sortUndefined: "last",
           cell: (info) => formatOptional(info.getValue(), "W", notPublished),
+        }),
+        columnHelper.accessor("launchPrice", {
+          header: t("launchPriceColumn"),
+          sortUndefined: "last",
+          cell: (info) => info.getValue() ?? t("launchPriceUnavailable"),
         }),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
     [notPublished, showManufacturerColumn, stripNamePrefix, t],
