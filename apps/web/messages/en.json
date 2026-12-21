@@ -233,7 +233,7 @@
       }
     },
     "cudaCores": "CUDA Cores",
-    "aiTops": "AI TOPS",
+    "aiTops": "Tensor Cores",
     "asusSeriesTitle": "ASUS",
     "asusSeriesColumn": "Series",
     "asusModelColumn": "Model",
@@ -245,7 +245,9 @@
     "asusFanValue": "{count, plural, one {# fan} other {# fans}}",
     "launchPrice": "Launch price: {price}",
     "launchPriceUnavailable": "Not announced",
-    "launchPriceColumn": "Launch Price"
+    "launchPriceColumn": "Launch Price",
+    "nvidiaOfficialLink": "NVIDIA Product Page",
+    "rayTracingCores": "RT Cores"
   },
   "Models": {
     "title": "AI Models",

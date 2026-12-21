@@ -57,6 +57,13 @@
       "when": 1797826726896,
       "tag": "0007_certain_white_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797836462929,
+      "tag": "0008_far_zaran",
+      "breakpoints": true
     }
   ]
 }

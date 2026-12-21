@@ -44,6 +44,7 @@ interface HardwareRow {
   bandwidthGBps: number | undefined;
   shaderCores: number | undefined;
   aiTops: number | undefined;
+  rayTracingCores: number | undefined;
   boardPowerW: number | undefined;
   launchPrice: string | undefined;
 }
@@ -141,6 +142,7 @@ export function HardwareCatalog({
         bandwidthGBps: specs.bandwidthGBps,
         shaderCores: specs.shaderCores,
         aiTops: specs.aiTops,
+        rayTracingCores: specs.rayTracingCores,
         boardPowerW: specs.boardPowerW,
         launchPrice: getGpuLaunchPrice(hardware.slug),
       }),
@@ -216,7 +218,15 @@ export function HardwareCatalog({
           sortUndefined: "last",
           cell: (info) =>
             info.getValue() !== undefined
-              ? info.getValue()?.toLocaleString("en-US")
+              ? `${info.getValue()?.toLocaleString("en-US")} AI TOPS`
+              : notPublished,
+        }),
+        columnHelper.accessor("rayTracingCores", {
+          header: t("rayTracingCores"),
+          sortUndefined: "last",
+          cell: (info) =>
+            info.getValue() !== undefined
+              ? `${info.getValue()?.toLocaleString("en-US")} TFLOPS`
               : notPublished,
         }),
         columnHelper.accessor("boardPowerW", {

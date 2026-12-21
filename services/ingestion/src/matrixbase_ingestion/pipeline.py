@@ -234,6 +234,7 @@ def build_gpu_revisions(manifest: dict[str, Any]) -> dict[str, Any]:
     optional_int_fields = [
         ("busWidthBits", "bits"),
         ("shaderCores", None),
+        ("rayTracingCores", "TFLOPS"),
     ]
     for field, default_unit in optional_int_fields:
         claim = s_data.get(field)

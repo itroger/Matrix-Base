@@ -556,6 +556,7 @@ export function createCatalogService(db: Database): CatalogService {
                 boardPowerW: data.boardPowerW ?? null,
                 shaderCores: data.shaderCores ?? null,
                 aiTops: data.aiTops ?? null,
+                rayTracingCores: data.rayTracingCores ?? null,
                 updatedAt: now,
               })
               .onConflictDoUpdate({
@@ -571,6 +572,7 @@ export function createCatalogService(db: Database): CatalogService {
                   boardPowerW: data.boardPowerW ?? null,
                   shaderCores: data.shaderCores ?? null,
                   aiTops: data.aiTops ?? null,
+                  rayTracingCores: data.rayTracingCores ?? null,
                   updatedAt: now,
                 },
               });
@@ -875,6 +877,9 @@ export function createCatalogService(db: Database): CatalogService {
             ? { shaderCores: row.specs.shaderCores }
             : {}),
           ...(row.specs.aiTops !== null ? { aiTops: row.specs.aiTops } : {}),
+          ...(row.specs.rayTracingCores !== null
+            ? { rayTracingCores: row.specs.rayTracingCores }
+            : {}),
         },
       }));
     },
@@ -959,6 +964,9 @@ export function createCatalogService(db: Database): CatalogService {
             ? { shaderCores: row.specs.shaderCores }
             : {}),
           ...(row.specs.aiTops !== null ? { aiTops: row.specs.aiTops } : {}),
+          ...(row.specs.rayTracingCores !== null
+            ? { rayTracingCores: row.specs.rayTracingCores }
+            : {}),
         },
         provenance,
       };

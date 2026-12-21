@@ -45,6 +45,10 @@
     "aiTops": {
       "rawValue": "1617",
       "rawUnit": "AI TOPS"
+    },
+    "rayTracingCores": {
+      "rawValue": "153",
+      "rawUnit": "TFLOPS"
     }
   }
 }

@@ -167,6 +167,7 @@ export const gpuSpecs = pgTable(
     boardPowerW: doublePrecision("board_power_w"),
     shaderCores: integer("shader_cores"),
     aiTops: doublePrecision("ai_tops"),
+    rayTracingCores: integer("ray_tracing_cores"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -216,6 +217,10 @@ export const gpuSpecs = pgTable(
     check(
       "gpu_specs_ai_tops_positive",
       sql`${table.aiTops} IS NULL OR (${table.aiTops} > 0 AND ${table.aiTops} <> 'Infinity'::double precision AND ${table.aiTops} <> 'NaN'::double precision)`,
+    ),
+    check(
+      "gpu_specs_ray_tracing_cores_positive",
+      sql`${table.rayTracingCores} IS NULL OR ${table.rayTracingCores} > 0`,
     ),
   ],
 );

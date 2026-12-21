@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@matrixbase/ui/components/table";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,6 +20,7 @@ import {
   formatOptional,
 } from "../../../lib/api";
 import { getAsusSeriesForHardware } from "../../../lib/asus-series";
+import { getNvidiaProductUrl } from "../../../lib/hardware-links";
 import { getGpuLaunchPrice } from "../../../lib/hardware-pricing";
 import {
   classifyNvidiaGpu,
@@ -105,8 +106,13 @@ export default async function HardwareDetailPage({
     : architecture.name;
   const asusSeries = getAsusSeriesForHardware(hardware.slug);
   const launchPrice = getGpuLaunchPrice(hardware.slug);
+  const nvidiaUrl = getNvidiaProductUrl(hardware.slug);
   const notPublished = tCommon("notPublished");
   const gpuStats: { label: string; value: string }[] = [
+    {
+      label: t("colArchitecture"),
+      value: displayArchitectureName,
+    },
     {
       label: t("memory"),
       value: `${formatMemoryBytes(specs.memoryBytes)} ${specs.memoryType}`,
@@ -130,16 +136,15 @@ export default async function HardwareDetailPage({
       label: t("aiTops"),
       value:
         specs.aiTops !== undefined
-          ? specs.aiTops.toLocaleString("en-US")
+          ? `${specs.aiTops.toLocaleString("en-US")} AI TOPS`
           : notPublished,
     },
     {
-      label: t("specLabels.baseClock"),
-      value: formatOptional(specs.baseClockMHz, "MHz", notPublished),
-    },
-    {
-      label: t("boostClock"),
-      value: formatOptional(specs.boostClockMHz, "MHz", notPublished),
+      label: t("rayTracingCores"),
+      value:
+        specs.rayTracingCores !== undefined
+          ? `${specs.rayTracingCores.toLocaleString("en-US")} TFLOPS`
+          : notPublished,
     },
     {
       label: t("boardPower"),
@@ -198,9 +203,22 @@ export default async function HardwareDetailPage({
                 {hardware.kind.toUpperCase()}
               </Badge>
             </div>
-            <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
-              {displayHardwareName}
-            </h1>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
+                {displayHardwareName}
+              </h1>
+              {nvidiaUrl ? (
+                <a
+                  href={nvidiaUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#76B900]/60 px-3 py-1.5 text-xs font-semibold text-[#76B900] transition-colors hover:bg-[#76B900] hover:text-black"
+                >
+                  {t("nvidiaOfficialLink")}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
             <dl className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {gpuStats.map((stat) => (
                 <div
@@ -276,8 +294,16 @@ export default async function HardwareDetailPage({
                             </span>
                           ) : null}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap text-neutral-300">
-                          {item.productName}
+                        <TableCell className="whitespace-nowrap">
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-[#76B900] underline-offset-2 hover:underline"
+                          >
+                            {item.productName}
+                            <ArrowUpRight size={14} aria-hidden="true" />
+                          </a>
                         </TableCell>
                         <TableCell className="whitespace-nowrap tabular-nums text-neutral-300">
                           {item.dimensions}

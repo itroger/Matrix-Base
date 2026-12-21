@@ -38,4 +38,9 @@ export type CatalogGpuListResponseItemsItemSpecs = {
   shaderCores?: number;
   /** @exclusiveMinimum 0 */
   aiTops?: number;
+  /**
+   * @maximum 9007199254740991
+   * @exclusiveMinimum 0
+   */
+  rayTracingCores?: number;
 };

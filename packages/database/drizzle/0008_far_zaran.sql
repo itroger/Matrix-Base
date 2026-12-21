@@ -1,0 +1,2 @@
+ALTER TABLE "gpu_specs" ADD COLUMN "ray_tracing_cores" integer;--> statement-breakpoint
+ALTER TABLE "gpu_specs" ADD CONSTRAINT "gpu_specs_ray_tracing_cores_positive" CHECK ("gpu_specs"."ray_tracing_cores" IS NULL OR "gpu_specs"."ray_tracing_cores" > 0);

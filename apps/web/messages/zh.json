@@ -233,7 +233,7 @@
       }
     },
     "cudaCores": "CUDA 核心",
-    "aiTops": "AI TOPS",
+    "aiTops": "Tensor 核心",
     "asusSeriesTitle": "ASUS 华硕",
     "asusSeriesColumn": "系列",
     "asusModelColumn": "型号",
@@ -245,7 +245,9 @@
     "asusFanValue": "{count} 个",
     "launchPrice": "首发价：{price}",
     "launchPriceUnavailable": "未公布",
-    "launchPriceColumn": "首发价"
+    "launchPriceColumn": "首发价",
+    "nvidiaOfficialLink": "NVIDIA 官网",
+    "rayTracingCores": "光线追踪核心"
   },
   "Models": {
     "title": "AI 模型",

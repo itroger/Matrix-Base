@@ -26,6 +26,7 @@ export const GpuSpecs = z.strictObject({
   boardPowerW: positive.optional(),
   shaderCores: count.optional(),
   aiTops: positive.optional(),
+  rayTracingCores: count.optional(),
 });
 export const AiModel = z.strictObject({ ...named, developer: name });
 export const ModelVariant = z.strictObject({

@@ -7,6 +7,7 @@ export interface AsusGpuSeries {
   slotWidth: number;
   fanCount: number;
   interfaces: string;
+  url: string;
 }
 
 interface AsusSeriesConfig {
@@ -325,6 +326,97 @@ const ASUS_MODEL_LABELS: Record<string, string> = {
   "nvidia-geforce-rtx-5050": "GeForce RTX 5050",
 };
 
+const ASUS_PRODUCT_URLS: Record<string, Record<string, string>> = {
+  "nvidia-geforce-rtx-5090": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+    ProArt:
+      "https://www.asus.com/us/motherboards-components/graphics-cards/proart/proart-rtx5090-o32g/",
+  },
+  "nvidia-geforce-rtx-5090-d": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+  },
+  "nvidia-geforce-rtx-5090-d-v2": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5090-o32g-gaming/",
+    "ROG Astral LC":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-lc-rtx5090-o32g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5090-o32g-gaming/",
+  },
+  "nvidia-geforce-rtx-5080": {
+    "ROG Astral":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-astral/rog-astral-rtx5080-o16g-gaming/",
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5080-o16g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5080-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5080-o16g/",
+    ProArt:
+      "https://www.asus.com/us/motherboards-components/graphics-cards/proart/proart-rtx5080-o16g/",
+  },
+  "nvidia-geforce-rtx-5070-ti": {
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5070ti-o16g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5070ti-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070ti-o16g/",
+    ProArt:
+      "https://www.asus.com/motherboards-components/graphics-cards/proart/proart-rtx5070ti-16g/",
+  },
+  "nvidia-geforce-rtx-5070": {
+    "ROG Strix":
+      "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx5070-o12g-gaming/",
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5070-o12g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-o12g/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060-ti-16gb": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060ti-o16g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060-ti-8gb": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060ti-o8g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5060": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx5060-o8g-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+  },
+  "nvidia-geforce-rtx-5050": {
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/",
+    Expedition:
+      "https://www.asus.com/motherboards-components/graphics-cards/all-series/",
+  },
+};
+
+function getAsusProductUrl(series: string, hardwareSlug: string): string {
+  return (
+    ASUS_PRODUCT_URLS[hardwareSlug]?.[series] ??
+    "https://www.asus.com/motherboards-components/graphics-cards/all-series/"
+  );
+}
+
 function slugify(value: string): string {
   return value
     .toLowerCase()
@@ -347,5 +439,6 @@ export function getAsusSeriesForHardware(
     slotWidth: item.slotWidth,
     fanCount: item.fanCount ?? SERIES_FAN_COUNTS[item.series] ?? 0,
     interfaces: item.interfaces ?? STANDARD_INTERFACES,
+    url: getAsusProductUrl(item.series, hardwareSlug),
   }));
 }
