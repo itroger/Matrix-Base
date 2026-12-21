@@ -17,7 +17,10 @@ export async function HardwareTopicPage({ topic }: { topic: HardwareTopic }) {
     result.status === "ok" ? filterGpusByTopic(result.data, topic) : [];
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
+    <main
+      id="main-content"
+      className="mx-auto min-h-screen w-full max-w-6xl px-6 py-10"
+    >
       <Link
         href="/hardware"
         className={buttonVariants({

@@ -65,7 +65,7 @@ export default async function HardwareDetailPage({
 
   if (result.status === "unavailable") {
     return (
-      <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
+      <div className="nvidia-theme min-h-screen bg-black text-white">
         <main
           id="main-content"
           className="relative isolate overflow-hidden bg-black"
@@ -177,7 +177,7 @@ export default async function HardwareDetailPage({
   ];
 
   return (
-    <div className="nvidia-theme min-h-[calc(100vh-3.5rem)] bg-black text-white">
+    <div className="nvidia-theme min-h-screen bg-black text-white">
       <main
         id="main-content"
         className="relative isolate overflow-hidden bg-black"
