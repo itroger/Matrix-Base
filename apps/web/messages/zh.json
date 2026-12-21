@@ -200,7 +200,7 @@
       },
       "intel": {
         "name": "INTEL",
-        "description": "浏览已发布的 INTEL 显卡规格。"
+        "description": "浏览已发布的 INTEL 桌面处理器与硬件规格。"
       },
       "amd": {
         "name": "AMD",
@@ -249,7 +249,29 @@
     "launchPriceUnavailable": "未公布",
     "launchPriceColumn": "首发价",
     "nvidiaOfficialLink": "NVIDIA 官网",
-    "rayTracingCores": "光线追踪核心"
+    "rayTracingCores": "光线追踪核心",
+    "intelTopicsDescription": "Intel 桌面处理器与 AI PC 计算平台。",
+    "intel15thGenEyebrow": "Intel Core Ultra 200S 系列",
+    "intel15thGenTitle": "Intel 第 15 代桌面 CPU",
+    "intel15thGenDescription": "基于 Arrow Lake-S 架构与 LGA 1851 平台的新一代桌面处理器，集成独立 NPU 与新一代核显。",
+    "intelPlatform": {
+      "architecture": "微架构",
+      "socket": "插槽",
+      "process": "制程工艺",
+      "memory": "内存支持",
+      "npu": "NPU 算力"
+    },
+    "intelSeriesFilter": "按系列筛选处理器",
+    "intelAllSeries": "全部系列",
+    "intelCpuCount": "共 {count} 款型号",
+    "intelCols": {
+      "coresThreads": "核心 / 线程",
+      "clocks": "睿频 / 基础频率",
+      "l3Cache": "L3 缓存",
+      "igpu": "核显",
+      "npu": "NPU",
+      "power": "基础 / 睿频功耗"
+    }
   },
   "Models": {
     "title": "AI 模型",

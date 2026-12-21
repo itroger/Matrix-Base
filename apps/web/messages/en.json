@@ -200,7 +200,7 @@
       },
       "intel": {
         "name": "INTEL",
-        "description": "Browse published INTEL graphics card specifications."
+        "description": "Browse Intel desktop processors and hardware specifications."
       },
       "amd": {
         "name": "AMD",
@@ -249,7 +249,29 @@
     "launchPriceUnavailable": "Not announced",
     "launchPriceColumn": "Launch Price",
     "nvidiaOfficialLink": "NVIDIA Product Page",
-    "rayTracingCores": "RT Cores"
+    "rayTracingCores": "RT Cores",
+    "intelTopicsDescription": "Intel desktop processors and AI PC computing platforms.",
+    "intel15thGenEyebrow": "Intel Core Ultra 200S Series",
+    "intel15thGenTitle": "Intel 15th Gen Desktop CPUs",
+    "intel15thGenDescription": "Next-generation desktop processors built on the Arrow Lake-S architecture and LGA 1851 platform with an integrated NPU.",
+    "intelPlatform": {
+      "architecture": "Architecture",
+      "socket": "Socket",
+      "process": "Process Node",
+      "memory": "Memory",
+      "npu": "NPU"
+    },
+    "intelSeriesFilter": "Filter processors by series",
+    "intelAllSeries": "All Series",
+    "intelCpuCount": "{count, plural, one {# model} other {# models}}",
+    "intelCols": {
+      "coresThreads": "Cores / Threads",
+      "clocks": "Max Turbo / Base",
+      "l3Cache": "L3 Cache",
+      "igpu": "Graphics",
+      "npu": "NPU",
+      "power": "Base / Turbo Power"
+    }
   },
   "Models": {
     "title": "AI Models",
