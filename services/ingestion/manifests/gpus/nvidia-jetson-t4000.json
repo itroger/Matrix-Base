@@ -1,0 +1,50 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+    "retrievedAt": "2026-12-21T12:00:00Z",
+    "locator": "NVIDIA Jetson Thor Series — Jetson T4000 (1536-core NVIDIA Blackwell GPU, 64 GB 256-bit LPDDR5X, 273 GB/s, 1200 TFLOPS FP4 sparse, 40-70 W); Jetson Thor Series Modules Data Sheet DS-11945-001 v1.5 (600 TFLOPS FP4 dense)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA Jetson T4000",
+    "slug": "nvidia-jetson-t4000",
+    "releasedOn": "2026-01-05"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "64",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "LPDDR5X",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "273",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "70",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "1536",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "1200",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

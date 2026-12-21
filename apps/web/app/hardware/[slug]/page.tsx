@@ -28,6 +28,7 @@ import {
   DATA_CENTER_FP4_DENSE_PFLOPS,
   formatDataCenterFp4Tops,
   isHardwareTopic,
+  PLATFORM_CPU_CORES,
   stripLeadingBrand,
 } from "../../../lib/hardware-topics";
 
@@ -114,6 +115,7 @@ export default async function HardwareDetailPage({
   const nvidiaUrl = getNvidiaProductUrl(hardware.slug);
   const isDataCenterFp4 = hardware.slug in DATA_CENTER_FP4_DENSE_PFLOPS;
   const aiTopsLabel = isDataCenterFp4 ? t("fp4TensorCores") : t("aiTops");
+  const cpuCores = PLATFORM_CPU_CORES[hardware.slug];
   const notPublished = tCommon("notPublished");
   const gpuStats: { label: string; value: string }[] = [
     {
@@ -132,17 +134,22 @@ export default async function HardwareDetailPage({
       label: t("bandwidth"),
       value: formatOptional(specs.bandwidthGBps, "GB/s", notPublished),
     },
-    ...(isDataCenterFp4
-      ? []
-      : [
+    ...(cpuCores !== undefined
+      ? [
+          {
+            label: t("cpuCores"),
+            value: cpuCores.toLocaleString("en-US"),
+          },
+        ]
+      : []),
+    ...(specs.shaderCores !== undefined
+      ? [
           {
             label: t("cudaCores"),
-            value:
-              specs.shaderCores !== undefined
-                ? specs.shaderCores.toLocaleString("en-US")
-                : notPublished,
+            value: specs.shaderCores.toLocaleString("en-US"),
           },
-        ]),
+        ]
+      : []),
     {
       label: aiTopsLabel,
       value:

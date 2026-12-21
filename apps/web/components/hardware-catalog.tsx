@@ -45,6 +45,7 @@ interface HardwareRow {
   memoryType: string;
   busWidthBits: number | undefined;
   bandwidthGBps: number | undefined;
+  cpuCores: number | undefined;
   shaderCores: number | undefined;
   aiTops: number | undefined;
   rayTracingCores: number | undefined;
@@ -60,7 +61,10 @@ const features = tableFeatures({
 
 const columnHelper = createColumnHelper<typeof features, HardwareRow>();
 
+const CUSTOM_SORT_PARAM = "custom";
+
 function parseSortParam(param: string): SortingState {
+  if (param === CUSTOM_SORT_PARAM) return [];
   const [id, dir] = param.split(":");
   if (!id) return [{ id: "name", desc: true }];
   return [{ id, desc: dir !== "asc" }];
@@ -148,7 +152,9 @@ export function HardwareCatalog({
   aiTopsLabel,
   formatAiTopsAsFp4 = false,
   displayNames,
+  cpuCoresBySlug,
   stripNamePrefix,
+  initialOrder,
 }: {
   items: CatalogGpuItem[];
   showSearch?: boolean;
@@ -164,11 +170,14 @@ export function HardwareCatalog({
   aiTopsLabel?: string;
   formatAiTopsAsFp4?: boolean;
   displayNames?: Record<string, string>;
+  cpuCoresBySlug?: Record<string, number>;
   stripNamePrefix?: string;
+  initialOrder?: readonly string[];
 }) {
   const t = useTranslations("Hardware");
   const tCommon = useTranslations("Common");
   const notPublished = tCommon("notPublished");
+  const defaultSortParam = initialOrder ? CUSTOM_SORT_PARAM : "name:desc";
   const [query, setQuery] = useQueryState("q", parseAsString.withDefault(""));
   const [manufacturer, setManufacturer] = useQueryState(
     "manufacturer",
@@ -176,7 +185,7 @@ export function HardwareCatalog({
   );
   const [sortParam, setSortParam] = useQueryState(
     "sort",
-    parseAsString.withDefault("name:desc"),
+    parseAsString.withDefault(defaultSortParam),
   );
 
   const manufacturers = useMemo(() => {
@@ -196,6 +205,7 @@ export function HardwareCatalog({
         memoryType: specs.memoryType,
         busWidthBits: specs.busWidthBits,
         bandwidthGBps: specs.bandwidthGBps,
+        cpuCores: cpuCoresBySlug?.[hardware.slug],
         shaderCores: specs.shaderCores,
         aiTops: specs.aiTops,
         rayTracingCores: specs.rayTracingCores,
@@ -205,7 +215,7 @@ export function HardwareCatalog({
     );
 
     const q = query.trim().toLowerCase();
-    return flat.filter((row) => {
+    const filtered = flat.filter((row) => {
       if (manufacturer !== "all" && row.manufacturer !== manufacturer) {
         return false;
       }
@@ -217,7 +227,18 @@ export function HardwareCatalog({
         row.memoryType.toLowerCase().includes(q)
       );
     });
-  }, [items, query, manufacturer]);
+    if (!initialOrder || sortParam !== CUSTOM_SORT_PARAM) {
+      return filtered;
+    }
+    const orderIndex = new Map(
+      initialOrder.map((slug, index) => [slug, index]),
+    );
+    return [...filtered].sort((a, b) => {
+      const aIndex = orderIndex.get(a.slug) ?? Number.MAX_SAFE_INTEGER;
+      const bIndex = orderIndex.get(b.slug) ?? Number.MAX_SAFE_INTEGER;
+      return aIndex - bIndex;
+    });
+  }, [items, query, manufacturer, cpuCoresBySlug, initialOrder, sortParam]);
 
   const sorting = useMemo(() => parseSortParam(sortParam), [sortParam]);
 
@@ -254,8 +275,7 @@ export function HardwareCatalog({
           ? [
               columnHelper.accessor("architecture", {
                 header: t("colArchitecture"),
-                cell: (info) =>
-                  stripLeadingBrand(info.getValue(), "NVIDIA"),
+                cell: (info) => stripLeadingBrand(info.getValue(), "NVIDIA"),
               }),
             ]
           : []),
@@ -281,6 +301,20 @@ export function HardwareCatalog({
                 sortUndefined: "last",
                 cell: (info) =>
                   formatOptional(info.getValue(), "GB/s", notPublished),
+              }),
+            ]
+          : []),
+        ...(cpuCoresBySlug
+          ? [
+              columnHelper.accessor("cpuCores", {
+                header: t("cpuCores"),
+                sortUndefined: "last",
+                cell: (info) => {
+                  const value = info.getValue();
+                  return value !== undefined
+                    ? value.toLocaleString("en-US")
+                    : notPublished;
+                },
               }),
             ]
           : []),
@@ -334,14 +368,14 @@ export function HardwareCatalog({
               columnHelper.accessor("launchPrice", {
                 header: t("launchPriceColumn"),
                 sortUndefined: "last",
-                cell: (info) =>
-                  info.getValue() ?? t("launchPriceUnavailable"),
+                cell: (info) => info.getValue() ?? t("launchPriceUnavailable"),
               }),
             ]
           : []),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
     [
       aiTopsLabel,
+      cpuCoresBySlug,
       displayNames,
       formatAiTopsAsFp4,
       notPublished,

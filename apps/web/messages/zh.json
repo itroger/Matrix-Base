@@ -226,9 +226,14 @@
       "data-center-gpu": {
         "name": "Data Center",
         "description": "面向数据中心与大规模 AI 训练推理的 NVIDIA GPU。"
+      },
+      "platform": {
+        "name": "Platform",
+        "description": "面向 PC、边缘 AI 与数据中心的 NVIDIA Spark、Jetson 与 Grace Blackwell 平台。"
       }
     },
     "cudaCores": "CUDA 核心",
+    "cpuCores": "CPU 核心",
     "aiTops": "Tensor 核心",
     "fp4TensorCores": "FP4 Tensor 核心",
     "asusSeriesTitle": "ASUS 华硕",

@@ -1,0 +1,50 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+    "retrievedAt": "2026-12-21T12:00:00Z",
+    "locator": "NVIDIA Jetson Thor Series — Jetson AGX Thor Developer Kit (Jetson T5000 module, 2560-core NVIDIA Blackwell GPU, 128 GB 256-bit LPDDR5X, 273 GB/s, 2070 TFLOPS FP4 sparse, 40-130 W); Jetson Thor Series Modules Data Sheet DS-11945-001 v1.5 (1035 TFLOPS FP4 dense)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA Jetson AGX Thor Developer Kit",
+    "slug": "nvidia-jetson-agx-thor",
+    "releasedOn": "2025-08-25"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "128",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "LPDDR5X",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "273",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "130",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "2560",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "2070",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

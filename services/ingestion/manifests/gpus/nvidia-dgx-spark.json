@@ -1,0 +1,50 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+    "retrievedAt": "2026-12-21T12:00:00Z",
+    "locator": "NVIDIA DGX Spark Specifications — GB10 Grace Blackwell Superchip (128 GB LPDDR5X unified memory, 256-bit, 273 GB/s, 1 PFLOP FP4 sparse, 140 W GB10 TDP); Hardware Overview (6,144 CUDA Cores)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA DGX Spark",
+    "slug": "nvidia-dgx-spark",
+    "releasedOn": "2025-10-15"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "128",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "LPDDR5X",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "273",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "140",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "6144",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "1000",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

@@ -5,6 +5,20 @@ const NVIDIA_PRODUCT_URLS: Record<string, string> = {
     "https://www.nvidia.com/en-us/data-center/gb200-nvl72/",
   "nvidia-gb300-grace-blackwell-ultra-superchip":
     "https://www.nvidia.com/en-us/data-center/gb300-nvl72/",
+  "nvidia-dgx-spark":
+    "https://www.nvidia.com/en-us/products/workstations/dgx-spark/",
+  "nvidia-rtx-spark-n1x-laptop":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-rtx-spark-n1x-laptop-5120-core":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-rtx-spark-n1x-desktop":
+    "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+  "nvidia-jetson-agx-thor":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+  "nvidia-jetson-t5000":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
+  "nvidia-jetson-t4000":
+    "https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-thor/",
   "nvidia-geforce-rtx-5050":
     "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5050/",
   "nvidia-geforce-rtx-5060":

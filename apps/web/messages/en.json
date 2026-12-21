@@ -226,9 +226,14 @@
       "data-center-gpu": {
         "name": "Data Center",
         "description": "NVIDIA GPUs for data centers and large-scale AI training and inference."
+      },
+      "platform": {
+        "name": "Platform",
+        "description": "NVIDIA Spark, Jetson, and Grace Blackwell platforms for PCs, edge AI, and data centers."
       }
     },
     "cudaCores": "CUDA Cores",
+    "cpuCores": "CPU Cores",
     "aiTops": "Tensor Cores",
     "fp4TensorCores": "FP4 Tensor Core",
     "asusSeriesTitle": "ASUS",

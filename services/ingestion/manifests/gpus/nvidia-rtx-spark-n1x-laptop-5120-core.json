@@ -1,0 +1,50 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+    "retrievedAt": "2026-12-21T12:00:00Z",
+    "locator": "RTX Spark Specifications \u2014 Laptop RTX Spark N1X with 5120-core GPU and 18-core CPU (5120-core NVIDIA Blackwell RTX GPU, 18-core NVIDIA Grace CPU, 827 Teraflops FP4 AI performance, up to 32 GB LPDDR5X unified memory, 256-bit, 45-80 W TDP)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA RTX Spark N1X Laptop 5120-core",
+    "slug": "nvidia-rtx-spark-n1x-laptop-5120-core",
+    "releasedOn": "2026-10-16"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "32",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "LPDDR5X",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "300",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "80",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "5120",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "827",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

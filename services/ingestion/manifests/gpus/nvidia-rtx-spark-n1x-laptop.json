@@ -1,0 +1,50 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "NVIDIA Corporation",
+    "url": "https://www.nvidia.com/en-us/products/rtx-spark/specifications/",
+    "retrievedAt": "2026-12-21T12:00:00Z",
+    "locator": "RTX Spark Specifications \u2014 Laptop RTX Spark N1X with 6144-core GPU and 20-core CPU (6144-core NVIDIA Blackwell RTX GPU, 20-core NVIDIA Grace CPU, 1 Petaflop FP4 AI performance, up to 128 GB LPDDR5X unified memory, 256-bit, 45-80 W TDP)"
+  },
+  "manufacturer": {
+    "name": "NVIDIA",
+    "slug": "nvidia"
+  },
+  "architecture": {
+    "name": "NVIDIA Blackwell",
+    "slug": "nvidia-blackwell"
+  },
+  "hardware": {
+    "name": "NVIDIA RTX Spark N1X Laptop",
+    "slug": "nvidia-rtx-spark-n1x-laptop",
+    "releasedOn": "2026-10-16"
+  },
+  "gpuSpecs": {
+    "memory": {
+      "rawValue": "128",
+      "rawUnit": "GB",
+      "normalizedUnit": "GiB"
+    },
+    "memoryType": "LPDDR5X",
+    "busWidthBits": {
+      "rawValue": "256",
+      "rawUnit": "bit"
+    },
+    "bandwidthGBps": {
+      "rawValue": "300",
+      "rawUnit": "GB/s"
+    },
+    "boardPowerW": {
+      "rawValue": "80",
+      "rawUnit": "W"
+    },
+    "shaderCores": {
+      "rawValue": "6144",
+      "rawUnit": "CUDA Cores"
+    },
+    "aiTops": {
+      "rawValue": "1000",
+      "rawUnit": "AI TOPS"
+    }
+  }
+}

@@ -9,6 +9,7 @@ import { fetchCatalogGpus } from "../lib/api";
 import {
   filterGpusByNvidiaTopic,
   type NvidiaTopic,
+  PLATFORM_CPU_CORES,
 } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
@@ -17,10 +18,38 @@ const DATA_CENTER_DISPLAY_NAMES: Record<string, string> = {
   "nvidia-b300-sxm": "NVIDIA B300",
 };
 
+const PLATFORM_DISPLAY_NAMES: Record<string, string> = {
+  "nvidia-gb200-grace-blackwell-superchip": "NVIDIA GB200",
+  "nvidia-gb300-grace-blackwell-ultra-superchip": "NVIDIA GB300",
+  "nvidia-rtx-spark-n1x-laptop": "NVIDIA RTX Spark N1X Laptop 6144-core",
+  "nvidia-rtx-spark-n1x-laptop-5120-core":
+    "NVIDIA RTX Spark N1X Laptop 5120-core",
+  "nvidia-jetson-agx-thor": "NVIDIA Jetson AGX Thor",
+};
+
+const PLATFORM_ORDER = [
+  "nvidia-gb300-grace-blackwell-ultra-superchip",
+  "nvidia-gb200-grace-blackwell-superchip",
+  "nvidia-dgx-spark",
+  "nvidia-rtx-spark-n1x-desktop",
+  "nvidia-rtx-spark-n1x-laptop",
+  "nvidia-rtx-spark-n1x-laptop-5120-core",
+  "nvidia-jetson-agx-thor",
+  "nvidia-jetson-t5000",
+  "nvidia-jetson-t4000",
+] as const;
+
 export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
   const isDataCenterGpu = topic === "data-center-gpu";
+  const isPlatform = topic === "platform";
+  const isSystemTopic = isDataCenterGpu || isPlatform;
+  const displayNames = isDataCenterGpu
+    ? DATA_CENTER_DISPLAY_NAMES
+    : isPlatform
+      ? PLATFORM_DISPLAY_NAMES
+      : undefined;
   const visibleSlugs = new Set(Object.keys(DATA_CENTER_DISPLAY_NAMES));
   const items =
     result.status === "ok"
@@ -98,23 +127,19 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
                 showSearch={false}
                 showManufacturerFilter={false}
                 showManufacturerColumn={false}
-                showArchitectureColumn={isDataCenterGpu}
+                showArchitectureColumn={isSystemTopic}
                 showBusWidthColumn
                 showBandwidthColumn
                 showShaderCoresColumn={!isDataCenterGpu}
-                showRayTracingColumn={!isDataCenterGpu}
+                showRayTracingColumn={!isSystemTopic}
                 showBoardPowerColumn
-                showLaunchPriceColumn={
-                  topic !== "rtx-pro" && !isDataCenterGpu
-                }
-                aiTopsLabel={
-                  isDataCenterGpu ? t("fp4TensorCores") : undefined
-                }
-                formatAiTopsAsFp4={isDataCenterGpu}
-                displayNames={
-                  isDataCenterGpu ? DATA_CENTER_DISPLAY_NAMES : undefined
-                }
+                showLaunchPriceColumn={topic !== "rtx-pro" && !isSystemTopic}
+                aiTopsLabel={isSystemTopic ? t("fp4TensorCores") : undefined}
+                formatAiTopsAsFp4={isSystemTopic}
+                displayNames={displayNames}
+                cpuCoresBySlug={isPlatform ? PLATFORM_CPU_CORES : undefined}
                 stripNamePrefix="NVIDIA"
+                initialOrder={isPlatform ? PLATFORM_ORDER : undefined}
               />
             </Suspense>
           )}
