@@ -131,14 +131,14 @@ class PipelineTests(unittest.TestCase):
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
             created = submit_revisions(
                 bundle["revisions"][:2],
-                api_base_url="http://127.0.0.1:4000",
+                api_base_url="http://127.0.0.1:3080",
                 bearer_token="test-submitter-token-1234",
             )
 
         self.assertEqual(len(created), 2)
         self.assertEqual(len(received), 2)
         self.assertEqual(received[0][0], "Bearer test-submitter-token-1234")
-        self.assertEqual(received[0][1], "http://127.0.0.1:4000/api/v1/revisions")
+        self.assertEqual(received[0][1], "http://127.0.0.1:3080/api/v1/revisions")
         self.assertEqual(received[0][2]["entity"], "manufacturer")
 
     def test_normalized_unit_preserves_vendor_raw_unit(self) -> None:
@@ -190,7 +190,7 @@ class PipelineTests(unittest.TestCase):
         with patch("urllib.request.urlopen", side_effect=fake_urlopen):
             reused = submit_revisions(
                 [target],
-                api_base_url="http://127.0.0.1:4000",
+                api_base_url="http://127.0.0.1:3080",
                 bearer_token="test-submitter-token-1234",
             )
         self.assertEqual(len(reused), 1)

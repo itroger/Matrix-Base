@@ -21,8 +21,8 @@ export interface MatrixBaseAuthOptions {
 const DEFAULT_TRUSTED_ORIGINS = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-  "http://localhost:4000",
-  "http://127.0.0.1:4000",
+  "http://localhost:3080",
+  "http://127.0.0.1:3080",
 ];
 
 export function createMatrixBaseAuth(options: MatrixBaseAuthOptions) {
@@ -44,7 +44,7 @@ export function createMatrixBaseAuth(options: MatrixBaseAuthOptions) {
       },
     }),
     secret,
-    baseURL: options.baseURL ?? "http://localhost:4000",
+    baseURL: options.baseURL ?? "http://localhost:3080",
     basePath: "/api/auth",
     trustedOrigins: options.trustedOrigins ?? DEFAULT_TRUSTED_ORIGINS,
     emailAndPassword: {

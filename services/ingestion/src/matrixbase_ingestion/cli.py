@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     submit_cmd.add_argument(
         "--api-url",
-        default=os.environ.get("API_BASE_URL", "http://127.0.0.1:4000"),
+        default=os.environ.get("API_BASE_URL", "http://127.0.0.1:3080"),
         help="MatrixBase API base URL",
     )
     submit_cmd.add_argument(

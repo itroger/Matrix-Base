@@ -77,7 +77,7 @@ export async function runIngestionSubmit(
   if (!token) {
     throw new Error("INGESTION_TOKEN is required for ingestion-submit jobs");
   }
-  const apiUrl = Bun.env.API_BASE_URL ?? "http://127.0.0.1:4000";
+  const apiUrl = Bun.env.API_BASE_URL ?? "http://127.0.0.1:3080";
   const proc = Bun.spawn(
     [
       "python3",

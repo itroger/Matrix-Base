@@ -36,7 +36,7 @@ M11 hardens MatrixBase for team review and operational deployment: reviewers can
 
 4. **Containerization & operations documentation**
    - Multi-stage Dockerfiles:
-     - `infrastructure/docker/api.Dockerfile` — frozen workspace install, Bun bundle build, minimal runtime with non-root `bun` user, `API_HOST=0.0.0.0`, port 4000.
+     - `infrastructure/docker/api.Dockerfile` — frozen workspace install, Bun bundle build, minimal runtime with non-root `bun` user, `API_HOST=0.0.0.0`, port 3080.
      - `infrastructure/docker/web.Dockerfile` — frozen workspace install, Next.js production build, runtime `bun run start` on port 3000.
    - `.dockerignore`, `.env.production.example` (no real secrets), and `docs/operations.md` covering config layers/secrets, container builds, health endpoints, structured logging/OpenTelemetry env, rate limiting, security headers, and a documented PostgreSQL + evidence backup/restore drill with Meilisearch reindex verification.
    - README updated with E2E/size/audit commands and operations links.

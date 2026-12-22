@@ -27,7 +27,7 @@ docker build -f infrastructure/docker/api.Dockerfile -t matrixbase-api:local .
 docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
 ```
 
-- **API image**: installs workspace dependencies, bundles `apps/api/src/index.ts` with `bun build`, and ships only `dist/index.js` into `oven/bun:1.4.5` (non-root `bun` user, exposes `4000`).
+- **API image**: installs workspace dependencies, bundles `apps/api/src/index.ts` with `bun build`, and ships only `dist/index.js` into `oven/bun:1.4.5` (non-root `bun` user, exposes `3080`).
 - **Web image**: builds the Next.js production bundle and runs `bun run start` from `apps/web` on port `3000` with `API_BASE_URL` pointing at the API service.
 - The worker is a separate process using the same repository/bundle: run `bun run worker` with the same `DATABASE_URL`, `MEILI_*`, and `JOBS_*` variables (or point the command at the deployed workspace in your platform).
 - `apps/web` never connects to PostgreSQL directly; all data and auth traffic flows through `API_BASE_URL` via Next Route Handler proxies.

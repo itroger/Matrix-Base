@@ -13,9 +13,9 @@ bun run start
 ```
 
 - Web: http://localhost:3000
-- API: http://localhost:4000/health
-- Version endpoint: http://localhost:4000/api/v1
-- API docs (Scalar): http://localhost:4000/api/v1/docs
+- API: http://localhost:3080/health
+- Version endpoint: http://localhost:3080/api/v1
+- API docs (Scalar): http://localhost:3080/api/v1/docs
 - Search: http://localhost:3000/search (run `bun run search:reindex` to build the Meilisearch index from published records)
 
 On macOS, double-click `start.command` or `stop.command` in Finder.

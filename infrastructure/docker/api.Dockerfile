@@ -17,8 +17,8 @@ FROM oven/bun:1.4.5 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV API_HOST=0.0.0.0
-ENV API_PORT=4000
+ENV API_PORT=3080
 COPY --from=build --chown=bun:bun /app/apps/api/dist/index.js ./index.js
 USER bun
-EXPOSE 4000
+EXPOSE 3080
 CMD ["bun", "index.js"]

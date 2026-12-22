@@ -12,14 +12,14 @@ FROM deps AS build
 WORKDIR /app
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV API_BASE_URL=http://api:4000
+ENV API_BASE_URL=http://api:3080
 RUN bun --filter @matrixbase/web build
 
 FROM oven/bun:1.4.5 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV API_BASE_URL=http://api:4000
+ENV API_BASE_URL=http://api:3080
 COPY --from=build --chown=bun:bun /app /app
 USER bun
 WORKDIR /app/apps/web

@@ -34,8 +34,8 @@ const database = createDatabase(connectionString);
 const auth = createMatrixBaseAuth({
   db: database.db,
   secret: "m7-verification-ephemeral-secret-key-0123456789",
-  baseURL: "http://localhost:4000",
-  trustedOrigins: ["http://localhost:3000", "http://localhost:4000"],
+  baseURL: "http://localhost:3080",
+  trustedOrigins: ["http://localhost:3000", "http://localhost:3080"],
 });
 
 const serviceToken = "m7-service-submitter-token-0001";
@@ -72,7 +72,7 @@ function extractCookieHeader(response: Response): string {
 try {
   // 1. Self-registration cannot escalate role (input: false)
   const escalatedAttempt = await app.request(
-    "http://localhost:4000/api/auth/sign-up/email",
+    "http://localhost:3080/api/auth/sign-up/email",
     {
       method: "POST",
       headers: {
@@ -92,7 +92,7 @@ try {
   if (escalatedAttempt.status === 400) {
     // Better Auth rejected forbidden role input outright — register cleanly without role
     const cleanSignup = await app.request(
-      "http://localhost:4000/api/auth/sign-up/email",
+      "http://localhost:3080/api/auth/sign-up/email",
       {
         method: "POST",
         headers: {
@@ -128,7 +128,7 @@ try {
 
   // 2. Session resolves as fail-closed 'submitter' role
   const meSubmitterRes = await app.request(
-    "http://localhost:4000/api/v1/auth/me",
+    "http://localhost:3080/api/v1/auth/me",
     {
       headers: { cookie: sessionCookie },
     },
@@ -152,7 +152,7 @@ try {
   };
 
   const submitWithCookie = async (field: string, value: string) => {
-    const res = await app.request("http://localhost:4000/api/v1/revisions", {
+    const res = await app.request("http://localhost:3080/api/v1/revisions", {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -179,7 +179,7 @@ try {
   const slugRev = await submitWithCookie("slug", `m7-vendor-${suffix}`);
 
   const forbiddenReview = await app.request(
-    `http://localhost:4000/api/v1/revisions/${validNameRev.id}/review`,
+    `http://localhost:3080/api/v1/revisions/${validNameRev.id}/review`,
     {
       method: "POST",
       headers: {
@@ -192,7 +192,7 @@ try {
   assert.equal(forbiddenReview.status, 403);
 
   const forbiddenPublish = await app.request(
-    "http://localhost:4000/api/v1/publish",
+    "http://localhost:3080/api/v1/publish",
     {
       method: "POST",
       headers: {
@@ -214,7 +214,7 @@ try {
     .where(eq(authUsers.id, createdUserId));
 
   const meReviewerRes = await app.request(
-    "http://localhost:4000/api/v1/auth/me",
+    "http://localhost:3080/api/v1/auth/me",
     {
       headers: { cookie: sessionCookie },
     },
@@ -226,7 +226,7 @@ try {
   }
 
   const rejectRes = await app.request(
-    `http://localhost:4000/api/v1/revisions/${wrongNameRev.id}/review`,
+    `http://localhost:3080/api/v1/revisions/${wrongNameRev.id}/review`,
     {
       method: "POST",
       headers: {
@@ -248,7 +248,7 @@ try {
 
   for (const revId of [validNameRev.id, slugRev.id]) {
     const verifyRes = await app.request(
-      `http://localhost:4000/api/v1/revisions/${revId}/review`,
+      `http://localhost:3080/api/v1/revisions/${revId}/review`,
       {
         method: "POST",
         headers: {
@@ -266,7 +266,7 @@ try {
     }
   }
 
-  const publishRes = await app.request("http://localhost:4000/api/v1/publish", {
+  const publishRes = await app.request("http://localhost:3080/api/v1/publish", {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -283,7 +283,7 @@ try {
 
   // 5. Service bearer token coexistence still works
   const serviceMeRes = await app.request(
-    "http://localhost:4000/api/v1/auth/me",
+    "http://localhost:3080/api/v1/auth/me",
     {
       headers: { authorization: `Bearer ${serviceToken}` },
     },

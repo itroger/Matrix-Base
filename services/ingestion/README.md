@@ -29,7 +29,7 @@ Submit pending revisions to a running MatrixBase API:
 
 ```sh
 INGESTION_TOKEN="<submitter-or-reviewer-token>" \
-  PYTHONPATH=src python3 -m matrixbase_ingestion submit path/to/manifest.json --api-url http://127.0.0.1:4000
+  PYTHONPATH=src python3 -m matrixbase_ingestion submit path/to/manifest.json --api-url http://127.0.0.1:3080
 ```
 
 ## Tests

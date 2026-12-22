@@ -30,7 +30,7 @@ import {
 } from "./services/search-service";
 import { createSemanticService } from "./services/semantic-service";
 
-const port = Number(Bun.env.API_PORT ?? 4000);
+const port = Number(Bun.env.API_PORT ?? 3080);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("API_PORT must be a valid TCP port");
 }

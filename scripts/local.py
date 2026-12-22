@@ -12,7 +12,13 @@ from urllib.request import build_opener, ProxyHandler
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".matrixbase"
 HTTP = build_opener(ProxyHandler({}))
-SERVICES = {"api": int(os.getenv("API_PORT", "4000")), "web": 3000}
+if (ROOT / ".env").exists():
+    for line in (ROOT / ".env").read_text().splitlines():
+        key, _, value = line.partition("=")
+        if key in ("WEB_PORT", "API_PORT") and value.strip().isdigit():
+            os.environ.setdefault(key, value.strip())
+SERVICES = {"api": int(os.getenv("API_PORT", "3080")), "web": int(os.getenv("WEB_PORT", "3000"))}
+os.environ.setdefault("API_BASE_URL", f"http://127.0.0.1:{SERVICES['api']}")
 
 
 def run(*cmd):
@@ -57,7 +63,7 @@ def launch(name):
     path = STATE / name
     command = "bun run dev"
     if name == "web":
-        command += " --hostname 127.0.0.1"
+        command += f" --hostname 127.0.0.1 --port {SERVICES[name]}"
     with path.with_suffix(".log").open("w") as log:
         # Keep a stable group leader while Bun and Next restart their workers.
         child = subprocess.Popen(

@@ -27,7 +27,7 @@ import { getApiV1Search, getApiV1SearchSemantic } from "./generated/api";
 
 function getApiBaseUrl(): string {
   const key = "API_BASE_URL";
-  return process.env[key] ?? "http://127.0.0.1:4000";
+  return process.env[key] ?? "http://127.0.0.1:3080";
 }
 
 export type FetchResult<T> =
