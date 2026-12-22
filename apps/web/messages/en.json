@@ -436,12 +436,23 @@
     "colModel": "Model",
     "colDeveloper": "Developer",
     "colVariant": "Variant",
+    "colArchitecture": "Architecture",
     "colParameters": "Parameters",
     "colPrecision": "Precision",
     "colContextWindow": "Context Window",
+    "colInput": "Input",
+    "colOutput": "Output",
     "colReleaseDate": "Release Date",
+    "modality": {
+      "text": "Text",
+      "image": "Image",
+      "audio": "Audio",
+      "video": "Video",
+      "3d": "3D"
+    },
     "closedSourceModels": "Closed-Source Models",
     "openSourceModels": "Open-Source Models",
+    "officialChat": "Official Chat",
     "noMatch": "No model variants match the current filter.",
     "topicsTitle": "AI Model Topics",
     "topicsDescription": "Browse published AI models and variants by lab and developer.",
@@ -487,6 +498,26 @@
       "alibaba": {
         "name": "Alibaba",
         "description": "Qwen family of open-weights and flagship multimodal models."
+      },
+      "thinking-machines": {
+        "name": "Thinking Machines",
+        "description": "Inkling open-weights MoE models and the Tinker post-training & RL platform."
+      },
+      "bytedance": {
+        "name": "ByteDance",
+        "description": "Doubao and Seed series general, coding, multimodal, and open-weights models."
+      },
+      "mistral": {
+        "name": "Mistral AI",
+        "description": "Mistral Large, Magistral reasoning, and Devstral coding open and commercial models."
+      },
+      "nvidia": {
+        "name": "NVIDIA",
+        "description": "Nemotron hybrid-architecture open reasoning and enterprise agentic models."
+      },
+      "tencent": {
+        "name": "Tencent",
+        "description": "Hunyuan family of deep-reasoning, fast-thinking, and open-weights MoE models."
       }
     }
   }

@@ -18,13 +18,13 @@ export default async function ModelsPage() {
       </div>
 
       <section className="mt-8">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
           {MODEL_TOPICS.map((topic) => (
             <Link
               key={topic}
               href={`/models/${topic}`}
               aria-label={t(`topic.${topic}.name`)}
-              className="group flex h-36 items-center justify-center rounded-xl outline-none transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring"
+              className="group flex h-28 items-center justify-center rounded-xl outline-none transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ModelTopicLogo topic={topic} />
             </Link>

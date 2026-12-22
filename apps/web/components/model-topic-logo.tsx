@@ -61,6 +61,31 @@ const LOGO_META: Record<
     alt: "Alibaba official logo",
     sizeClass: "h-16 w-16",
   },
+  "thinking-machines": {
+    src: "/logos/thinking-machines.png",
+    alt: "Thinking Machines official logo",
+    sizeClass: "h-16 w-16 rounded-lg",
+  },
+  bytedance: {
+    src: "/logos/bytedance.svg",
+    alt: "ByteDance official logo",
+    sizeClass: "h-16 w-16",
+  },
+  mistral: {
+    src: "/logos/mistral.svg",
+    alt: "Mistral AI official logo",
+    sizeClass: "h-16 w-16",
+  },
+  nvidia: {
+    src: "/logos/nvidia.svg",
+    alt: "NVIDIA official logo",
+    sizeClass: "h-16 w-16",
+  },
+  tencent: {
+    src: "/logos/tencent.svg",
+    alt: "Tencent official logo",
+    sizeClass: "h-16 w-16",
+  },
 };
 
 export function ModelTopicLogo({

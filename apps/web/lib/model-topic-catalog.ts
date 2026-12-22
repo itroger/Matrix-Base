@@ -19,8 +19,137 @@ interface SeedModel {
   variants: readonly SeedVariant[];
 }
 
+export type ModelArchitecture = "MoE" | "Dense";
+export type ModelModality = "text" | "image" | "audio" | "video" | "3d";
+
+export interface ModelModalities {
+  input: readonly ModelModality[];
+  output: readonly ModelModality[];
+}
+
 const VARIANT_RELEASE_DATES = new Map<string, string>();
 const VARIANT_OPEN_SOURCE = new Map<string, boolean>();
+const VARIANT_ARCHITECTURE = new Map<string, ModelArchitecture>();
+const VARIANT_MODALITIES = new Map<string, ModelModalities>();
+
+function inferVariantModalities(slug: string): ModelModalities {
+  const s = slug.toLowerCase();
+
+  if (s.includes("3d")) {
+    return { input: ["text", "image"], output: ["3d"] };
+  }
+  if (s.includes("world") || s.includes("cosmos-predict")) {
+    return { input: ["text", "image", "video"], output: ["video", "3d"] };
+  }
+  if (s.includes("seedance") || s.includes("hunyuan-video")) {
+    return { input: ["text", "image"], output: ["video"] };
+  }
+  if (s.includes("seedream") || s.includes("hunyuan-image")) {
+    return { input: ["text", "image"], output: ["image"] };
+  }
+  if (s.includes("realtime") || s.includes("audio")) {
+    return { input: ["text", "audio"], output: ["text", "audio"] };
+  }
+  if (
+    s.startsWith("gemini-") ||
+    s.startsWith("gemma-4-e") ||
+    s.startsWith("gemma-3n") ||
+    s.startsWith("gpt-6") ||
+    s.startsWith("gpt-5") ||
+    s.startsWith("gpt-4o") ||
+    s.startsWith("kimi-k3") ||
+    s.startsWith("minimax-m4") ||
+    s.startsWith("minimax-m3") ||
+    s === "muse-glimmer-1-5" ||
+    s === "muse-spark" ||
+    s === "muse-wonder" ||
+    s === "qwen4-max" ||
+    s.startsWith("seed-2-")
+  ) {
+    return { input: ["text", "image", "audio", "video"], output: ["text"] };
+  }
+  if (
+    s.startsWith("claude-") ||
+    s.startsWith("gpt-4-1") ||
+    s.startsWith("gpt-4-5") ||
+    s.startsWith("o3") ||
+    s.startsWith("o4") ||
+    s.startsWith("o1") ||
+    (s.startsWith("gemma-3-") && !s.includes("1b")) ||
+    s.startsWith("gemma-4-") ||
+    s.includes("vl") ||
+    s.includes("vision") ||
+    s.startsWith("kimi-k1-5") ||
+    s === "glm-4-5v" ||
+    s.startsWith("glm-4-1v") ||
+    s.startsWith("grok-4") ||
+    s === "grok-3" ||
+    s === "grok-2" ||
+    s === "inkling-2-small" ||
+    s.startsWith("pixtral") ||
+    s === "mistral-large-4" ||
+    s === "mistral-small-3-1" ||
+    s === "mistral-small-3-2" ||
+    s === "hy4" ||
+    s.startsWith("ui-tars") ||
+    s === "cosmos-reason1-7b"
+  ) {
+    return { input: ["text", "image"], output: ["text"] };
+  }
+
+  return { input: ["text"], output: ["text"] };
+}
+
+const MOE_SLUG_PATTERNS = [
+  "gpt-oss",
+  "moe",
+  "muse-spark-open",
+  "kimi-k3",
+  "kimi-k2",
+  "kimi-vl",
+  "deepseek-v4",
+  "deepseek-v3",
+  "deepseek-r1-0528",
+  "deepseek-r1-zero",
+  "deepseek-prover-v2-671b",
+  "deepseek-vl2",
+  "deepseek-v2",
+  "deepseek-coder-v2",
+  "glm-5",
+  "glm-4-7",
+  "glm-4-6",
+  "glm-4-5",
+  "minimax-",
+  "grok-",
+  "a3b",
+  "a22b",
+  "a35b",
+  "qwen3-8-flash-next",
+  "inkling",
+  "mistral-large-4",
+  "mixtral",
+  "nemotron-3",
+  "hy4",
+  "hunyuan-a13b",
+  "hunyuan-large",
+] as const;
+
+function inferOpenSourceArchitecture(
+  slug: string,
+  name: string,
+): ModelArchitecture {
+  const lowerSlug = slug.toLowerCase();
+  const lowerName = name.toLowerCase();
+  if (
+    lowerSlug === "deepseek-r1" ||
+    lowerName.includes("active /") ||
+    lowerName.includes("moe") ||
+    MOE_SLUG_PATTERNS.some((pattern) => lowerSlug.includes(pattern))
+  ) {
+    return "MoE";
+  }
+  return "Dense";
+}
 
 function toCatalogItems(seeds: readonly SeedModel[]): CatalogModelItem[] {
   return seeds.map((seed) => {
@@ -33,11 +162,19 @@ function toCatalogItems(seeds: readonly SeedModel[]): CatalogModelItem[] {
         developer: seed.developer,
       },
       variants: seed.variants.map((variant) => {
+        const isOpen = variant.openSource ?? seed.openSource ?? false;
         VARIANT_RELEASE_DATES.set(variant.slug, variant.releasedAt);
-        VARIANT_OPEN_SOURCE.set(
+        VARIANT_OPEN_SOURCE.set(variant.slug, isOpen);
+        VARIANT_MODALITIES.set(
           variant.slug,
-          variant.openSource ?? seed.openSource ?? false,
+          inferVariantModalities(variant.slug),
         );
+        if (isOpen) {
+          VARIANT_ARCHITECTURE.set(
+            variant.slug,
+            inferOpenSourceArchitecture(variant.slug, variant.name),
+          );
+        }
         return {
           variant: {
             id: `seed-variant-${variant.slug}`,
@@ -2052,6 +2189,888 @@ export const MODEL_TOPIC_CATALOG: Record<ModelTopic, CatalogModelItem[]> = {
       ],
     },
   ]),
+
+  "thinking-machines": toCatalogItems([
+    {
+      slug: "inkling-2",
+      name: "Inkling 2",
+      developer: "Thinking Machines",
+      openSource: true,
+      variants: [
+        {
+          slug: "inkling-2-small",
+          name: "Inkling 2 Small (17B Active / 594B Total)",
+          parameters: 594_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 256_000,
+          releasedAt: "2026-11-18",
+        },
+        {
+          slug: "inkling-2-mini",
+          name: "Inkling 2 Mini (Looped MoE)",
+          parameters: 26_400_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2026-11-18",
+        },
+        {
+          slug: "inkling-2-mini-base",
+          name: "Inkling 2 Mini Base (Looped MoE)",
+          parameters: 26_400_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2026-11-18",
+        },
+      ],
+    },
+    {
+      slug: "inkling",
+      name: "Inkling",
+      developer: "Thinking Machines",
+      openSource: true,
+      variants: [
+        {
+          slug: "inkling-base",
+          name: "Inkling",
+          parameters: 975_000_000_000,
+          precision: "FP8",
+          contextTokens: 128_000,
+          releasedAt: "2026-06-15",
+        },
+        {
+          slug: "inkling-small",
+          name: "Inkling Small",
+          parameters: 276_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 128_000,
+          releasedAt: "2026-06-15",
+        },
+      ],
+    },
+  ]),
+
+  bytedance: toCatalogItems([
+    {
+      slug: "seed-multimodal",
+      name: "Seed Multimodal",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seed-world",
+          name: "Seed World",
+          releasedAt: "2026-12-15",
+        },
+        {
+          slug: "seed3d-3-0",
+          name: "Seed3D 3.0",
+          releasedAt: "2026-12-14",
+        },
+        {
+          slug: "seed-audio-1-5",
+          name: "Seed Audio 1.5",
+          releasedAt: "2026-11-30",
+        },
+      ],
+    },
+    {
+      slug: "seedance",
+      name: "Seedance",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seedance-2-5",
+          name: "Seedance 2.5",
+          releasedAt: "2026-07-31",
+        },
+        {
+          slug: "seedance-2-0",
+          name: "Seedance 2.0",
+          releasedAt: "2026-02-12",
+        },
+        {
+          slug: "seedance-1-5-pro",
+          name: "Seedance 1.5 Pro",
+          releasedAt: "2025-12-16",
+        },
+        {
+          slug: "seedance-1-0-pro",
+          name: "Seedance 1.0 Pro",
+          releasedAt: "2025-06-11",
+        },
+      ],
+    },
+    {
+      slug: "seedream",
+      name: "Seedream",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seedream-5-0-pro",
+          name: "Seedream 5.0 Pro",
+          releasedAt: "2026-07-08",
+        },
+        {
+          slug: "seedream-5-0",
+          name: "Seedream 5.0",
+          releasedAt: "2026-02-13",
+        },
+        {
+          slug: "seedream-4",
+          name: "Seedream 4",
+          releasedAt: "2025-09-09",
+        },
+      ],
+    },
+    {
+      slug: "seed-2-1",
+      name: "Seed 2.1",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seed-2-1-pro",
+          name: "Seed 2.1 Pro",
+          contextTokens: 256_000,
+          releasedAt: "2026-06-23",
+        },
+        {
+          slug: "seed-2-1-turbo",
+          name: "Seed 2.1 Turbo",
+          contextTokens: 256_000,
+          releasedAt: "2026-06-23",
+        },
+      ],
+    },
+    {
+      slug: "seed-2-0",
+      name: "Seed 2.0",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seed-2-0-pro",
+          name: "Seed 2.0 Pro",
+          contextTokens: 256_000,
+          releasedAt: "2026-02-14",
+        },
+        {
+          slug: "seed-2-0-code",
+          name: "Seed 2.0 Code",
+          contextTokens: 256_000,
+          releasedAt: "2026-02-14",
+        },
+        {
+          slug: "seed-2-0-lite",
+          name: "Seed 2.0 Lite",
+          contextTokens: 256_000,
+          releasedAt: "2026-02-14",
+        },
+        {
+          slug: "seed-2-0-mini",
+          name: "Seed 2.0 Mini",
+          contextTokens: 256_000,
+          releasedAt: "2026-02-14",
+        },
+      ],
+    },
+    {
+      slug: "seed-1-8",
+      name: "Seed 1.8",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "seed-1-8",
+          name: "Seed 1.8",
+          contextTokens: 256_000,
+          releasedAt: "2025-12-18",
+        },
+        {
+          slug: "doubao-seed-code",
+          name: "Doubao Seed Code",
+          contextTokens: 256_000,
+          releasedAt: "2025-11-11",
+        },
+      ],
+    },
+    {
+      slug: "doubao-1-5",
+      name: "Doubao 1.5",
+      developer: "ByteDance",
+      variants: [
+        {
+          slug: "doubao-1-5-thinking-pro",
+          name: "Doubao-1.5-Thinking-Pro",
+          contextTokens: 128_000,
+          releasedAt: "2025-04-17",
+        },
+        {
+          slug: "doubao-1-5-pro",
+          name: "Doubao-1.5-Pro",
+          contextTokens: 256_000,
+          releasedAt: "2025-01-22",
+        },
+        {
+          slug: "doubao-1-5-vision-pro",
+          name: "Doubao-1.5-Vision-Pro",
+          contextTokens: 128_000,
+          releasedAt: "2025-01-22",
+        },
+        {
+          slug: "doubao-1-5-lite",
+          name: "Doubao-1.5-Lite",
+          contextTokens: 32_000,
+          releasedAt: "2025-01-22",
+        },
+      ],
+    },
+    {
+      slug: "seed-oss",
+      name: "Seed-OSS",
+      developer: "ByteDance",
+      openSource: true,
+      variants: [
+        {
+          slug: "seed-oss-36b-instruct",
+          name: "Seed-OSS-36B-Instruct",
+          parameters: 36_000_000_000,
+          precision: "BF16",
+          contextTokens: 512_000,
+          releasedAt: "2025-08-20",
+        },
+        {
+          slug: "seed-coder-8b-instruct",
+          name: "Seed-Coder-8B-Instruct",
+          parameters: 8_000_000_000,
+          precision: "BF16",
+          contextTokens: 32_000,
+          releasedAt: "2025-05-12",
+        },
+      ],
+    },
+    {
+      slug: "ui-tars",
+      name: "UI-TARS",
+      developer: "ByteDance",
+      openSource: true,
+      variants: [
+        {
+          slug: "ui-tars-1-5-7b",
+          name: "UI-TARS-1.5-7B",
+          parameters: 7_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-04-15",
+        },
+      ],
+    },
+  ]),
+
+  mistral: toCatalogItems([
+    {
+      slug: "mistral-large",
+      name: "Mistral Large",
+      developer: "Mistral AI",
+      variants: [
+        {
+          slug: "mistral-large-4",
+          name: "Mistral Large 4 (52B Active / 1T Total)",
+          parameters: 1_000_000_000_000,
+          precision: "FP8",
+          contextTokens: 256_000,
+          releasedAt: "2026-10-29",
+          openSource: true,
+        },
+        {
+          slug: "mistral-large-3",
+          name: "Mistral Large 3",
+          contextTokens: 256_000,
+          releasedAt: "2025-12-02",
+        },
+        {
+          slug: "mistral-large-2",
+          name: "Mistral Large 2",
+          parameters: 123_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-07-24",
+          openSource: true,
+        },
+      ],
+    },
+    {
+      slug: "mistral-medium",
+      name: "Mistral Medium",
+      developer: "Mistral AI",
+      variants: [
+        {
+          slug: "mistral-medium-3",
+          name: "Mistral Medium 3",
+          contextTokens: 128_000,
+          releasedAt: "2025-05-07",
+        },
+      ],
+    },
+    {
+      slug: "devstral",
+      name: "Devstral",
+      developer: "Mistral AI",
+      openSource: true,
+      variants: [
+        {
+          slug: "devstral-2",
+          name: "Devstral 2",
+          parameters: 123_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 256_000,
+          releasedAt: "2025-12-09",
+        },
+        {
+          slug: "devstral-small-2",
+          name: "Devstral Small 2",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 256_000,
+          releasedAt: "2025-12-09",
+        },
+        {
+          slug: "devstral-small",
+          name: "Devstral Small",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-05-21",
+        },
+      ],
+    },
+    {
+      slug: "magistral",
+      name: "Magistral",
+      developer: "Mistral AI",
+      variants: [
+        {
+          slug: "magistral-medium-1-2",
+          name: "Magistral Medium 1.2",
+          contextTokens: 128_000,
+          releasedAt: "2025-09-18",
+        },
+        {
+          slug: "magistral-small-1-2",
+          name: "Magistral Small 1.2",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-09-18",
+          openSource: true,
+        },
+        {
+          slug: "magistral-medium-1",
+          name: "Magistral Medium 1",
+          contextTokens: 128_000,
+          releasedAt: "2025-06-10",
+        },
+        {
+          slug: "magistral-small-1",
+          name: "Magistral Small 1",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-06-10",
+          openSource: true,
+        },
+      ],
+    },
+    {
+      slug: "mistral-small",
+      name: "Mistral Small",
+      developer: "Mistral AI",
+      openSource: true,
+      variants: [
+        {
+          slug: "mistral-small-3-2",
+          name: "Mistral Small 3.2",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-06-20",
+        },
+        {
+          slug: "mistral-small-3-1",
+          name: "Mistral Small 3.1",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-03-17",
+        },
+        {
+          slug: "mistral-small-3",
+          name: "Mistral Small 3",
+          parameters: 24_000_000_000,
+          precision: "BF16",
+          contextTokens: 32_000,
+          releasedAt: "2025-01-30",
+        },
+      ],
+    },
+    {
+      slug: "codestral",
+      name: "Codestral",
+      developer: "Mistral AI",
+      variants: [
+        {
+          slug: "codestral-25-01",
+          name: "Codestral 25.01",
+          contextTokens: 256_000,
+          releasedAt: "2025-01-13",
+        },
+      ],
+    },
+    {
+      slug: "pixtral",
+      name: "Pixtral",
+      developer: "Mistral AI",
+      openSource: true,
+      variants: [
+        {
+          slug: "pixtral-large",
+          name: "Pixtral Large",
+          parameters: 124_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-11-18",
+        },
+        {
+          slug: "pixtral-12b",
+          name: "Pixtral 12B",
+          parameters: 12_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-09-11",
+        },
+      ],
+    },
+    {
+      slug: "ministral",
+      name: "Ministral",
+      developer: "Mistral AI",
+      openSource: true,
+      variants: [
+        {
+          slug: "ministral-8b",
+          name: "Ministral 8B",
+          parameters: 8_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-10-16",
+        },
+        {
+          slug: "ministral-3b",
+          name: "Ministral 3B",
+          parameters: 3_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-10-16",
+        },
+      ],
+    },
+    {
+      slug: "mixtral",
+      name: "Mixtral",
+      developer: "Mistral AI",
+      openSource: true,
+      variants: [
+        {
+          slug: "mixtral-8x22b",
+          name: "Mixtral 8x22B",
+          parameters: 141_000_000_000,
+          precision: "BF16",
+          contextTokens: 64_000,
+          releasedAt: "2024-04-17",
+        },
+        {
+          slug: "mixtral-8x7b",
+          name: "Mixtral 8x7B",
+          parameters: 47_000_000_000,
+          precision: "BF16",
+          contextTokens: 32_000,
+          releasedAt: "2023-12-11",
+        },
+      ],
+    },
+  ]),
+
+  nvidia: toCatalogItems([
+    {
+      slug: "nemotron-3",
+      name: "Nemotron 3",
+      developer: "NVIDIA",
+      openSource: true,
+      variants: [
+        {
+          slug: "nemotron-3-ultra",
+          name: "Nemotron 3 Ultra (55B Active / 550B Total)",
+          parameters: 550_000_000_000,
+          precision: "FP8 / NVFP4",
+          contextTokens: 1_000_000,
+          releasedAt: "2026-06-04",
+        },
+        {
+          slug: "nemotron-3-super",
+          name: "Nemotron 3 Super (12B Active / 120B Total)",
+          parameters: 120_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 256_000,
+          releasedAt: "2026-03-11",
+        },
+        {
+          slug: "nemotron-3-nano",
+          name: "Nemotron 3 Nano (3.2B Active / 3.6B Total)",
+          parameters: 3_600_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-12-15",
+        },
+      ],
+    },
+    {
+      slug: "llama-nemotron",
+      name: "Llama-Nemotron",
+      developer: "NVIDIA",
+      openSource: true,
+      variants: [
+        {
+          slug: "llama-3-1-nemotron-ultra-253b",
+          name: "Llama-3.1-Nemotron-Ultra-253B",
+          parameters: 253_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 128_000,
+          releasedAt: "2025-04-07",
+        },
+        {
+          slug: "llama-3-3-nemotron-super-49b",
+          name: "Llama-3.3-Nemotron-Super-49B",
+          parameters: 49_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-03-18",
+        },
+        {
+          slug: "llama-3-1-nemotron-nano-8b",
+          name: "Llama-3.1-Nemotron-Nano-8B",
+          parameters: 8_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-03-18",
+        },
+        {
+          slug: "llama-3-1-nemotron-70b-instruct",
+          name: "Llama-3.1-Nemotron-70B-Instruct",
+          parameters: 70_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2024-10-15",
+        },
+      ],
+    },
+    {
+      slug: "cosmos",
+      name: "Cosmos",
+      developer: "NVIDIA",
+      openSource: true,
+      variants: [
+        {
+          slug: "cosmos-reason1-7b",
+          name: "Cosmos-Reason1-7B",
+          parameters: 7_000_000_000,
+          precision: "BF16",
+          contextTokens: 128_000,
+          releasedAt: "2025-03-18",
+        },
+        {
+          slug: "cosmos-predict1-14b",
+          name: "Cosmos-Predict1-14B",
+          parameters: 14_000_000_000,
+          precision: "BF16",
+          releasedAt: "2025-01-06",
+        },
+        {
+          slug: "cosmos-predict1-7b",
+          name: "Cosmos-Predict1-7B",
+          parameters: 7_000_000_000,
+          precision: "BF16",
+          releasedAt: "2025-01-06",
+        },
+      ],
+    },
+    {
+      slug: "nemotron-4",
+      name: "Nemotron-4",
+      developer: "NVIDIA",
+      openSource: true,
+      variants: [
+        {
+          slug: "nemotron-4-340b-instruct",
+          name: "Nemotron-4-340B-Instruct",
+          parameters: 340_000_000_000,
+          precision: "BF16",
+          contextTokens: 4_096,
+          releasedAt: "2024-06-14",
+        },
+      ],
+    },
+  ]),
+
+  tencent: toCatalogItems([
+    {
+      slug: "hunyuan-4",
+      name: "Hunyuan 4",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hy4-1-flash",
+          name: "Hy4.1 Flash",
+          precision: "FP8",
+          contextTokens: 1_000_000,
+          releasedAt: "2026-12-15",
+        },
+        {
+          slug: "hy4",
+          name: "Hunyuan 4 (49B Active / 770B Total)",
+          parameters: 770_000_000_000,
+          precision: "FP8",
+          contextTokens: 1_000_000,
+          releasedAt: "2026-11-20",
+        },
+        {
+          slug: "hy4-flash",
+          name: "Hy4 Flash",
+          precision: "FP8",
+          contextTokens: 1_000_000,
+          releasedAt: "2026-11-20",
+        },
+        {
+          slug: "hy4-preview",
+          name: "Hy4 Preview (49B Active / 770B Total)",
+          parameters: 770_000_000_000,
+          precision: "FP8",
+          contextTokens: 1_000_000,
+          releasedAt: "2026-08-28",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-3-0",
+      name: "Hunyuan 3.0",
+      developer: "Tencent",
+      variants: [
+        {
+          slug: "hunyuan-3-0",
+          name: "Hunyuan 3.0 (Hy3)",
+          contextTokens: 256_000,
+          releasedAt: "2026-07-06",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-2-0",
+      name: "Hunyuan 2.0",
+      developer: "Tencent",
+      variants: [
+        {
+          slug: "hunyuan-2-0-instruct",
+          name: "Hunyuan 2.0 Instruct",
+          contextTokens: 256_000,
+          releasedAt: "2025-12-05",
+        },
+      ],
+    },
+    {
+      slug: "hy-world",
+      name: "HY-World",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hy-world-2-0",
+          name: "HY-World 2.0 (WorldMirror 2.0)",
+          precision: "BF16",
+          releasedAt: "2026-04-16",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-image",
+      name: "HunyuanImage",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan-image-3-0-instruct",
+          name: "HunyuanImage 3.0 Instruct",
+          precision: "BF16",
+          releasedAt: "2026-01-20",
+        },
+        {
+          slug: "hunyuan-image-3-0",
+          name: "HunyuanImage 3.0",
+          precision: "BF16",
+          releasedAt: "2025-09-28",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-dense",
+      name: "Hunyuan",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan-7b-instruct",
+          name: "Hunyuan-7B-Instruct",
+          parameters: 7_000_000_000,
+          precision: "BF16",
+          contextTokens: 256_000,
+          releasedAt: "2025-07-30",
+        },
+        {
+          slug: "hunyuan-4b-instruct",
+          name: "Hunyuan-4B-Instruct",
+          parameters: 4_000_000_000,
+          precision: "BF16",
+          contextTokens: 256_000,
+          releasedAt: "2025-07-30",
+        },
+        {
+          slug: "hunyuan-1-8b-instruct",
+          name: "Hunyuan-1.8B-Instruct",
+          parameters: 1_800_000_000,
+          precision: "BF16",
+          contextTokens: 256_000,
+          releasedAt: "2025-07-30",
+        },
+        {
+          slug: "hunyuan-0-5b-instruct",
+          name: "Hunyuan-0.5B-Instruct",
+          parameters: 500_000_000,
+          precision: "BF16",
+          contextTokens: 256_000,
+          releasedAt: "2025-07-30",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-a13b",
+      name: "Hunyuan-A13B",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan-a13b-instruct",
+          name: "Hunyuan-A13B (13B Active / 80B Total)",
+          parameters: 80_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 256_000,
+          releasedAt: "2025-06-25",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-3d",
+      name: "Hunyuan3D",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan3d-3-6",
+          name: "Hunyuan3D 3.6 (HY3D 3.6)",
+          precision: "BF16",
+          releasedAt: "2026-11-27",
+          openSource: false,
+        },
+        {
+          slug: "hunyuan3d-2-5",
+          name: "Hunyuan3D 2.5",
+          parameters: 10_000_000_000,
+          precision: "BF16",
+          releasedAt: "2025-04-28",
+        },
+        {
+          slug: "hunyuan3d-2-0",
+          name: "Hunyuan3D 2.0",
+          parameters: 2_600_000_000,
+          precision: "BF16",
+          releasedAt: "2025-01-21",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-t1",
+      name: "Hunyuan-T1",
+      developer: "Tencent",
+      variants: [
+        {
+          slug: "hunyuan-t1",
+          name: "Hunyuan-T1",
+          contextTokens: 128_000,
+          releasedAt: "2025-03-21",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-turbos",
+      name: "Hunyuan-TurboS",
+      developer: "Tencent",
+      variants: [
+        {
+          slug: "hunyuan-turbos",
+          name: "Hunyuan-TurboS",
+          contextTokens: 128_000,
+          releasedAt: "2025-02-26",
+        },
+        {
+          slug: "hunyuan-turbo",
+          name: "Hunyuan-Turbo",
+          contextTokens: 32_000,
+          releasedAt: "2024-11-05",
+        },
+        {
+          slug: "hunyuan-vision",
+          name: "Hunyuan-Vision",
+          contextTokens: 32_000,
+          releasedAt: "2024-11-05",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-video",
+      name: "HunyuanVideo",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan-video-13b",
+          name: "HunyuanVideo",
+          parameters: 13_000_000_000,
+          precision: "BF16",
+          releasedAt: "2024-12-03",
+        },
+      ],
+    },
+    {
+      slug: "hunyuan-large",
+      name: "Hunyuan-Large",
+      developer: "Tencent",
+      openSource: true,
+      variants: [
+        {
+          slug: "hunyuan-large-389b",
+          name: "Hunyuan-Large (52B Active / 389B Total)",
+          parameters: 389_000_000_000,
+          precision: "BF16 / FP8",
+          contextTokens: 256_000,
+          releasedAt: "2024-11-05",
+        },
+      ],
+    },
+  ]),
 };
 
 export function getModelVariantReleaseDate(
@@ -2062,6 +3081,23 @@ export function getModelVariantReleaseDate(
 
 export function isModelVariantOpenSource(variantSlug: string): boolean {
   return VARIANT_OPEN_SOURCE.get(variantSlug) ?? false;
+}
+
+export function getModelVariantArchitecture(
+  variantSlug: string,
+): ModelArchitecture | undefined {
+  return VARIANT_ARCHITECTURE.get(variantSlug);
+}
+
+export function getModelVariantModalities(
+  variantSlug: string,
+): ModelModalities {
+  return (
+    VARIANT_MODALITIES.get(variantSlug) ?? {
+      input: ["text"],
+      output: ["text"],
+    }
+  );
 }
 
 export function mergeTopicCatalogItems(

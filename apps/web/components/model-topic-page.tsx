@@ -2,14 +2,18 @@ import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
 import { Skeleton } from "@matrixbase/ui/components/skeleton";
 import { cn } from "@matrixbase/ui/lib/utils";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogModels } from "../lib/api";
 import { mergeTopicCatalogItems } from "../lib/model-topic-catalog";
-import { filterModelsByTopic, type ModelTopic } from "../lib/model-topics";
+import {
+  filterModelsByTopic,
+  MODEL_TOPIC_META,
+  type ModelTopic,
+} from "../lib/model-topics";
 import { ModelTopicLogo } from "./model-topic-logo";
 import { ModelsCatalog } from "./models-catalog";
 
@@ -52,11 +56,14 @@ const TOPIC_MODEL_LOGOS: Partial<
   moonshot: [{ name: "Kimi", inline: "kimi" }],
   xai: [{ name: "Grok", src: "/logos/grok.svg", darkInvert: true }],
   alibaba: [{ name: "Qwen", src: "/logos/qwen.svg" }],
+  bytedance: [{ name: "Doubao", src: "/logos/doubao.svg" }],
+  tencent: [{ name: "Hunyuan", src: "/logos/hunyuan.svg" }],
 };
 
 export async function ModelTopicPage({ topic }: { topic: ModelTopic }) {
   const t = await getTranslations("Models");
   const result = await fetchCatalogModels();
+  const meta = MODEL_TOPIC_META[topic];
   const modelLogos = TOPIC_MODEL_LOGOS[topic] ?? [];
 
   const liveTopicItems =
@@ -80,9 +87,22 @@ export async function ModelTopicPage({ topic }: { topic: ModelTopic }) {
       <header className="mt-6">
         <div className="flex flex-wrap items-center gap-4">
           <ModelTopicLogo topic={topic} className="h-12 w-12" />
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="text-3xl font-bold leading-none tracking-tight sm:text-4xl">
             {t(`topic.${topic}.name`)}
           </h1>
+          <a
+            href={meta.chatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-7 self-end px-2.5 text-xs",
+            })}
+          >
+            <span>{t("officialChat")}</span>
+            <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
         </div>
         <p className="mt-3 max-w-2xl text-muted-foreground">
           {t(`topic.${topic}.description`)}
