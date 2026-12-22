@@ -1,3 +1,4 @@
+import { cn } from "@matrixbase/ui/lib/utils";
 import Image from "next/image";
 import type { HardwareTopic } from "../lib/hardware-topics";
 
@@ -8,7 +9,13 @@ const LOGO_META: Record<HardwareTopic, { alt: string; sizeClass: string }> = {
   apple: { alt: "Apple official logo", sizeClass: "h-16 w-16" },
 };
 
-export function HardwareTopicLogo({ topic }: { topic: HardwareTopic }) {
+export function HardwareTopicLogo({
+  topic,
+  className,
+}: {
+  topic: HardwareTopic;
+  className?: string;
+}) {
   const { alt, sizeClass } = LOGO_META[topic];
   return (
     <Image
@@ -17,7 +24,7 @@ export function HardwareTopicLogo({ topic }: { topic: HardwareTopic }) {
       width={96}
       height={96}
       unoptimized
-      className={`${sizeClass} object-contain`}
+      className={cn(sizeClass, "object-contain", className)}
     />
   );
 }

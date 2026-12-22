@@ -51,7 +51,7 @@ export default async function HardwareIntelPage() {
             {t("backToTopics")}
           </Link>
 
-          <section className="mt-10 grid gap-8 border-b border-white/10 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
+          <section className="mt-10 border-b border-white/10 pb-12">
             <div>
               <div className="flex items-center gap-3">
                 <span
@@ -62,15 +62,16 @@ export default async function HardwareIntelPage() {
                   Hardware
                 </span>
               </div>
-              <h1 className="mt-5 text-5xl font-black tracking-tight sm:text-7xl">
-                {t("topic.intel.name")}
+              <h1 className="mt-3">
+                <span className="sr-only">{t("topic.intel.name")}</span>
+                <HardwareTopicLogo
+                  topic="intel"
+                  className="h-24 w-24 sm:h-32 sm:w-32"
+                />
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              <p className="mt-2 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
                 {t("intelTopicsDescription")}
               </p>
-            </div>
-            <div className="flex h-24 w-40 items-center justify-center px-4">
-              <HardwareTopicLogo topic="intel" />
             </div>
           </section>
 

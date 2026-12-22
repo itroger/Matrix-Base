@@ -117,7 +117,7 @@ export default async function HardwareDetailPage({
                 variant: "ghost",
                 size: "sm",
                 className: isUnavailableApple
-                  ? "-ml-2.5 rounded-full text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F]"
+                  ? "-ml-2.5 text-[#6E6E73] hover:bg-black/5 hover:text-[#1D1D1F]"
                   : isUnavailableIntel
                     ? "-ml-2.5 text-slate-400 hover:bg-white/5 hover:text-[#00C7FD]"
                     : isUnavailableAmd
@@ -131,7 +131,7 @@ export default async function HardwareDetailPage({
             <Card
               className={
                 isUnavailableApple
-                  ? "mt-8 rounded-2xl border-black/[0.08] bg-white p-8 text-[#1D1D1F] shadow-[0_2px_12px_rgba(0,0,0,0.04)]"
+                  ? "mt-8 rounded-sm border-black/10 bg-white p-8 text-[#1D1D1F]"
                   : isUnavailableIntel
                     ? "mt-8 rounded-sm border-[#1D3557] bg-[#0A192F]/90 p-8 text-white"
                     : "mt-8 rounded-sm border-white/10 bg-[#1a1a1a] p-8 text-white"
@@ -288,29 +288,18 @@ export default async function HardwareDetailPage({
               : "relative isolate overflow-hidden bg-black"
         }
       >
-        {isApple ? (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-32 -top-32 -z-10 h-[28rem] w-[28rem] rounded-full bg-black/[0.04] blur-[120px]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -left-32 top-24 -z-10 h-[22rem] w-[22rem] rounded-full bg-white/80 blur-[100px]"
-            />
-          </>
-        ) : (
-          <div
-            aria-hidden="true"
-            className={
-              isIntel
+        <div
+          aria-hidden="true"
+          className={
+            isApple
+              ? "pointer-events-none absolute inset-0 -z-10 opacity-[0.05] [background-image:linear-gradient(#1D1D1F_1px,transparent_1px),linear-gradient(90deg,#1D1D1F_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+              : isIntel
                 ? "pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(#0071C5_1px,transparent_1px),linear-gradient(90deg,#0071C5_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
                 : isAmd
                   ? "pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#ED1C24_1px,transparent_1px),linear-gradient(90deg,#ED1C24_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
                   : "pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#76B900_1px,transparent_1px),linear-gradient(90deg,#76B900_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
-            }
-          />
-        )}
+          }
+        />
         {isIntel ? (
           <div
             aria-hidden="true"
@@ -324,7 +313,7 @@ export default async function HardwareDetailPage({
               variant: "ghost",
               size: "sm",
               className: isApple
-                ? "-ml-2.5 rounded-full text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F]"
+                ? "-ml-2.5 text-[#6E6E73] hover:bg-black/5 hover:text-[#1D1D1F]"
                 : isIntel
                   ? "-ml-2.5 text-slate-400 hover:bg-white/5 hover:text-[#00C7FD]"
                   : isAmd
@@ -339,131 +328,101 @@ export default async function HardwareDetailPage({
           <header
             className={
               isApple
-                ? "mt-8 rounded-3xl border border-black/[0.07] bg-white/85 p-7 shadow-[0_8px_30px_-16px_rgba(0,0,0,0.08)] backdrop-blur-md sm:p-9"
+                ? "mt-8 border-b border-black/10 pb-8"
                 : "mt-8 border-b border-white/10 pb-8"
             }
           >
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={
-                      isApple
-                        ? "h-1 w-10 rounded-full bg-[#1D1D1F]"
-                        : isIntel
-                          ? "h-1 w-10 bg-gradient-to-r from-[#0071C5] to-[#00C7FD]"
-                          : isAmd
-                            ? "h-1 w-10 bg-[#ED1C24]"
-                            : "h-1 w-10 bg-[#76B900]"
-                    }
-                    aria-hidden="true"
-                  />
-                  <span
-                    className={
-                      isApple
-                        ? "text-xs font-semibold uppercase tracking-[0.22em] text-[#6E6E73]"
-                        : isIntel
-                          ? "text-xs font-bold uppercase tracking-[0.24em] text-[#00C7FD]"
-                          : isAmd
-                            ? "text-xs font-bold uppercase tracking-[0.24em] text-[#ED1C24]"
-                            : "text-xs font-bold uppercase tracking-[0.24em] text-[#76B900]"
-                    }
-                  >
-                    {isApple ? "Apple Silicon" : manufacturer.name}
-                  </span>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <Badge
-                    variant="secondary"
-                    className={
-                      isApple
-                        ? "rounded-full bg-[#1D1D1F] text-white hover:bg-[#1D1D1F]"
-                        : isIntel
-                          ? "rounded-sm bg-[#0071C5] text-white hover:bg-[#0071C5]"
-                          : isAmd
-                            ? "rounded-sm bg-[#ED1C24] text-white hover:bg-[#ED1C24]"
-                            : "rounded-sm bg-[#76B900] text-black hover:bg-[#76B900]"
-                    }
-                  >
-                    {manufacturer.name}
-                  </Badge>
-                  <Badge
-                    variant="outline"
-                    className={
-                      isApple
-                        ? "rounded-full border-black/15 text-[#6E6E73]"
-                        : "rounded-sm border-white/20 text-white/80"
-                    }
-                  >
-                    {displayArchitectureName}
-                  </Badge>
-                  <Badge
-                    variant="outline"
-                    className={
-                      isApple
-                        ? "rounded-full border-black/15 text-[#6E6E73]"
-                        : "rounded-sm border-white/20 text-white/80"
-                    }
-                  >
-                    {isApple ? "SoC" : hardware.kind.toUpperCase()}
-                  </Badge>
-                </div>
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  <h1
-                    className={
-                      isApple
-                        ? "bg-gradient-to-b from-[#1D1D1F] to-[#424245] bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl"
-                        : "text-4xl font-black tracking-tight sm:text-5xl"
-                    }
-                  >
-                    {displayHardwareName}
-                  </h1>
-                  {officialUrl ? (
-                    <a
-                      href={officialUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={
-                        isApple
-                          ? "inline-flex items-center gap-1.5 rounded-full bg-[#1D1D1F] px-4 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-black"
-                          : isIntel
-                            ? "inline-flex items-center gap-1.5 rounded-sm border border-[#00C7FD]/60 px-3 py-1.5 text-xs font-semibold text-[#00C7FD] transition-colors hover:bg-[#0071C5] hover:text-white"
-                            : isAmd
-                              ? "inline-flex items-center gap-1.5 rounded-sm border border-[#ED1C24]/60 px-3 py-1.5 text-xs font-semibold text-[#ED1C24] transition-colors hover:bg-[#ED1C24] hover:text-white"
-                              : "inline-flex items-center gap-1.5 rounded-sm border border-[#76B900]/60 px-3 py-1.5 text-xs font-semibold text-[#76B900] transition-colors hover:bg-[#76B900] hover:text-black"
-                      }
-                    >
-                      {isApple
-                        ? t("appleOfficialLink")
-                        : isIntel
-                          ? t("intelOfficialLink")
-                          : isAmd
-                            ? t("amdOfficialLink")
-                            : t("nvidiaOfficialLink")}
-                      <ArrowUpRight size={14} aria-hidden="true" />
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-
-              {isApple ? (
-                <div
+            <div className="flex items-center gap-3">
+              <span
+                className={
+                  isApple
+                    ? "h-1 w-10 bg-[#1D1D1F]"
+                    : isIntel
+                      ? "h-1 w-10 bg-gradient-to-r from-[#0071C5] to-[#00C7FD]"
+                      : isAmd
+                        ? "h-1 w-10 bg-[#ED1C24]"
+                        : "h-1 w-10 bg-[#76B900]"
+                }
+                aria-hidden="true"
+              />
+              <span
+                className={
+                  isApple
+                    ? "text-xs font-bold uppercase tracking-[0.24em] text-[#1D1D1F]"
+                    : isIntel
+                      ? "text-xs font-bold uppercase tracking-[0.24em] text-[#00C7FD]"
+                      : isAmd
+                        ? "text-xs font-bold uppercase tracking-[0.24em] text-[#ED1C24]"
+                        : "text-xs font-bold uppercase tracking-[0.24em] text-[#76B900]"
+                }
+              >
+                {manufacturer.name}
+              </span>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Badge
+                variant="secondary"
+                className={
+                  isApple
+                    ? "rounded-sm bg-[#1D1D1F] text-white hover:bg-[#1D1D1F]"
+                    : isIntel
+                      ? "rounded-sm bg-[#0071C5] text-white hover:bg-[#0071C5]"
+                      : isAmd
+                        ? "rounded-sm bg-[#ED1C24] text-white hover:bg-[#ED1C24]"
+                        : "rounded-sm bg-[#76B900] text-black hover:bg-[#76B900]"
+                }
+              >
+                {manufacturer.name}
+              </Badge>
+              <Badge
+                variant="outline"
+                className={
+                  isApple
+                    ? "rounded-sm border-black/20 text-[#1D1D1F]/80"
+                    : "rounded-sm border-white/20 text-white/80"
+                }
+              >
+                {displayArchitectureName}
+              </Badge>
+              <Badge
+                variant="outline"
+                className={
+                  isApple
+                    ? "rounded-sm border-black/20 text-[#1D1D1F]/80"
+                    : "rounded-sm border-white/20 text-white/80"
+                }
+              >
+                {isApple ? "SoC" : hardware.kind.toUpperCase()}
+              </Badge>
+            </div>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
+                {displayHardwareName}
+              </h1>
+              {officialUrl ? (
+                <a
+                  href={officialUrl}
+                  target="_blank"
+                  rel="noreferrer"
                   className={
-                    classifyAppleGpu(result.data) === "m-series"
-                      ? "flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-3xl border border-white/15 bg-gradient-to-br from-[#2C2C2E] via-[#1C1C1E] to-[#0A0A0C] text-white shadow-[0_12px_30px_-12px_rgba(0,0,0,0.5)]"
-                      : "flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-3xl border border-black/[0.08] bg-gradient-to-br from-[#FBFBFD] to-[#E8E8ED] text-[#1D1D1F] shadow-inner"
+                    isApple
+                      ? "inline-flex items-center gap-1.5 rounded-sm border border-[#1D1D1F]/40 px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-[#1D1D1F] hover:text-white"
+                      : isIntel
+                        ? "inline-flex items-center gap-1.5 rounded-sm border border-[#00C7FD]/60 px-3 py-1.5 text-xs font-semibold text-[#00C7FD] transition-colors hover:bg-[#0071C5] hover:text-white"
+                        : isAmd
+                          ? "inline-flex items-center gap-1.5 rounded-sm border border-[#ED1C24]/60 px-3 py-1.5 text-xs font-semibold text-[#ED1C24] transition-colors hover:bg-[#ED1C24] hover:text-white"
+                          : "inline-flex items-center gap-1.5 rounded-sm border border-[#76B900]/60 px-3 py-1.5 text-xs font-semibold text-[#76B900] transition-colors hover:bg-[#76B900] hover:text-black"
                   }
                 >
-                  <span className="text-[10px] font-semibold tracking-[0.18em] opacity-60">
-                    APPLE
-                  </span>
-                  <span className="mt-0.5 text-center text-sm font-bold leading-tight tracking-tight">
-                    {displayHardwareName}
-                  </span>
-                  <span className="mt-0.5 text-[10px] opacity-60">
-                    {displayArchitectureName}
-                  </span>
-                </div>
+                  {isApple
+                    ? t("appleOfficialLink")
+                    : isIntel
+                      ? t("intelOfficialLink")
+                      : isAmd
+                        ? t("amdOfficialLink")
+                        : t("nvidiaOfficialLink")}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
               ) : null}
             </div>
             <dl className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -472,7 +431,7 @@ export default async function HardwareDetailPage({
                   key={stat.label}
                   className={
                     isApple
-                      ? "rounded-2xl border border-black/[0.07] bg-[#F5F5F7]/70 px-5 py-4 transition-colors hover:bg-[#F5F5F7]"
+                      ? "rounded-sm border border-black/10 bg-white px-4 py-3"
                       : isIntel
                         ? "rounded-sm border border-[#1D3557] bg-[#0A192F]/85 px-4 py-3"
                         : "rounded-sm border border-white/10 bg-[#1a1a1a] px-4 py-3"
@@ -524,20 +483,20 @@ export default async function HardwareDetailPage({
           {appleDevices.length > 0 && (
             <section className="mt-10" aria-label={t("appleDevicesTitle")}>
               <div className="flex flex-wrap items-center gap-3">
-                <h2 className="text-2xl font-semibold tracking-tight text-[#1D1D1F]">
+                <h2 className="text-2xl font-bold tracking-tight text-[#1D1D1F]">
                   {t("appleDevicesTitle")}
                 </h2>
                 <Badge
                   variant="secondary"
-                  className="rounded-full bg-black/[0.06] text-[#1D1D1F] tabular-nums hover:bg-black/[0.06]"
+                  className="rounded-sm bg-black/[0.06] text-[#1D1D1F] tabular-nums hover:bg-black/[0.06]"
                 >
                   {appleDevices.length}
                 </Badge>
               </div>
-              <Card className="mt-5 overflow-hidden rounded-2xl border-black/[0.08] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
+              <Card className="mt-4 overflow-hidden rounded-sm border-black/10 bg-white">
                 <Table>
                   <TableHeader>
-                    <TableRow className="border-black/[0.08] bg-[#F5F5F7]/70 hover:bg-[#F5F5F7]/70">
+                    <TableRow className="border-black/10 bg-[#F5F5F7]/70 hover:bg-[#F5F5F7]/70">
                       <TableHead className="w-40 text-xs font-semibold text-[#6E6E73]">
                         {t("appleDeviceCategoryColumn")}
                       </TableHead>
@@ -571,7 +530,7 @@ export default async function HardwareDetailPage({
                           className="border-black/[0.06] hover:bg-[#F5F5F7]/50"
                         >
                           <TableCell className="text-sm font-medium text-[#6E6E73]">
-                            <span className="inline-flex items-center rounded-full bg-[#F5F5F7] px-2.5 py-0.5 text-xs font-medium text-[#1D1D1F]">
+                            <span className="inline-flex items-center rounded-sm bg-[#F5F5F7] px-2 py-0.5 text-xs font-medium text-[#1D1D1F]">
                               {category}
                             </span>
                           </TableCell>

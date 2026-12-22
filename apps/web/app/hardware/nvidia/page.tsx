@@ -48,7 +48,7 @@ export default async function HardwareNvidiaPage() {
             {t("backToTopics")}
           </Link>
 
-          <section className="mt-10 grid gap-8 border-b border-white/10 pb-12 lg:grid-cols-[1fr_auto] lg:items-end">
+          <section className="mt-10 border-b border-white/10 pb-12">
             <div>
               <div className="flex items-center gap-3">
                 <span className="h-1 w-12 bg-[#76B900]" aria-hidden="true" />
@@ -56,15 +56,16 @@ export default async function HardwareNvidiaPage() {
                   Hardware
                 </span>
               </div>
-              <h1 className="mt-5 text-5xl font-black tracking-tight sm:text-7xl">
-                {t("topic.nvidia.name")}
+              <h1 className="mt-4">
+                <span className="sr-only">{t("topic.nvidia.name")}</span>
+                <HardwareTopicLogo
+                  topic="nvidia"
+                  className="h-20 w-20 sm:h-24 sm:w-24"
+                />
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-neutral-300 sm:text-lg">
                 {t("nvidiaTopicsDescription")}
               </p>
-            </div>
-            <div className="flex h-24 w-40 items-center justify-center px-4">
-              <HardwareTopicLogo topic="nvidia" />
             </div>
           </section>
 
