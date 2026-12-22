@@ -425,6 +425,7 @@
     "parameters": "参数量",
     "weightPrecision": "权重精度",
     "contextWindow": "上下文窗口",
+    "releaseDate": "发布日期",
     "searchLabel": "搜索模型",
     "placeholder": "按模型、开发者、变体或精度筛选…",
     "developerLabel": "开发者",
@@ -435,6 +436,51 @@
     "colParameters": "参数量",
     "colPrecision": "精度",
     "colContextWindow": "上下文窗口",
-    "noMatch": "没有符合当前筛选条件的模型变体。"
+    "colReleaseDate": "发布日期",
+    "closedSourceModels": "闭源模型",
+    "openSourceModels": "开源模型",
+    "noMatch": "没有符合当前筛选条件的模型变体。",
+    "topicsTitle": "AI 模型专题",
+    "topicsDescription": "按模型厂商专题浏览已发布的 AI 模型与变体。",
+    "topicEmptyTitle": "该专题暂无已发布模型",
+    "topicEmptyBody": "该厂商的经验证 AI 模型与变体记录将在发布后显示在此处。",
+    "topic": {
+      "openai": {
+        "name": "OpenAI",
+        "description": "GPT 系列、o 系列推理模型与多模态前沿模型。"
+      },
+      "google": {
+        "name": "Google",
+        "description": "Gemini 系列原生多模态模型与 Gemma 开放权重模型。"
+      },
+      "anthropic": {
+        "name": "Anthropic",
+        "description": "Claude 系列通用智能、编程与长上下文模型。"
+      },
+      "meta": {
+        "name": "Meta",
+        "description": "Muse 系列基础模型与开放权重模型。"
+      },
+      "moonshot": {
+        "name": "Moonshot AI",
+        "description": "Kimi 系列长上下文推理与智能体模型。"
+      },
+      "deepseek": {
+        "name": "DeepSeek",
+        "description": "DeepSeek 系列高效 MoE 基础与深度推理模型。"
+      },
+      "z-ai": {
+        "name": "Z.AI",
+        "description": "GLM 系列通用、推理与代码多模态大模型。"
+      },
+      "minimax": {
+        "name": "MiniMax",
+        "description": "MiniMax M 系列超长上下文推理、编程与多模态开放权重模型。"
+      },
+      "grok": {
+        "name": "Grok",
+        "description": "xAI 打造的 Grok 系列实时推理、编程与多模态大模型。"
+      }
+    }
   }
 }

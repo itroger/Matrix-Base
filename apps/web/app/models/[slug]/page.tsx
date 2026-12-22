@@ -5,11 +5,18 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { ModelTopicPage } from "../../../components/model-topic-page";
 import {
   fetchCatalogModelBySlug,
   formatContextTokens,
   formatParameters,
 } from "../../../lib/api";
+import {
+  findCuratedModelBySlug,
+  getModelVariantReleaseDate,
+  isModelVariantOpenSource,
+} from "../../../lib/model-topic-catalog";
+import { isModelTopic } from "../../../lib/model-topics";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +26,22 @@ export default async function ModelDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  if (isModelTopic(slug)) {
+    return <ModelTopicPage topic={slug} />;
+  }
+
   const t = await getTranslations("Models");
   const tCommon = await getTranslations("Common");
   const result = await fetchCatalogModelBySlug(slug);
+  const curated =
+    result.status === "ok" ? undefined : findCuratedModelBySlug(slug);
 
-  if (result.status === "not_found") {
+  if (result.status === "not_found" && !curated) {
     notFound();
   }
 
-  if (result.status === "unavailable") {
+  if (result.status === "unavailable" && !curated) {
     return (
       <main id="main-content" className="mx-auto max-w-4xl px-6 py-10">
         <Link
@@ -53,7 +67,11 @@ export default async function ModelDetailPage({
     );
   }
 
-  const { model, variants } = result.data;
+  const resolved = result.status === "ok" ? result.data : curated;
+  if (!resolved) {
+    notFound();
+  }
+  const { model, variants } = resolved;
   const notPublished = tCommon("notPublished");
 
   return (
@@ -90,17 +108,25 @@ export default async function ModelDetailPage({
           </Card>
         ) : (
           variants.map(({ variant }) => {
+            const isOpenSource = isModelVariantOpenSource(variant.slug);
             const fields: { key: string; label: string; display: string }[] = [
-              {
-                key: "parameters",
-                label: t("parameters"),
-                display: formatParameters(variant.parameters, notPublished),
-              },
-              {
-                key: "precision",
-                label: t("weightPrecision"),
-                display: variant.precision ?? notPublished,
-              },
+              ...(isOpenSource
+                ? [
+                    {
+                      key: "parameters",
+                      label: t("parameters"),
+                      display: formatParameters(
+                        variant.parameters,
+                        notPublished,
+                      ),
+                    },
+                    {
+                      key: "precision",
+                      label: t("weightPrecision"),
+                      display: variant.precision ?? notPublished,
+                    },
+                  ]
+                : []),
               {
                 key: "contextTokens",
                 label: t("contextWindow"),
@@ -108,6 +134,12 @@ export default async function ModelDetailPage({
                   variant.contextTokens,
                   notPublished,
                 ),
+              },
+              {
+                key: "releasedAt",
+                label: t("releaseDate"),
+                display:
+                  getModelVariantReleaseDate(variant.slug) ?? notPublished,
               },
             ];
 

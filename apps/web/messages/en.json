@@ -425,6 +425,7 @@
     "parameters": "Parameters",
     "weightPrecision": "Weight Precision",
     "contextWindow": "Context Window",
+    "releaseDate": "Release Date",
     "searchLabel": "Search models",
     "placeholder": "Filter by model, developer, variant, or precision…",
     "developerLabel": "Developer",
@@ -435,6 +436,51 @@
     "colParameters": "Parameters",
     "colPrecision": "Precision",
     "colContextWindow": "Context Window",
-    "noMatch": "No model variants match the current filter."
+    "colReleaseDate": "Release Date",
+    "closedSourceModels": "Closed-Source Models",
+    "openSourceModels": "Open-Source Models",
+    "noMatch": "No model variants match the current filter.",
+    "topicsTitle": "AI Model Topics",
+    "topicsDescription": "Browse published AI models and variants by lab and developer.",
+    "topicEmptyTitle": "No published models in this topic yet",
+    "topicEmptyBody": "Verified AI models and variants from this developer will appear here once published.",
+    "topic": {
+      "openai": {
+        "name": "OpenAI",
+        "description": "GPT series, o-series reasoning models, and frontier multimodal models."
+      },
+      "google": {
+        "name": "Google",
+        "description": "Gemini native multimodal models and Gemma open-weights models."
+      },
+      "anthropic": {
+        "name": "Anthropic",
+        "description": "Claude family models for reasoning, coding, and long-context tasks."
+      },
+      "meta": {
+        "name": "Meta",
+        "description": "Muse family foundation and open-weights models."
+      },
+      "moonshot": {
+        "name": "Moonshot AI",
+        "description": "Kimi series long-context reasoning and agentic models."
+      },
+      "deepseek": {
+        "name": "DeepSeek",
+        "description": "DeepSeek efficient MoE foundation and deep reasoning models."
+      },
+      "z-ai": {
+        "name": "Z.AI",
+        "description": "GLM series general, reasoning, coding, and multimodal models."
+      },
+      "minimax": {
+        "name": "MiniMax",
+        "description": "MiniMax M series ultra-long-context reasoning, coding, and multimodal open-weights models."
+      },
+      "grok": {
+        "name": "Grok",
+        "description": "xAI's Grok family of real-time reasoning, coding, and multimodal models."
+      }
+    }
   }
 }

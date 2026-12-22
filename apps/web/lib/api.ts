@@ -349,14 +349,14 @@ export function formatParameters(
     const formatted = Number.isInteger(billions)
       ? billions.toFixed(0)
       : billions.toFixed(2).replace(/\.?0+$/, "");
-    return `${formatted}B (${count.toLocaleString("en-US")})`;
+    return `${formatted}B`;
   }
   if (count >= 1_000_000) {
     const millions = count / 1_000_000;
     const formatted = Number.isInteger(millions)
       ? millions.toFixed(0)
       : millions.toFixed(2).replace(/\.?0+$/, "");
-    return `${formatted}M (${count.toLocaleString("en-US")})`;
+    return `${formatted}M`;
   }
   return count.toLocaleString("en-US");
 }
@@ -369,9 +369,9 @@ export function formatContextTokens(
   if (tokens >= 1024 && tokens % 1024 === 0) {
     const k = tokens / 1024;
     if (k >= 1024 && k % 1024 === 0) {
-      return `${k / 1024}M (${tokens.toLocaleString("en-US")})`;
+      return `${k / 1024}M`;
     }
-    return `${k.toLocaleString("en-US")}K (${tokens.toLocaleString("en-US")})`;
+    return `${k.toLocaleString("en-US")}K`;
   }
   return `${tokens.toLocaleString("en-US")} tokens`;
 }
