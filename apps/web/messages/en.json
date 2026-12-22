@@ -204,7 +204,7 @@
       },
       "amd": {
         "name": "AMD",
-        "description": "Browse published AMD graphics card specifications."
+        "description": "Browse published AMD desktop processors and hardware specifications."
       },
       "apple": {
         "name": "APPLE",
@@ -271,6 +271,27 @@
       "igpu": "Graphics",
       "npu": "NPU",
       "power": "Base / Turbo Power"
+    },
+    "amdTopicsDescription": "AMD Ryzen desktop processors and high-performance computing platforms.",
+    "amdRyzen9000Eyebrow": "AMD Ryzen 9000 Series",
+    "amdRyzen9000Title": "AMD Ryzen 9000 Consumer Desktop CPUs",
+    "amdRyzen9000Description": "Next-generation desktop processors built on the Zen 5 architecture and Socket AM5 platform, including 2nd-gen 3D V-Cache X3D flagships.",
+    "amdPlatform": {
+      "architecture": "Architecture",
+      "socket": "Socket",
+      "process": "Process Node",
+      "memory": "Memory",
+      "pcie": "PCIe Lanes"
+    },
+    "amdSeriesFilter": "Filter Ryzen processors by series",
+    "amdAllSeries": "All Series",
+    "amdCpuCount": "{count, plural, one {# model} other {# models}}",
+    "amdCols": {
+      "coresThreads": "Cores / Threads",
+      "clocks": "Boost / Base",
+      "l3Cache": "L3 Cache",
+      "igpu": "Graphics",
+      "power": "TDP / PPT"
     }
   },
   "Models": {

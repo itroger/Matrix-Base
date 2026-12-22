@@ -141,3 +141,30 @@
   background-color: #040c18;
   color: #f8fafc;
 }
+
+/* AMD-branded theme for AMD hardware pages. */
+.amd-theme {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #161616;
+  --card-foreground: #ffffff;
+  --popover: #161616;
+  --popover-foreground: #ffffff;
+  --primary: #ed1c24;
+  --primary-foreground: #ffffff;
+  --secondary: #242424;
+  --secondary-foreground: #f5f5f5;
+  --muted: #1c1c1c;
+  --muted-foreground: #b3b3b3;
+  --accent: #2a1416;
+  --accent-foreground: #ffffff;
+  --destructive: #ff4d4d;
+  --destructive-foreground: #ffffff;
+  --border: #2e2e2e;
+  --input: #3f3f3f;
+  --ring: #ed1c24;
+  --radius: 0.25rem;
+  color-scheme: dark;
+  background-color: #000000;
+  color: #ffffff;
+}

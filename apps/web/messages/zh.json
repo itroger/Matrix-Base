@@ -204,7 +204,7 @@
       },
       "amd": {
         "name": "AMD",
-        "description": "浏览已发布的 AMD 显卡规格。"
+        "description": "浏览已发布的 AMD 桌面处理器与硬件规格。"
       },
       "apple": {
         "name": "APPLE",
@@ -271,6 +271,27 @@
       "igpu": "核显",
       "npu": "NPU",
       "power": "基础 / 睿频功耗"
+    },
+    "amdTopicsDescription": "AMD 锐龙桌面处理器与高性能计算平台。",
+    "amdRyzen9000Eyebrow": "AMD Ryzen 9000 系列",
+    "amdRyzen9000Title": "AMD Ryzen 9000 消费级桌面 CPU",
+    "amdRyzen9000Description": "基于 Zen 5 架构与 AM5 平台的新一代桌面处理器，涵盖全系 X3D 3D V-Cache 旗舰与主流型号。",
+    "amdPlatform": {
+      "architecture": "微架构",
+      "socket": "插槽",
+      "process": "制程工艺",
+      "memory": "内存支持",
+      "pcie": "PCIe 通道"
+    },
+    "amdSeriesFilter": "按系列筛选锐龙处理器",
+    "amdAllSeries": "全部系列",
+    "amdCpuCount": "共 {count} 款型号",
+    "amdCols": {
+      "coresThreads": "核心 / 线程",
+      "clocks": "加速 / 基础频率",
+      "l3Cache": "L3 缓存",
+      "igpu": "集成显卡",
+      "power": "TDP / PPT"
     }
   },
   "Models": {

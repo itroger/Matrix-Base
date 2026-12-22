@@ -523,6 +523,213 @@ const ASUS_SERIES_BY_MODEL: Record<string, readonly AsusSeriesSeed[]> = {
   ],
 };
 
+const AMD_RYZEN_9000_DESKTOP_CPUS = [
+  {
+    slug: "amd-ryzen-9-9950x3d2-dual-edition",
+    model: "Ryzen 9 9950X3D2 Dual Edition",
+    series: "Ryzen 9",
+    totalCores: 16,
+    pCores: 16,
+    eCores: 0,
+    threads: 32,
+    maxTurboGhz: 5.6,
+    baseClockGhz: 4.3,
+    l3CacheMb: 192,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 200,
+    maxTurboPowerW: 230,
+    launchPriceUsd: 899,
+  },
+  {
+    slug: "amd-ryzen-9-9950x3d",
+    model: "Ryzen 9 9950X3D",
+    series: "Ryzen 9",
+    totalCores: 16,
+    pCores: 16,
+    eCores: 0,
+    threads: 32,
+    maxTurboGhz: 5.7,
+    baseClockGhz: 4.3,
+    l3CacheMb: 128,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 170,
+    maxTurboPowerW: 200,
+    launchPriceUsd: 699,
+  },
+  {
+    slug: "amd-ryzen-9-9950x",
+    model: "Ryzen 9 9950X",
+    series: "Ryzen 9",
+    totalCores: 16,
+    pCores: 16,
+    eCores: 0,
+    threads: 32,
+    maxTurboGhz: 5.7,
+    baseClockGhz: 4.3,
+    l3CacheMb: 64,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 170,
+    maxTurboPowerW: 200,
+    launchPriceUsd: 649,
+  },
+  {
+    slug: "amd-ryzen-9-9900x3d",
+    model: "Ryzen 9 9900X3D",
+    series: "Ryzen 9",
+    totalCores: 12,
+    pCores: 12,
+    eCores: 0,
+    threads: 24,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 4.4,
+    l3CacheMb: 128,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 120,
+    maxTurboPowerW: 162,
+    launchPriceUsd: 599,
+  },
+  {
+    slug: "amd-ryzen-9-9900x",
+    model: "Ryzen 9 9900X",
+    series: "Ryzen 9",
+    totalCores: 12,
+    pCores: 12,
+    eCores: 0,
+    threads: 24,
+    maxTurboGhz: 5.6,
+    baseClockGhz: 4.4,
+    l3CacheMb: 64,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 120,
+    maxTurboPowerW: 162,
+    launchPriceUsd: 499,
+  },
+  {
+    slug: "amd-ryzen-7-9850x3d",
+    model: "Ryzen 7 9850X3D",
+    series: "Ryzen 7",
+    totalCores: 8,
+    pCores: 8,
+    eCores: 0,
+    threads: 16,
+    maxTurboGhz: 5.6,
+    baseClockGhz: 4.7,
+    l3CacheMb: 96,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 120,
+    maxTurboPowerW: 162,
+    launchPriceUsd: 499,
+  },
+  {
+    slug: "amd-ryzen-7-9800x3d",
+    model: "Ryzen 7 9800X3D",
+    series: "Ryzen 7",
+    totalCores: 8,
+    pCores: 8,
+    eCores: 0,
+    threads: 16,
+    maxTurboGhz: 5.2,
+    baseClockGhz: 4.7,
+    l3CacheMb: 96,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 120,
+    maxTurboPowerW: 162,
+    launchPriceUsd: 479,
+  },
+  {
+    slug: "amd-ryzen-7-9700x",
+    model: "Ryzen 7 9700X",
+    series: "Ryzen 7",
+    totalCores: 8,
+    pCores: 8,
+    eCores: 0,
+    threads: 16,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 3.8,
+    l3CacheMb: 32,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 65,
+    maxTurboPowerW: 88,
+    launchPriceUsd: 359,
+  },
+  {
+    slug: "amd-ryzen-7-9700f",
+    model: "Ryzen 7 9700F",
+    series: "Ryzen 7",
+    totalCores: 8,
+    pCores: 8,
+    eCores: 0,
+    threads: 16,
+    maxTurboGhz: 5.5,
+    baseClockGhz: 3.8,
+    l3CacheMb: 32,
+    integratedGpu: null,
+    npuTops: 0,
+    basePowerW: 65,
+    maxTurboPowerW: 88,
+    launchPriceUsd: null,
+  },
+  {
+    slug: "amd-ryzen-5-9600x",
+    model: "Ryzen 5 9600X",
+    series: "Ryzen 5",
+    totalCores: 6,
+    pCores: 6,
+    eCores: 0,
+    threads: 12,
+    maxTurboGhz: 5.4,
+    baseClockGhz: 3.9,
+    l3CacheMb: 32,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 65,
+    maxTurboPowerW: 88,
+    launchPriceUsd: 279,
+  },
+  {
+    slug: "amd-ryzen-5-9600",
+    model: "Ryzen 5 9600",
+    series: "Ryzen 5",
+    totalCores: 6,
+    pCores: 6,
+    eCores: 0,
+    threads: 12,
+    maxTurboGhz: 5.2,
+    baseClockGhz: 3.8,
+    l3CacheMb: 32,
+    integratedGpu: "AMD Radeon Graphics (2 CU)",
+    npuTops: 0,
+    basePowerW: 65,
+    maxTurboPowerW: 88,
+    launchPriceUsd: null,
+  },
+  {
+    slug: "amd-ryzen-5-9500f",
+    model: "Ryzen 5 9500F",
+    series: "Ryzen 5",
+    totalCores: 6,
+    pCores: 6,
+    eCores: 0,
+    threads: 12,
+    maxTurboGhz: 5.0,
+    baseClockGhz: 3.8,
+    l3CacheMb: 32,
+    integratedGpu: null,
+    npuTops: 0,
+    basePowerW: 65,
+    maxTurboPowerW: 88,
+    launchPriceUsd: null,
+  },
+] as const;
+
 const INTEL_15TH_GEN_DESKTOP_CPUS = [
   {
     slug: "intel-core-ultra-9-285k",
@@ -1114,12 +1321,140 @@ async function main() {
       upsertedIntelCpusCount += 1;
     }
 
+    // 4. Upsert AMD manufacturer, Zen 5 architecture, and Ryzen 9000 desktop CPUs
+    let [amdManufacturer] = await db
+      .select()
+      .from(manufacturers)
+      .where(eq(manufacturers.slug, "amd"));
+
+    if (!amdManufacturer) {
+      const [inserted] = await db
+        .insert(manufacturers)
+        .values({
+          id: crypto.randomUUID(),
+          name: "AMD",
+          slug: "amd",
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert AMD manufacturer");
+      amdManufacturer = inserted;
+    }
+
+    let [zen5Arch] = await db
+      .select()
+      .from(architectures)
+      .where(eq(architectures.slug, "zen-5"));
+
+    if (!zen5Arch) {
+      const [inserted] = await db
+        .insert(architectures)
+        .values({
+          id: crypto.randomUUID(),
+          name: "Zen 5",
+          slug: "zen-5",
+          manufacturerId: amdManufacturer.id,
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert Zen 5 architecture");
+      zen5Arch = inserted;
+    }
+
+    let upsertedAmdCpusCount = 0;
+    for (let i = 0; i < AMD_RYZEN_9000_DESKTOP_CPUS.length; i++) {
+      const cpu = AMD_RYZEN_9000_DESKTOP_CPUS[i];
+      if (!cpu) continue;
+
+      let [hwRow] = await db
+        .select()
+        .from(hardware)
+        .where(eq(hardware.slug, cpu.slug));
+
+      if (!hwRow) {
+        const [inserted] = await db
+          .insert(hardware)
+          .values({
+            id: crypto.randomUUID(),
+            name: cpu.model,
+            slug: cpu.slug,
+            manufacturerId: amdManufacturer.id,
+            kind: "cpu",
+            launchPrice:
+              cpu.launchPriceUsd !== null ? `$${cpu.launchPriceUsd}` : null,
+            sortOrder: i + 1,
+          })
+          .returning();
+        if (!inserted) throw new Error(`Failed to insert CPU ${cpu.slug}`);
+        hwRow = inserted;
+      } else {
+        await db
+          .update(hardware)
+          .set({
+            name: cpu.model,
+            launchPrice:
+              cpu.launchPriceUsd !== null ? `$${cpu.launchPriceUsd}` : null,
+            sortOrder: i + 1,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hwRow.id));
+      }
+
+      await db
+        .insert(cpuSpecs)
+        .values({
+          hardwareId: hwRow.id,
+          hardwareKind: "cpu",
+          architectureId: zen5Arch.id,
+          series: cpu.series,
+          socket: "AM5",
+          processNode: "TSMC 4nm FinFET",
+          memorySupport: "DDR5-5600",
+          totalCores: cpu.totalCores,
+          pCores: cpu.pCores,
+          eCores: cpu.eCores,
+          threads: cpu.threads,
+          baseClockGhz: cpu.baseClockGhz,
+          maxTurboGhz: cpu.maxTurboGhz,
+          l3CacheMb: cpu.l3CacheMb,
+          integratedGpu: cpu.integratedGpu,
+          npuTops: cpu.npuTops,
+          basePowerW: cpu.basePowerW,
+          maxTurboPowerW: cpu.maxTurboPowerW,
+          launchPriceUsd: cpu.launchPriceUsd,
+        })
+        .onConflictDoUpdate({
+          target: cpuSpecs.hardwareId,
+          set: {
+            architectureId: zen5Arch.id,
+            series: cpu.series,
+            socket: "AM5",
+            processNode: "TSMC 4nm FinFET",
+            memorySupport: "DDR5-5600",
+            totalCores: cpu.totalCores,
+            pCores: cpu.pCores,
+            eCores: cpu.eCores,
+            threads: cpu.threads,
+            baseClockGhz: cpu.baseClockGhz,
+            maxTurboGhz: cpu.maxTurboGhz,
+            l3CacheMb: cpu.l3CacheMb,
+            integratedGpu: cpu.integratedGpu,
+            npuTops: cpu.npuTops,
+            basePowerW: cpu.basePowerW,
+            maxTurboPowerW: cpu.maxTurboPowerW,
+            launchPriceUsd: cpu.launchPriceUsd,
+            updatedAt: new Date(),
+          },
+        });
+
+      upsertedAmdCpusCount += 1;
+    }
+
     console.log(
       JSON.stringify({
         status: "ok",
         updatedNvidiaCount,
         upsertedVariantsCount,
         upsertedIntelCpusCount,
+        upsertedAmdCpusCount,
       }),
     );
   } finally {
