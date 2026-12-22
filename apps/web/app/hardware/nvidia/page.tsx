@@ -53,7 +53,7 @@ export default async function HardwareNvidiaPage() {
               <div className="flex items-center gap-3">
                 <span className="h-1 w-12 bg-[#76B900]" aria-hidden="true" />
                 <span className="text-xs font-bold uppercase tracking-[0.28em] text-[#76B900]">
-                  Hardware
+                  NVIDIA
                 </span>
               </div>
               <h1 className="mt-4">

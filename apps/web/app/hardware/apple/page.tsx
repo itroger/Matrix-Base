@@ -21,7 +21,7 @@ export default async function HardwareApplePage() {
     <div className="apple-theme min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
       <main
         id="main-content"
-        className="relative isolate overflow-hidden bg-[#F5F5F7]"
+        className="relative isolate overflow-hidden bg-gradient-to-b from-[#EBEBF0] via-[#F5F5F7] to-[#F5F5F7]"
       >
         <div
           aria-hidden="true"
@@ -29,7 +29,11 @@ export default async function HardwareApplePage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#1D1D1F]/[0.06] blur-[120px]"
+          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#1D1D1F]/[0.12] blur-[120px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#86868B]/[0.10] blur-[120px]"
         />
 
         <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
@@ -51,7 +55,7 @@ export default async function HardwareApplePage() {
               <div className="flex items-center gap-3">
                 <span className="h-1 w-12 bg-[#1D1D1F]" aria-hidden="true" />
                 <span className="text-xs font-bold uppercase tracking-[0.28em] text-[#1D1D1F]">
-                  Hardware
+                  Apple
                 </span>
               </div>
               <h1 className="mt-4">
@@ -61,7 +65,7 @@ export default async function HardwareApplePage() {
                   className="h-20 w-20 sm:h-24 sm:w-24"
                 />
               </h1>
-              <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#6E6E73] sm:text-lg">
+              <p className="mt-4 text-base leading-relaxed text-[#6E6E73] sm:text-lg">
                 {t("appleTopicsDescription")}
               </p>
             </div>

@@ -59,11 +59,19 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
     <div className="apple-theme min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
       <main
         id="main-content"
-        className="relative isolate overflow-hidden bg-[#F5F5F7]"
+        className="relative isolate overflow-hidden bg-gradient-to-b from-[#EBEBF0] via-[#F5F5F7] to-[#F5F5F7]"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 -z-10 opacity-[0.05] [background-image:linear-gradient(#1D1D1F_1px,transparent_1px),linear-gradient(90deg,#1D1D1F_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#1D1D1F]/[0.12] blur-[120px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#86868B]/[0.10] blur-[120px]"
         />
         <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
           <Link
@@ -89,7 +97,7 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
               {t(`appleTopic.${topic}.name`)}
             </h1>
-            <p className="mt-3 max-w-2xl text-[#6E6E73]">
+            <p className="mt-3 text-[#6E6E73]">
               {t(`appleTopic.${topic}.description`)}
             </p>
           </header>

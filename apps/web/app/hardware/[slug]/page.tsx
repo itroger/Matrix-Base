@@ -282,7 +282,7 @@ export default async function HardwareDetailPage({
         id="main-content"
         className={
           isApple
-            ? "relative isolate overflow-hidden bg-[#F5F5F7]"
+            ? "relative isolate overflow-hidden bg-gradient-to-b from-[#EBEBF0] via-[#F5F5F7] to-[#F5F5F7]"
             : isIntel
               ? "relative isolate overflow-hidden bg-[#040C18]"
               : "relative isolate overflow-hidden bg-black"
@@ -300,7 +300,18 @@ export default async function HardwareDetailPage({
                   : "pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#76B900_1px,transparent_1px),linear-gradient(90deg,#76B900_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
           }
         />
-        {isIntel ? (
+        {isApple ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#1D1D1F]/[0.12] blur-[120px]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#86868B]/[0.10] blur-[120px]"
+            />
+          </>
+        ) : isIntel ? (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#0071C5]/25 blur-[130px]"

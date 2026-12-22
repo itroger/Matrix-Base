@@ -59,7 +59,7 @@ export default async function HardwareIntelPage() {
                   aria-hidden="true"
                 />
                 <span className="text-xs font-bold uppercase tracking-[0.28em] text-[#00C7FD]">
-                  Hardware
+                  Intel
                 </span>
               </div>
               <h1 className="mt-3">

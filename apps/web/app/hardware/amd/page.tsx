@@ -52,7 +52,7 @@ export default async function HardwareAmdPage() {
               <div className="flex items-center gap-3">
                 <span className="h-1 w-12 bg-[#ED1C24]" aria-hidden="true" />
                 <span className="text-xs font-bold uppercase tracking-[0.28em] text-[#ED1C24]">
-                  Hardware
+                  AMD
                 </span>
               </div>
               <h1 className="mt-3">
