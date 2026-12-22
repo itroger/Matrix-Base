@@ -1,134 +1,152 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { HardwareTopicLogo } from "../components/hardware-topic-logo";
 import { ModelTopicLogo } from "../components/model-topic-logo";
 import type { HardwareTopic } from "../lib/hardware-topics";
-import { MODEL_TOPIC_META, MODEL_TOPICS } from "../lib/model-topics";
+import { MODEL_TOPICS } from "../lib/model-topics";
 
 const BRAND_HUBS: ReadonlyArray<{
   topic: HardwareTopic;
   name: string;
   href: string;
-  accentClass: string;
 }> = [
-  {
-    topic: "nvidia",
-    name: "NVIDIA",
-    href: "/hardware/nvidia",
-    accentClass: "hover:border-[#76b900]/60",
-  },
-  {
-    topic: "amd",
-    name: "AMD",
-    href: "/hardware/amd",
-    accentClass: "hover:border-[#ed1c24]/60",
-  },
-  {
-    topic: "intel",
-    name: "Intel",
-    href: "/hardware/intel",
-    accentClass: "hover:border-[#0071c5]/60",
-  },
-  {
-    topic: "apple",
-    name: "Apple",
-    href: "/hardware/apple",
-    accentClass: "hover:border-foreground/40",
-  },
-  {
-    topic: "asus",
-    name: "ASUS",
-    href: "/hardware/asus",
-    accentClass: "hover:border-[#006ce1]/60",
-  },
+  { topic: "nvidia", name: "NVIDIA", href: "/hardware/nvidia" },
+  { topic: "amd", name: "AMD", href: "/hardware/amd" },
+  { topic: "intel", name: "Intel", href: "/hardware/intel" },
+  { topic: "apple", name: "Apple", href: "/hardware/apple" },
+  { topic: "asus", name: "ASUS", href: "/hardware/asus" },
 ];
+
+function Crosshair({ className }: { className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-10 hidden h-3 w-3 select-none items-center justify-center text-[11px] leading-none text-muted-foreground/50 md:flex ${className}`}
+    >
+      +
+    </span>
+  );
+}
 
 export default async function Home() {
   const t = await getTranslations("Home");
+  const tNav = await getTranslations("Nav");
   const tModels = await getTranslations("Models");
 
   return (
-    <main
-      id="main-content"
-      className="mx-auto max-w-6xl space-y-12 px-6 py-12 sm:py-16"
-    >
-      <section aria-label={t("brandsAria")}>
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {t("brandsHeading")}
-            </h1>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {t("brandsSubheading")}
-            </p>
-          </div>
-        </div>
+    <main id="main-content" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+      <div className="border-x border-border">
+        {/* AI Model Hubs */}
+        <section
+          aria-label={t("modelsAria")}
+          className="relative border-b border-border"
+        >
+          <Crosshair className="-bottom-1.5 -left-1.5" />
+          <Crosshair className="-bottom-1.5 -right-1.5" />
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {BRAND_HUBS.map((brand) => (
+          <div className="flex flex-wrap items-end justify-between gap-4 px-6 py-8 sm:px-8">
+            <div>
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
+                {t("modelsHeading")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("modelsSubheading")}
+              </p>
+            </div>
             <Link
-              key={brand.topic}
-              href={brand.href}
-              className={`group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-4 py-3.5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm ${brand.accentClass}`}
+              href="/models"
+              className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/70 p-1.5">
-                  <HardwareTopicLogo topic={brand.topic} className="h-6 w-6" />
-                </div>
-                <span className="text-sm font-semibold tracking-tight">
-                  {brand.name}
-                </span>
-              </div>
-              <ArrowUpRight
-                size={15}
-                className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+              <span>{tNav("models")}</span>
+              <ArrowRight
+                size={14}
+                className="transition-transform group-hover:translate-x-0.5"
                 aria-hidden="true"
               />
             </Link>
-          ))}
-        </div>
-      </section>
-
-      <section aria-label={t("modelsAria")}>
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {t("modelsHeading")}
-            </h2>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {t("modelsSubheading")}
-            </p>
           </div>
-        </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {MODEL_TOPICS.map((topic) => {
-            const meta = MODEL_TOPIC_META[topic];
-            return (
+          <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+            {MODEL_TOPICS.map((topic) => (
               <Link
                 key={topic}
                 href={`/models/${topic}`}
-                className={`group flex items-center justify-between gap-3 rounded-xl border border-border/80 bg-card px-4 py-3.5 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-sm ${meta.cardClass}`}
+                className="group flex items-center justify-between gap-3 bg-background px-5 py-4 transition-colors duration-150 hover:bg-secondary"
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-secondary/70 p-1.5">
-                    <ModelTopicLogo topic={topic} className="h-6 w-6" />
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/60 p-1.5 transition-colors group-hover:bg-background">
+                    <ModelTopicLogo topic={topic} className="h-5 w-5" />
                   </div>
-                  <span className="text-sm font-semibold tracking-tight">
+                  <span className="truncate text-sm font-medium tracking-tight text-foreground">
                     {tModels(`topic.${topic}.name`)}
                   </span>
                 </div>
                 <ArrowUpRight
-                  size={15}
-                  className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                  size={14}
+                  className="shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
                   aria-hidden="true"
                 />
               </Link>
-            );
-          })}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+
+        {/* Compute / Hardware Brand Hubs */}
+        <section
+          aria-label={t("brandsAria")}
+          className="relative border-b border-border"
+        >
+          <Crosshair className="-bottom-1.5 -left-1.5" />
+          <Crosshair className="-bottom-1.5 -right-1.5" />
+
+          <div className="flex flex-wrap items-end justify-between gap-4 px-6 py-8 sm:px-8">
+            <div>
+              <h2 className="text-xl font-semibold tracking-[-0.02em] text-foreground sm:text-2xl">
+                {t("brandsHeading")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("brandsSubheading")}
+              </p>
+            </div>
+            <Link
+              href="/hardware"
+              className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <span>{tNav("hardware")}</span>
+              <ArrowRight
+                size={14}
+                className="transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+            {BRAND_HUBS.map((brand) => (
+              <Link
+                key={brand.topic}
+                href={brand.href}
+                className="group flex items-center justify-between gap-3 bg-background px-5 py-4 transition-colors duration-150 hover:bg-secondary"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/60 p-1.5 transition-colors group-hover:bg-background">
+                    <HardwareTopicLogo topic={brand.topic} className="h-5 w-5" />
+                  </div>
+                  <span className="truncate text-sm font-medium tracking-tight text-foreground">
+                    {brand.name}
+                  </span>
+                </div>
+                <ArrowUpRight
+                  size={14}
+                  className="shrink-0 text-muted-foreground/60 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

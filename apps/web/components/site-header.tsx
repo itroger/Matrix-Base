@@ -2,7 +2,7 @@
 
 import { Button } from "@matrixbase/ui/components/button";
 import { cn } from "@matrixbase/ui/lib/utils";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,19 +11,26 @@ import { shouldHideSiteChrome } from "../lib/site-chrome";
 import { LanguageSwitcher } from "./language-switcher";
 import { ThemeToggle } from "./theme-toggle";
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  assistantOpen?: boolean;
+  onToggleAssistant?: () => void;
+}
+
+export function SiteHeader({
+  assistantOpen = false,
+  onToggleAssistant,
+}: SiteHeaderProps) {
   const tNav = useTranslations("Nav");
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const primaryLinks = [
-    { href: "/hardware", label: tNav("hardware") },
     { href: "/models", label: tNav("models") },
+    { href: "/apps", label: tNav("apps") },
+    { href: "/hardware", label: tNav("hardware") },
     { href: "/technologies", label: tNav("technologies") },
     { href: "/news", label: tNav("news") },
   ];
-
-  const workspaceLinks = [{ href: "/assistant", label: tNav("assistant") }];
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(`${href}/`);
@@ -33,17 +40,18 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/80 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-6">
-        <div className="flex items-center gap-6">
+    <>
+      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+        <div className="flex items-center gap-7">
           <Link
             href="/"
-            className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
+            className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 120 120"
-              className="h-6 w-6 shrink-0"
+              className="h-5 w-5 shrink-0"
               fill="none"
               aria-hidden="true"
             >
@@ -88,39 +96,22 @@ export function SiteHeader() {
                 rx="3"
               />
             </svg>
-            <span>
-              Matrix<span className="text-primary">Base</span>
-            </span>
+            <span className="tracking-[-0.02em]">MatrixBase</span>
           </Link>
 
           <nav
             aria-label={tNav("ariaLabel")}
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 lg:flex"
           >
             {primaryLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
+                  "rounded-full px-3 py-1.5 text-[14px] transition-colors duration-150",
                   isActive(item.href)
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <span className="mx-1.5 h-4 w-px bg-border" aria-hidden="true" />
-            {workspaceLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors",
-                  isActive(item.href)
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                    ? "bg-accent font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -129,26 +120,35 @@ export function SiteHeader() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-1">
-          <Link
-            href="/search"
-            aria-label={tNav("search")}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onToggleAssistant?.()}
+            aria-expanded={assistantOpen}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
-              isActive("/search")
-                ? "bg-secondary text-foreground"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              "hidden h-8 items-center rounded-full border px-3 text-[13px] font-medium transition-all duration-150 sm:inline-flex",
+              assistantOpen
+                ? "border-foreground/25 bg-accent text-foreground"
+                : "border-border bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-foreground/20 hover:bg-accent/60",
             )}
           >
-            <Search size={14} aria-hidden="true" />
-            <span className="hidden sm:inline">{tNav("search")}</span>
-          </Link>
-          <LanguageSwitcher />
-          <ThemeToggle />
+            <span>{tNav("assistant")}</span>
+          </button>
+
+          <span
+            className="mx-0.5 hidden h-4 w-px bg-border sm:inline-block"
+            aria-hidden="true"
+          />
+
+          <div className="flex items-center gap-0.5">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </div>
+
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 lg:hidden"
+            className="h-8 w-8 rounded-full lg:hidden"
             aria-label={tNav("ariaLabel")}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
@@ -164,25 +164,38 @@ export function SiteHeader() {
 
       {mobileOpen && (
         <div className="border-t border-border bg-background px-6 py-4 lg:hidden">
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            {[...primaryLinks, ...workspaceLinks].map((item) => (
+          <div className="flex flex-col gap-1">
+            {primaryLinks.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive(item.href)
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
                 )}
               >
                 {item.label}
               </Link>
             ))}
+            <div className="mt-2 border-t border-border pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onToggleAssistant?.();
+                }}
+                className="flex h-9 w-full items-center justify-center rounded-full border border-border bg-background text-sm font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:bg-accent/60"
+              >
+                <span>{tNav("assistant")}</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
-    </header>
+      </header>
+    </>
   );
 }

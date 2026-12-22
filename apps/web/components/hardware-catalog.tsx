@@ -142,7 +142,7 @@ function compareHardwareNames(
 
 export function HardwareCatalog({
   items,
-  showSearch = true,
+  showSearch = false,
   showManufacturerFilter = true,
   showManufacturerColumn = true,
   showArchitectureColumn = false,

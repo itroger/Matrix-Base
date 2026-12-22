@@ -1,12 +1,19 @@
 {
   "Nav": {
-    "hardware": "Hardware",
-    "models": "AI Models",
+    "models": "Models",
+    "apps": "Apps",
+    "hardware": "Compute",
     "technologies": "Technologies",
     "news": "News",
-    "search": "Search",
-    "assistant": "Assistant",
+    "assistant": "Ask Matrix",
     "ariaLabel": "Main navigation"
+  },
+  "Apps": {
+    "back": "Home",
+    "title": "Apps",
+    "description": "Explore curated applications and tools built on modern compute and AI models.",
+    "emptyTitle": "Coming soon",
+    "emptyBody": "The apps directory is currently being curated. Stay tuned."
   },
   "Home": {
     "eyebrow": "Verified Computing Intelligence",
@@ -126,9 +133,9 @@
   },
   "Assistant": {
     "back": "MatrixBase",
-    "title": "AI Assistant",
+    "title": "Ask Matrix",
     "description": "Ask grounded questions about verified, published hardware, AI models, technologies, and news. Answers are generated only from published records with citations.",
-    "inputLabel": "Ask the MatrixBase assistant",
+    "inputLabel": "Ask the Matrix assistant",
     "placeholder": "Ask about published records…",
     "submit": "Ask",
     "submitting": "Thinking…",

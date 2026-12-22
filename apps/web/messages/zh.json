@@ -1,12 +1,19 @@
 {
   "Nav": {
-    "hardware": "硬件",
-    "models": "AI 模型",
+    "models": "模型",
+    "apps": "应用",
+    "hardware": "计算",
     "technologies": "技术",
     "news": "资讯",
-    "search": "搜索",
-    "assistant": "智能助手",
+    "assistant": "问问 Matrix",
     "ariaLabel": "主导航"
+  },
+  "Apps": {
+    "back": "返回首页",
+    "title": "应用",
+    "description": "探索基于计算硬件与 AI 模型构建的精选应用与工具。",
+    "emptyTitle": "即将上线",
+    "emptyBody": "应用目录正在整理中，敬请期待。"
   },
   "Home": {
     "eyebrow": "经验证的计算数据平台",
@@ -126,9 +133,9 @@
   },
   "Assistant": {
     "back": "MatrixBase",
-    "title": "AI 智能助手",
+    "title": "问问 Matrix",
     "description": "就经验证并发布的硬件、AI 模型、技术与资讯内容提问。回答仅基于已发布记录生成，并附带引用。",
-    "inputLabel": "向 MatrixBase 助手提问",
+    "inputLabel": "向 Matrix 助手提问",
     "placeholder": "询问已发布记录…",
     "submit": "提问",
     "submitting": "思考中…",
