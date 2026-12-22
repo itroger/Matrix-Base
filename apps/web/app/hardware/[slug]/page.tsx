@@ -449,7 +449,13 @@ export default async function HardwareDetailPage({
                             href={item.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#76B900] underline-offset-2 hover:underline"
+                            className={
+                              isIntel
+                                ? "inline-flex items-center gap-1 text-[#00C7FD] underline-offset-2 hover:underline"
+                                : isAmd
+                                  ? "inline-flex items-center gap-1 text-[#ED1C24] underline-offset-2 hover:underline"
+                                  : "inline-flex items-center gap-1 text-[#76B900] underline-offset-2 hover:underline"
+                            }
                           >
                             {item.productName}
                             <ArrowUpRight size={14} aria-hidden="true" />
