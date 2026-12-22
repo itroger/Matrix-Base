@@ -38,11 +38,56 @@ export function SiteHeader() {
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="flex items-center gap-1.5 text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
+            className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground transition-opacity hover:opacity-85"
           >
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-primary text-xs font-extrabold text-primary-foreground">
-              M
-            </span>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 120 120"
+              className="h-6 w-6 shrink-0"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                className="fill-foreground"
+                d="M42 20H26C21.5817 20 18 23.5817 18 28V92C18 96.4183 21.5817 100 26 100H42V88H30V32H42V20Z"
+              />
+              <path
+                className="fill-foreground"
+                d="M78 20H94C98.4183 20 102 23.5817 102 28V92C102 96.4183 98.4183 100 94 100H78V88H90V32H78V20Z"
+              />
+              <rect
+                className="fill-foreground"
+                x="42"
+                y="42"
+                width="15"
+                height="15"
+                rx="3"
+              />
+              <rect
+                className="fill-[#c86242] dark:fill-[#d97757]"
+                x="63"
+                y="42"
+                width="15"
+                height="15"
+                rx="3"
+              />
+              <rect
+                className="fill-foreground"
+                x="42"
+                y="63"
+                width="15"
+                height="15"
+                rx="3"
+              />
+              <rect
+                className="fill-foreground"
+                x="63"
+                y="63"
+                width="15"
+                height="15"
+                rx="3"
+              />
+            </svg>
             <span>
               Matrix<span className="text-primary">Base</span>
             </span>
