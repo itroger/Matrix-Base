@@ -159,6 +159,41 @@ export function filterGpusByIntelTopic(
   );
 }
 
+export const APPLE_TOPICS = ["a-series", "m-series"] as const;
+
+export type AppleTopic = (typeof APPLE_TOPICS)[number];
+
+export function isAppleTopic(value: string): value is AppleTopic {
+  return (APPLE_TOPICS as readonly string[]).includes(value);
+}
+
+export function classifyAppleName(value: string): AppleTopic {
+  const text = value.trim().toLowerCase();
+  if (
+    /\ba\d{1,2}\b/.test(text) ||
+    text.includes("a-series") ||
+    text.includes("apple-a") ||
+    text.includes("apple a") ||
+    text.includes("bionic")
+  ) {
+    return "a-series";
+  }
+  return "m-series";
+}
+
+export function classifyAppleGpu(item: CatalogGpuItem): AppleTopic {
+  return classifyAppleName(`${item.hardware.name} ${item.hardware.slug}`);
+}
+
+export function filterGpusByAppleTopic(
+  items: readonly CatalogGpuItem[],
+  topic: AppleTopic,
+): CatalogGpuItem[] {
+  return filterGpusByTopic(items, "apple").filter(
+    (item) => classifyAppleGpu(item) === topic,
+  );
+}
+
 export function formatDataCenterFp4Tops(
   aiTops: number,
   densePflops?: number,

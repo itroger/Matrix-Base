@@ -168,3 +168,30 @@
   background-color: #000000;
   color: #ffffff;
 }
+
+/* Apple-branded theme for Apple Silicon hardware pages. */
+.apple-theme {
+  --background: #f5f5f7;
+  --foreground: #1d1d1f;
+  --card: #ffffff;
+  --card-foreground: #1d1d1f;
+  --popover: #ffffff;
+  --popover-foreground: #1d1d1f;
+  --primary: #1d1d1f;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8ed;
+  --secondary-foreground: #1d1d1f;
+  --muted: #f5f5f7;
+  --muted-foreground: #6e6e73;
+  --accent: #e8e8ed;
+  --accent-foreground: #1d1d1f;
+  --destructive: #ff3b30;
+  --destructive-foreground: #ffffff;
+  --border: #d2d2d7;
+  --input: #d2d2d7;
+  --ring: #1d1d1f;
+  --radius: 1.125rem;
+  color-scheme: light;
+  background-color: #f5f5f7;
+  color: #1d1d1f;
+}

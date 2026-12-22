@@ -8,6 +8,7 @@ import {
   hardwarePartnerVariants,
   manufacturers,
 } from "@matrixbase/database";
+import { APPLE_SILICON_CHIPS } from "./apple-silicon-seed";
 
 const NVIDIA_PRODUCT_URLS: Record<string, string> = {
   "nvidia-b200-sxm": "https://www.nvidia.com/en-us/data-center/dgx-b200/",
@@ -2085,6 +2086,134 @@ async function main() {
       upsertedIntelGpusCount += 1;
     }
 
+    let [appleManufacturer] = await db
+      .select()
+      .from(manufacturers)
+      .where(eq(manufacturers.slug, "apple"));
+
+    if (!appleManufacturer) {
+      const [inserted] = await db
+        .insert(manufacturers)
+        .values({
+          id: crypto.randomUUID(),
+          name: "Apple",
+          slug: "apple",
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert Apple manufacturer");
+      appleManufacturer = inserted;
+    }
+
+    const appleArchCache = new Map<string, string>();
+    let upsertedAppleChipsCount = 0;
+
+    for (const chip of APPLE_SILICON_CHIPS) {
+      let archId = appleArchCache.get(chip.architectureSlug);
+      if (!archId) {
+        let [archRow] = await db
+          .select()
+          .from(architectures)
+          .where(eq(architectures.slug, chip.architectureSlug));
+
+        if (!archRow) {
+          const [inserted] = await db
+            .insert(architectures)
+            .values({
+              id: crypto.randomUUID(),
+              name: chip.architectureName,
+              slug: chip.architectureSlug,
+              manufacturerId: appleManufacturer.id,
+            })
+            .returning();
+          if (!inserted) {
+            throw new Error(
+              `Failed to insert architecture ${chip.architectureSlug}`,
+            );
+          }
+          archRow = inserted;
+        } else if (archRow.name !== chip.architectureName) {
+          await db
+            .update(architectures)
+            .set({
+              name: chip.architectureName,
+              updatedAt: new Date(),
+            })
+            .where(eq(architectures.id, archRow.id));
+        }
+        archId = archRow.id;
+        appleArchCache.set(chip.architectureSlug, archId);
+      }
+
+      let [hwRow] = await db
+        .select()
+        .from(hardware)
+        .where(eq(hardware.slug, chip.slug));
+
+      if (!hwRow) {
+        const [inserted] = await db
+          .insert(hardware)
+          .values({
+            id: crypto.randomUUID(),
+            name: chip.name,
+            displayName: chip.displayName,
+            slug: chip.slug,
+            manufacturerId: appleManufacturer.id,
+            kind: "gpu",
+            releasedOn: chip.releasedOn,
+            officialUrl: chip.officialUrl,
+            sortOrder: chip.sortOrder,
+          })
+          .returning();
+        if (!inserted) throw new Error(`Failed to insert chip ${chip.slug}`);
+        hwRow = inserted;
+      } else {
+        await db
+          .update(hardware)
+          .set({
+            name: chip.name,
+            displayName: chip.displayName,
+            releasedOn: chip.releasedOn,
+            officialUrl: chip.officialUrl,
+            sortOrder: chip.sortOrder,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hwRow.id));
+      }
+
+      await db
+        .insert(gpuSpecs)
+        .values({
+          hardwareId: hwRow.id,
+          hardwareKind: "gpu",
+          architectureId: archId,
+          memoryBytes: chip.memoryBytes,
+          memoryType: chip.memoryType,
+          busWidthBits: chip.busWidthBits,
+          bandwidthGBps: chip.bandwidthGBps,
+          boardPowerW: chip.boardPowerW,
+          shaderCores: chip.shaderCores,
+          aiTops: chip.aiTops,
+          cpuCores: chip.cpuCores,
+        })
+        .onConflictDoUpdate({
+          target: gpuSpecs.hardwareId,
+          set: {
+            architectureId: archId,
+            memoryBytes: chip.memoryBytes,
+            memoryType: chip.memoryType,
+            busWidthBits: chip.busWidthBits,
+            bandwidthGBps: chip.bandwidthGBps,
+            boardPowerW: chip.boardPowerW,
+            shaderCores: chip.shaderCores,
+            aiTops: chip.aiTops,
+            cpuCores: chip.cpuCores,
+            updatedAt: new Date(),
+          },
+        });
+
+      upsertedAppleChipsCount += 1;
+    }
+
     console.log(
       JSON.stringify({
         status: "ok",
@@ -2095,6 +2224,7 @@ async function main() {
         upsertedAmdCpusCount,
         upsertedAmdGpusCount,
         upsertedAmdAsusVariantsCount,
+        upsertedAppleChipsCount,
       }),
     );
   } finally {

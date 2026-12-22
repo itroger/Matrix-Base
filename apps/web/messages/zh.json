@@ -186,6 +186,7 @@
     "colHardware": "型号",
     "colManufacturer": "厂商",
     "colArchitecture": "架构",
+    "colReleasedOn": "发布时间",
     "noMatch": "没有匹配的已发布硬件。",
     "topicsTitle": "硬件专题",
     "topicsDescription": "按厂商专题浏览已发布的显卡与硬件型号。",
@@ -207,8 +208,40 @@
         "description": "浏览已发布的 AMD 桌面处理器与硬件规格。"
       },
       "apple": {
-        "name": "APPLE",
-        "description": "浏览已发布的 APPLE 显卡规格。"
+        "name": "Apple",
+        "description": "浏览已发布的 Apple Silicon A 系列与 M 系列芯片规格。"
+      }
+    },
+    "backToAppleTopics": "返回",
+    "appleOfficialLink": "Apple 官网",
+    "appleDevicesTitle": "搭载该芯片的产品",
+    "appleDeviceCategoryColumn": "产品类别",
+    "appleDeviceModelColumn": "产品名称",
+    "appleTopicsDescription": "Apple Silicon 自研芯片平台，涵盖面向移动设备的 A 系列与面向桌面及专业计算的 M 系列芯片。",
+    "appleTopicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
+    "appleStats": {
+      "totalChips": "已收录芯片",
+      "latestProcess": "最新制程",
+      "peakBandwidth": "峰值内存带宽",
+      "peakMemory": "最大统一内存"
+    },
+    "appleExploreSeries": "浏览全部 {count} 款芯片",
+    "applePillars": {
+      "unifiedMemoryTitle": "统一内存架构",
+      "unifiedMemoryBody": "CPU、GPU 与神经网络引擎共享高带宽低延迟内存池，无需数据拷贝即可协同处理大规模图形与 AI 负载。",
+      "efficiencyTitle": "领先每瓦性能",
+      "efficiencyBody": "从 45nm 演进至 TSMC 2nm N2，融合超级核心、性能核心与能效核心，兼顾极致单核响应与长效续航。",
+      "ecosystemTitle": "全生态同源设计",
+      "ecosystemBody": "A 系列与 M 系列共享自研指令与图形微架构，贯通 iPhone、iPad、Mac 与 Apple Vision Pro。"
+    },
+    "appleTopic": {
+      "a-series": {
+        "name": "A 系列芯片",
+        "description": "面向 iPhone 与 iPad 的 Apple A 系列仿生与 Pro 芯片，兼具高能效与移动端图形及神经网络算力。"
+      },
+      "m-series": {
+        "name": "M 系列芯片",
+        "description": "面向 Mac、iPad Pro 与专业工作站的 Apple M 系列统一内存架构芯片。"
       }
     },
     "backToNvidiaTopics": "返回",

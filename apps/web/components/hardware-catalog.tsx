@@ -52,6 +52,7 @@ interface HardwareRow {
   rayTracingCores: number | undefined;
   boardPowerW: number | undefined;
   launchPrice: string | undefined;
+  releasedOn: string | undefined;
   sortOrder: number | undefined;
 }
 
@@ -148,12 +149,17 @@ export function HardwareCatalog({
   showBusWidthColumn = true,
   showBandwidthColumn = true,
   showShaderCoresColumn = true,
+  showAiTopsColumn = true,
   showRayTracingColumn = true,
   showBoardPowerColumn = true,
   showLaunchPriceColumn = true,
+  showReleasedOnColumn = false,
   aiTopsLabel,
   formatAiTopsAsFp4 = false,
   showCpuCoresColumn = false,
+  cpuCoresLabel,
+  cpuCoresDisplayMap,
+  shaderCoresLabel,
   stripNamePrefix,
   useSortOrder = false,
 }: {
@@ -165,12 +171,17 @@ export function HardwareCatalog({
   showBusWidthColumn?: boolean;
   showBandwidthColumn?: boolean;
   showShaderCoresColumn?: boolean;
+  showAiTopsColumn?: boolean;
   showRayTracingColumn?: boolean;
   showBoardPowerColumn?: boolean;
   showLaunchPriceColumn?: boolean;
+  showReleasedOnColumn?: boolean;
   aiTopsLabel?: string;
   formatAiTopsAsFp4?: boolean;
   showCpuCoresColumn?: boolean;
+  cpuCoresLabel?: string;
+  cpuCoresDisplayMap?: Record<string, string>;
+  shaderCoresLabel?: string;
   stripNamePrefix?: string;
   useSortOrder?: boolean;
 }) {
@@ -213,6 +224,7 @@ export function HardwareCatalog({
         rayTracingCores: specs.rayTracingCores,
         boardPowerW: specs.boardPowerW,
         launchPrice: hardware.launchPrice,
+        releasedOn: hardware.releasedOn,
         sortOrder: hardware.sortOrder,
       }),
     );
@@ -306,9 +318,11 @@ export function HardwareCatalog({
         ...(showCpuCoresColumn
           ? [
               columnHelper.accessor("cpuCores", {
-                header: t("cpuCores"),
+                header: cpuCoresLabel ?? t("cpuCores"),
                 sortUndefined: "last",
                 cell: (info) => {
+                  const mapped = cpuCoresDisplayMap?.[info.row.original.slug];
+                  if (mapped !== undefined) return mapped;
                   const value = info.getValue();
                   return value !== undefined
                     ? value.toLocaleString("en-US")
@@ -320,7 +334,7 @@ export function HardwareCatalog({
         ...(showShaderCoresColumn
           ? [
               columnHelper.accessor("shaderCores", {
-                header: t("cudaCores"),
+                header: shaderCoresLabel ?? t("cudaCores"),
                 sortUndefined: "last",
                 cell: (info) =>
                   info.getValue() !== undefined
@@ -329,17 +343,24 @@ export function HardwareCatalog({
               }),
             ]
           : []),
-        columnHelper.accessor("aiTops", {
-          header: aiTopsLabel ?? t("aiTops"),
-          sortUndefined: "last",
-          cell: (info) => {
-            const value = info.getValue();
-            if (value === undefined) return notPublished;
-            return formatAiTopsAsFp4
-              ? formatDataCenterFp4Tops(value, info.row.original.fp4DensePflops)
-              : `${value.toLocaleString("en-US")} AI TOPS`;
-          },
-        }),
+        ...(showAiTopsColumn
+          ? [
+              columnHelper.accessor("aiTops", {
+                header: aiTopsLabel ?? t("aiTops"),
+                sortUndefined: "last",
+                cell: (info) => {
+                  const value = info.getValue();
+                  if (value === undefined) return notPublished;
+                  return formatAiTopsAsFp4
+                    ? formatDataCenterFp4Tops(
+                        value,
+                        info.row.original.fp4DensePflops,
+                      )
+                    : `${value.toLocaleString("en-US")} AI TOPS`;
+                },
+              }),
+            ]
+          : []),
         ...(showRayTracingColumn
           ? [
               columnHelper.accessor("rayTracingCores", {
@@ -371,6 +392,18 @@ export function HardwareCatalog({
               }),
             ]
           : []),
+        ...(showReleasedOnColumn
+          ? [
+              columnHelper.accessor("releasedOn", {
+                header: t("colReleasedOn"),
+                sortUndefined: "last",
+                cell: (info) => {
+                  const value = info.getValue();
+                  return value ? value.slice(0, 7) : notPublished;
+                },
+              }),
+            ]
+          : []),
       ] as ColumnDef<typeof features, HardwareRow, unknown>[],
     [
       aiTopsLabel,
@@ -381,10 +414,15 @@ export function HardwareCatalog({
       showBoardPowerColumn,
       showBusWidthColumn,
       showCpuCoresColumn,
+      cpuCoresLabel,
+      cpuCoresDisplayMap,
+      shaderCoresLabel,
       showLaunchPriceColumn,
+      showReleasedOnColumn,
       showManufacturerColumn,
       showRayTracingColumn,
       showShaderCoresColumn,
+      showAiTopsColumn,
       stripNamePrefix,
       t,
     ],

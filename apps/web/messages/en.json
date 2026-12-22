@@ -186,6 +186,7 @@
     "colHardware": "Model",
     "colManufacturer": "Manufacturer",
     "colArchitecture": "Architecture",
+    "colReleasedOn": "Release Date",
     "noMatch": "No published hardware matches your filter.",
     "topicsTitle": "Hardware Topics",
     "topicsDescription": "Browse published graphics cards and hardware models by manufacturer topic.",
@@ -207,8 +208,40 @@
         "description": "Browse published AMD desktop processors and hardware specifications."
       },
       "apple": {
-        "name": "APPLE",
-        "description": "Browse published APPLE graphics card specifications."
+        "name": "Apple",
+        "description": "Browse published Apple Silicon A-series and M-series chip specifications."
+      }
+    },
+    "backToAppleTopics": "Back",
+    "appleOfficialLink": "Apple Product Page",
+    "appleDevicesTitle": "Products Featuring This Chip",
+    "appleDeviceCategoryColumn": "Category",
+    "appleDeviceModelColumn": "Product",
+    "appleTopicsDescription": "Apple Silicon platforms spanning mobile A-series chips and unified-memory M-series chips for Mac and pro workflows.",
+    "appleTopicEmptyBody": "No published {topic} hardware records yet.",
+    "appleStats": {
+      "totalChips": "Published Chips",
+      "latestProcess": "Latest Node",
+      "peakBandwidth": "Peak Bandwidth",
+      "peakMemory": "Max Unified Memory"
+    },
+    "appleExploreSeries": "Explore all {count} chips",
+    "applePillars": {
+      "unifiedMemoryTitle": "Unified Memory Architecture",
+      "unifiedMemoryBody": "CPU, GPU, and Neural Engine share a single high-bandwidth, low-latency memory pool without copying data across buses.",
+      "efficiencyTitle": "Industry-Leading Efficiency",
+      "efficiencyBody": "Evolving from 45nm to TSMC 2nm N2 with super, performance, and efficiency cores for unmatched performance per watt.",
+      "ecosystemTitle": "One Silicon Foundation",
+      "ecosystemBody": "A-series and M-series share a common custom microarchitecture across iPhone, iPad, Mac, and Apple Vision Pro."
+    },
+    "appleTopic": {
+      "a-series": {
+        "name": "A-Series Chips",
+        "description": "Apple A-series Bionic and Pro chips powering iPhone and iPad with industry-leading efficiency, graphics, and Neural Engine performance."
+      },
+      "m-series": {
+        "name": "M-Series Chips",
+        "description": "Apple M-series unified-memory silicon engineered for Mac, iPad Pro, and local AI workstation workflows."
       }
     },
     "backToNvidiaTopics": "Back",
