@@ -150,7 +150,7 @@
   },
   "Hardware": {
     "title": "硬件",
-    "description": "经验证的 GPU、CPU 与加速器规格。",
+    "description": "按厂商浏览已收录的硬件产品与技术规格。",
     "count": "已发布 {count} 款 GPU SKU",
     "unavailableTitle": "目录服务暂不可用",
     "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的硬件记录。",
@@ -210,7 +210,36 @@
       "apple": {
         "name": "Apple",
         "description": "浏览已发布的 Apple Silicon A 系列与 M 系列芯片规格。"
+      },
+      "asus": {
+        "name": "ASUS",
+        "description": "浏览华硕 ROG、ProArt、TUF GAMING 与 PRIME 主板产品与规格。"
       }
+    },
+    "asusMotherboardsBadge": "主板",
+    "asusMotherboardsTitle": "华硕主板",
+    "asusMotherboardsDescription": "华硕品质，坚如磐石。",
+    "asusAllSeries": "全部系列",
+    "asusAllPlatforms": "全部平台",
+    "asusPlatformColumn": "平台",
+    "asusChipsetColumn": "芯片组",
+    "asusSocketColumn": "插槽类型",
+    "asusFormFactorColumn": "板型",
+    "asusMemoryColumn": "内存支持",
+    "asusM2Column": "M.2 插槽",
+    "asusNetworkingColumn": "网络",
+    "asusDetail": {
+      "backToAsus": "返回华硕主板",
+      "officialPage": "ASUS 官网",
+      "highlightsTitle": "核心规格",
+      "specsTitle": "详细规格",
+      "cpuSupport": "支持处理器",
+      "vrmDesign": "供电设计",
+      "pcieExpansion": "PCIe 扩展插槽",
+      "storage": "存储接口",
+      "rearUsb": "后置 USB / 雷电接口",
+      "audio": "音频方案",
+      "specialFeatures": "特色功能与 Q-Design"
     },
     "backToAppleTopics": "返回",
     "appleOfficialLink": "Apple 官网",

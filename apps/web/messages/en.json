@@ -150,7 +150,7 @@
   },
   "Hardware": {
     "title": "Hardware",
-    "description": "Verified GPU, CPU, and accelerator specifications.",
+    "description": "Browse cataloged hardware products and technical specifications by vendor.",
     "count": "{count, plural, one {# published GPU SKU} other {# published GPU SKUs}}",
     "unavailableTitle": "Catalog service is currently unavailable",
     "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published hardware records.",
@@ -210,7 +210,36 @@
       "apple": {
         "name": "Apple",
         "description": "Browse published Apple Silicon A-series and M-series chip specifications."
+      },
+      "asus": {
+        "name": "ASUS",
+        "description": "Browse ASUS ROG, ProArt, TUF GAMING, and PRIME motherboard specifications."
       }
+    },
+    "asusMotherboardsBadge": "Motherboards",
+    "asusMotherboardsTitle": "ASUS Motherboards",
+    "asusMotherboardsDescription": "In Search of Incredible.",
+    "asusAllSeries": "All Series",
+    "asusAllPlatforms": "All Platforms",
+    "asusPlatformColumn": "Platform",
+    "asusChipsetColumn": "Chipset",
+    "asusSocketColumn": "Socket",
+    "asusFormFactorColumn": "Form Factor",
+    "asusMemoryColumn": "Memory",
+    "asusM2Column": "M.2 Slots",
+    "asusNetworkingColumn": "Networking",
+    "asusDetail": {
+      "backToAsus": "Back to ASUS Motherboards",
+      "officialPage": "ASUS Product Page",
+      "highlightsTitle": "Key Highlights",
+      "specsTitle": "Detailed Specifications",
+      "cpuSupport": "CPU Support",
+      "vrmDesign": "Power & VRM Design",
+      "pcieExpansion": "PCIe Expansion Slots",
+      "storage": "Storage",
+      "rearUsb": "Rear USB / Thunderbolt",
+      "audio": "Audio",
+      "specialFeatures": "Special Features & Q-Design"
     },
     "backToAppleTopics": "Back",
     "appleOfficialLink": "Apple Product Page",

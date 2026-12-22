@@ -1,6 +1,12 @@
 import type { CatalogGpuItem } from "@matrixbase/schemas";
 
-export const HARDWARE_TOPICS = ["nvidia", "intel", "amd", "apple"] as const;
+export const HARDWARE_TOPICS = [
+  "nvidia",
+  "intel",
+  "amd",
+  "apple",
+  "asus",
+] as const;
 
 export type HardwareTopic = (typeof HARDWARE_TOPICS)[number];
 
@@ -9,6 +15,7 @@ const MANUFACTURER_ALIASES: Record<HardwareTopic, readonly string[]> = {
   intel: ["intel"],
   amd: ["amd", "advanced micro devices"],
   apple: ["apple"],
+  asus: ["asus", "asustek"],
 };
 
 export function isHardwareTopic(value: string): value is HardwareTopic {

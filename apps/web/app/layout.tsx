@@ -4,7 +4,6 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 import { Providers } from "../components/providers";
-import { SiteFooter } from "../components/site-footer";
 import { SiteHeader } from "../components/site-header";
 import "./globals.css";
 
@@ -40,7 +39,6 @@ export default async function RootLayout({
                 </a>
                 <SiteHeader />
                 <div className="flex-1">{children}</div>
-                <SiteFooter />
               </div>
             </NuqsAdapter>
           </Providers>
