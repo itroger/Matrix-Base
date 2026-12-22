@@ -44,6 +44,15 @@ export async function proxyToApi(request: Request): Promise<Response> {
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
+  // Allow the assistant API to return its own timeout response.
+  const assistantTimeout = Number(process.env.AI_ASSISTANT_TIMEOUT_MS);
+  const timeoutMs =
+    request.method === "POST" && incomingUrl.pathname === "/api/v1/assistant"
+      ? (Number.isSafeInteger(assistantTimeout) && assistantTimeout > 0
+          ? assistantTimeout
+          : 180_000) + 5_000
+      : 8_000;
+
   try {
     const upstream = await fetch(targetUrl, {
       method: request.method,
@@ -51,7 +60,7 @@ export async function proxyToApi(request: Request): Promise<Response> {
       body,
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     const durationMs = Math.round((performance.now() - startedAt) * 100) / 100;

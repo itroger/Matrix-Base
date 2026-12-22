@@ -5,10 +5,8 @@ import {
   AssistantAnswer as AssistantAnswerSchema,
 } from "@matrixbase/schemas";
 import { Badge } from "@matrixbase/ui/components/badge";
-import { cn } from "@matrixbase/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import {
-  ArrowUp,
   ArrowUpRight,
   Loader2,
   RotateCcw,
@@ -17,15 +15,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import {
-  type FormEvent,
-  type KeyboardEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
-import { postApiV1Assistant } from "../lib/generated/api";
+import { getApiV1Search, postApiV1Assistant } from "../lib/generated/api";
+import { AssistantComposer } from "./assistant-composer";
 
 class AssistantRequestError extends Error {
   readonly status: number;
@@ -123,17 +116,34 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
     };
   }, [open, onClose]);
 
+  const [preview, setPreview] = useState<AssistantAnswer["citations"]>([]);
+  const pendingQuestion = mutation.isPending ? mutation.variables : undefined;
+  useEffect(() => {
+    if (mutation.isError) return;
+    setPreview([]);
+    if (!pendingQuestion || !open) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const result = await getApiV1Search(
+          { q: pendingQuestion.slice(0, 200), limit: 2, offset: 0 },
+          { signal: controller.signal },
+        );
+        if (!controller.signal.aborted) setPreview(result.items);
+      } catch {
+        // A preview failure must not interrupt the assistant request.
+      }
+    }, 500);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [pendingQuestion, open, mutation.isError]);
+
   useEffect(() => {
     if (!scrollRef.current) return;
     scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages, mutation.isPending]);
-
-  useEffect(() => {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [input]);
+  }, [messages, mutation.isPending, preview]);
 
   function sendQuestion(raw: string) {
     const trimmed = raw.trim();
@@ -144,18 +154,6 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
     ]);
     setInput("");
     mutation.mutate(trimmed);
-  }
-
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    sendQuestion(input);
-  }
-
-  function handleTextareaKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      sendQuestion(input);
-    }
   }
 
   if (!open) return null;
@@ -248,39 +246,73 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
 
         {messages.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-5 pb-20">
-            <h2 className="mb-6 text-center text-[22px] font-semibold tracking-[-0.02em] text-foreground">
-              {t("inputLabel")}
-            </h2>
-            <form
-              onSubmit={handleSubmit}
-              className="w-full rounded-[24px] border border-border bg-card px-4 pt-3.5 pb-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition-all focus-within:border-foreground/25 dark:shadow-[0_2px_16px_rgba(0,0,0,0.32)]"
-            >
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={handleTextareaKeyDown}
-                maxLength={500}
-                rows={1}
-                placeholder={t("placeholder")}
-                className="max-h-40 min-h-[44px] w-full resize-none bg-transparent text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/80"
-              />
-              <div className="mt-1.5 flex items-center justify-end">
-                <button
-                  type="submit"
-                  disabled={mutation.isPending || !input.trim()}
-                  aria-label={t("submit")}
-                  className={cn(
-                    "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-150",
-                    mutation.isPending || !input.trim()
-                      ? "bg-muted text-muted-foreground/60"
-                      : "bg-foreground text-background hover:bg-foreground/85",
-                  )}
+            <div className="mb-6 flex flex-col items-center text-center">
+              <div className="flex items-center justify-center gap-2.5">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 120 120"
+                  className="h-7 w-7 shrink-0"
+                  fill="none"
+                  aria-hidden="true"
                 >
-                  <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
-                </button>
+                  <path
+                    className="fill-foreground"
+                    d="M42 20H26C21.5817 20 18 23.5817 18 28V92C18 96.4183 21.5817 100 26 100H42V88H30V32H42V20Z"
+                  />
+                  <path
+                    className="fill-foreground"
+                    d="M78 20H94C98.4183 20 102 23.5817 102 28V92C102 96.4183 98.4183 100 94 100H78V88H90V32H78V20Z"
+                  />
+                  <rect
+                    className="fill-foreground"
+                    x="42"
+                    y="42"
+                    width="15"
+                    height="15"
+                    rx="3"
+                  />
+                  <rect
+                    className="fill-[#c86242] dark:fill-[#d97757]"
+                    x="63"
+                    y="42"
+                    width="15"
+                    height="15"
+                    rx="3"
+                  />
+                  <rect
+                    className="fill-foreground"
+                    x="42"
+                    y="63"
+                    width="15"
+                    height="15"
+                    rx="3"
+                  />
+                  <rect
+                    className="fill-foreground"
+                    x="63"
+                    y="63"
+                    width="15"
+                    height="15"
+                    rx="3"
+                  />
+                </svg>
+                <h2 className="font-serif text-[24px] font-normal tracking-[-0.02em] text-foreground">
+                  {t("heroGreeting")}
+                </h2>
               </div>
-            </form>
+            </div>
+            <AssistantComposer
+              variant="hero"
+              value={input}
+              onChange={setInput}
+              onSubmit={() => sendQuestion(input)}
+              isPending={mutation.isPending}
+              placeholder={t("placeholder")}
+              submitLabel={t("submit")}
+              submittingLabel={t("submitting")}
+              ariaLabel={t("inputLabel")}
+              inputRef={inputRef}
+            />
           </div>
         ) : (
           <>
@@ -375,6 +407,18 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
                   );
                 })}
 
+                {(mutation.isPending || mutation.isError) && preview.length > 0 && (
+                  <div className="space-y-2 text-sm" aria-live="polite">
+                    <p className="text-xs text-muted-foreground">{t(mutation.isError ? "previewFallback" : "previewTitle")}</p>
+                    {preview.map((item) => (
+                      <Link key={item.href} href={item.href} onClick={onClose} className="block rounded-lg border p-3 hover:bg-accent">
+                        <span className="font-medium">{item.title}</span>
+                        <span className="block text-xs text-muted-foreground">{item.subtitle}</span>
+                        <span className="line-clamp-2">{item.summary}</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
                 {mutation.isPending && (
                   <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
                     <div className="flex h-6 w-6 items-center justify-center rounded-md border border-border bg-secondary text-foreground">
@@ -387,37 +431,22 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
             </div>
 
             {/* Sticky Composer */}
-            <div className="shrink-0 bg-background px-4 pt-2 pb-4">
-              <form
-                onSubmit={handleSubmit}
-                className="w-full rounded-[24px] border border-border bg-card px-4 pt-3 pb-2.5 shadow-[0_2px_12px_rgba(0,0,0,0.06)] transition-all focus-within:border-foreground/25 dark:shadow-[0_2px_16px_rgba(0,0,0,0.32)]"
-              >
-                <textarea
-                  ref={inputRef}
-                  value={input}
-                  onChange={(event) => setInput(event.target.value)}
-                  onKeyDown={handleTextareaKeyDown}
-                  maxLength={500}
-                  rows={1}
-                  placeholder={t("placeholder")}
-                  className="max-h-40 min-h-[36px] w-full resize-none bg-transparent text-[15px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/80"
-                />
-                <div className="mt-1.5 flex items-center justify-end">
-                  <button
-                    type="submit"
-                    disabled={mutation.isPending || !input.trim()}
-                    aria-label={t("submit")}
-                    className={cn(
-                      "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all duration-150",
-                      mutation.isPending || !input.trim()
-                        ? "bg-muted text-muted-foreground/60"
-                        : "bg-foreground text-background hover:bg-foreground/85",
-                    )}
-                  >
-                    <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
-                  </button>
-                </div>
-              </form>
+            <div
+              className="shrink-0 bg-background px-4 pt-2 pb-4"
+              style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+            >
+              <AssistantComposer
+                variant="docked"
+                value={input}
+                onChange={setInput}
+                onSubmit={() => sendQuestion(input)}
+                isPending={mutation.isPending}
+                placeholder={t("placeholder")}
+                submitLabel={t("submit")}
+                submittingLabel={t("submitting")}
+                ariaLabel={t("inputLabel")}
+                inputRef={inputRef}
+              />
             </div>
           </>
         )}

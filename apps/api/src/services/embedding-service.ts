@@ -9,6 +9,7 @@ export interface EmbeddingProvider {
   readonly dimensions: number;
   /** False for the offline hashing fallback; production gates require true. */
   readonly productionReady: boolean;
+  readonly fallbackMinSimilarity?: number;
   embed(texts: string[]): Promise<number[][]>;
 }
 
@@ -77,6 +78,7 @@ export function createAiSdkEmbeddingProvider(options: {
   baseURL?: string;
   model: string;
   dimensions?: number;
+  localService?: boolean;
 }): EmbeddingProvider {
   const dimensions = options.dimensions ?? EMBEDDING_DIMENSIONS;
   const provider = createOpenAI({
@@ -93,6 +95,14 @@ export function createAiSdkEmbeddingProvider(options: {
       const { embeddings } = await embedMany({
         model,
         values: texts,
+        ...(options.localService
+          ? {
+              maxRetries: 0,
+              abortSignal: AbortSignal.timeout(
+                texts.length === 1 ? 4000 : 120000,
+              ),
+            }
+          : {}),
         dimensions,
       });
       for (const embedding of embeddings) {
@@ -113,6 +123,50 @@ export function createEmbeddingProviderFromEnv(
   const choice = (env.EMBEDDING_PROVIDER ?? "local").trim().toLowerCase();
   if (choice === "local") {
     return createLocalHashEmbeddingProvider();
+  }
+  if (choice === "matrix-agent") {
+    const baseURL = (
+      env.AI_EMBEDDING_BASE_URL || "http://127.0.0.1:8084/v1"
+    ).replace(/\/+$/, "");
+    const defaultModel = "mlx-community/embeddinggemma-2-8bit";
+    const model = env.AI_EMBEDDING_MODEL || defaultModel;
+    const apiKey = env.AI_EMBEDDING_API_KEY || "local-mlx";
+    const sdk = createAiSdkEmbeddingProvider({
+      apiKey,
+      baseURL,
+      model,
+      localService: true,
+    });
+    return {
+      ...sdk,
+      ...(model === defaultModel ? { fallbackMinSimilarity: 0.72 } : {}),
+      name: `matrix-agent:${model}:${sdk.dimensions}`,
+      async embed(texts) {
+        if (!texts.length) return [];
+        // MLX echoes the requested model in /embeddings even if another is loaded.
+        const response = await fetch(`${baseURL}/models`, {
+          headers: { Authorization: `Bearer ${apiKey}` },
+          signal: AbortSignal.timeout(3000),
+        });
+        if (!response.ok)
+          throw new Error("Matrix-Agent embedding service unavailable");
+        const models = (await response.json()) as { data: { id: string }[] };
+        if (!models.data.some((entry) => entry.id === model)) {
+          throw new Error(`Matrix-Agent is not serving ${model}`);
+        }
+        const vectors = await sdk.embed(texts);
+        if (
+          vectors.length !== texts.length ||
+          vectors.some(
+            (vector) =>
+              !vector.every(Number.isFinite) ||
+              !vector.some((value) => value !== 0),
+          )
+        )
+          throw new Error("Invalid Matrix-Agent embeddings");
+        return vectors;
+      },
+    };
   }
   if (choice === "ai-sdk" || choice === "openai") {
     const apiKey =

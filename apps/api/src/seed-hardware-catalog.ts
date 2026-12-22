@@ -1952,7 +1952,9 @@ async function main() {
           const variantSlug = `${gpu.slug}-asus-${seriesSlug}`;
           const modelName = `${item.series} ${modelLabel}`;
           const seriesZh = SERIES_CHINESE_NAMES[item.series] ?? item.series;
-          const url = AMD_ASUS_PRODUCT_URLS[gpu.slug]?.[item.series] ?? null;
+          const url =
+            AMD_ASUS_PRODUCT_URLS[gpu.slug]?.[item.series] ??
+            "https://www.asus.com/motherboards-components/graphics-cards/all-series/";
 
           await db
             .insert(hardwarePartnerVariants)

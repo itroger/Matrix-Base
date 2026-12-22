@@ -247,3 +247,25 @@
   background-color: #000000;
   color: #ffffff;
 }
+
+@keyframes matrix-composer-scan {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.matrix-composer-dot {
+  animation: matrix-composer-scan 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matrix-composer-dot {
+    animation: none;
+  }
+}

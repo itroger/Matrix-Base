@@ -210,8 +210,12 @@ export function createApp(
       }
     }
 
+    const timeoutMs =
+      path === "/api/v1/assistant" && options.requestTimeoutMs === undefined
+        ? envInt("AI_ASSISTANT_TIMEOUT_MS", requestTimeoutMs)
+        : requestTimeoutMs;
     const timeoutApplies =
-      requestTimeoutMs > 0 && path !== "/health" && path !== "/ready";
+      timeoutMs > 0 && path !== "/health" && path !== "/ready";
     const invokeNext = async () => {
       if (!timeoutApplies) {
         await next();
@@ -230,7 +234,7 @@ export function createApp(
                   "Request exceeded the configured timeout",
                 ),
               );
-            }, requestTimeoutMs);
+            }, timeoutMs);
           }),
         ]);
       } finally {

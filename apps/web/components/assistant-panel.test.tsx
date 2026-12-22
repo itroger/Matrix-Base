@@ -78,7 +78,7 @@ test("AssistantPanel submits questions and renders grounded citations", async ()
   const user = userEvent.setup();
   renderPanel();
   const input = screen.getByRole("textbox", {
-    name: /ask the matrixbase assistant/i,
+    name: /ask the matrix(base)? assistant/i,
   });
   await user.type(input, "What is HBM?");
   await user.click(screen.getByRole("button", { name: "Ask" }));
@@ -111,7 +111,7 @@ test("AssistantPanel shows the fail-closed unavailable state", async () => {
   const user = userEvent.setup();
   renderPanel();
   await user.type(
-    screen.getByRole("textbox", { name: /ask the matrixbase assistant/i }),
+    screen.getByRole("textbox", { name: /ask the matrix(base)? assistant/i }),
     "What is published?",
   );
   await user.click(screen.getByRole("button", { name: "Ask" }));

@@ -28,7 +28,10 @@ import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
-import { createSemanticService } from "./services/semantic-service";
+import {
+  createSemanticService,
+  withSemanticFallback,
+} from "./services/semantic-service";
 
 const port = Number(Bun.env.API_PORT ?? 3080);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -78,8 +81,16 @@ const semanticSearch =
         provider: embeddingProvider,
       })
     : undefined;
-const assistant = search
-  ? createAssistantServiceFromEnv({ search })
+const retrieval =
+  search && semanticSearch
+    ? withSemanticFallback(
+        search,
+        semanticSearch,
+        embeddingProvider.fallbackMinSimilarity,
+      )
+    : search;
+const assistant = retrieval
+  ? createAssistantServiceFromEnv({ search: retrieval })
   : undefined;
 const cacheStore = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
@@ -161,7 +172,7 @@ const statusDependencies = [
 const app = createApp(readinessProbe, {
   catalog,
   quality,
-  search,
+  search: retrieval,
   semanticSearch,
   assistant,
   jobRuns,

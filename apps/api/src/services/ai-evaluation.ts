@@ -222,7 +222,7 @@ export function collectStrictFailures(input: StrictGateInput): string[] {
   }
   if (!input.assistantRan) {
     failures.push(
-      "Live assistant evaluation did not run (configure AI_API_KEY / OPENAI_API_KEY)",
+      "Live assistant evaluation did not run (configure the selected assistant API key)",
     );
   } else {
     if (

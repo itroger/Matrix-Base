@@ -9,15 +9,14 @@ import {
 import { Badge } from "@matrixbase/ui/components/badge";
 import { Button } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { Label } from "@matrixbase/ui/components/label";
-import { Textarea } from "@matrixbase/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowUpRight, Bot, Send } from "lucide-react";
+import { ArrowUpRight, Bot } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
 import { postApiV1Assistant } from "../lib/generated/api";
+import { AssistantComposer } from "./assistant-composer";
 
 class AssistantRequestError extends Error {
   readonly status: number;
@@ -55,8 +54,7 @@ export function AssistantPanel() {
     },
   });
 
-  function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function handleSubmit() {
     const trimmed = question.trim();
     if (!trimmed) return;
     mutation.mutate(trimmed);
@@ -67,33 +65,25 @@ export function AssistantPanel() {
 
   return (
     <div className="mt-8 space-y-5">
-      <Card className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <Label htmlFor="assistant-question" className="block">
-            {t("inputLabel")}
-          </Label>
-          <Textarea
-            id="assistant-question"
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            maxLength={500}
-            rows={3}
-            placeholder={t("placeholder")}
-          />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="max-w-xl text-xs text-muted-foreground">
+      <div className="space-y-4">
+        <AssistantComposer
+          variant="hero"
+          id="assistant-question"
+          ariaLabel={t("inputLabel")}
+          value={question}
+          onChange={setQuestion}
+          onSubmit={handleSubmit}
+          isPending={mutation.isPending}
+          placeholder={t("placeholder")}
+          submitLabel={t("submit")}
+          submittingLabel={t("submitting")}
+          footerLeft={
+            <p className="truncate text-[11px] text-muted-foreground/80">
               {t("disclaimer")}
             </p>
-            <Button
-              type="submit"
-              disabled={mutation.isPending || !question.trim()}
-            >
-              <Send size={14} aria-hidden="true" />
-              {mutation.isPending ? t("submitting") : t("submit")}
-            </Button>
-          </div>
-        </form>
-        <div className="mt-4 border-t border-border pt-3">
+          }
+        />
+        <div className="pt-1">
           <p className="text-xs font-medium text-muted-foreground">
             {t("exampleLabel")}
           </p>
@@ -117,7 +107,7 @@ export function AssistantPanel() {
             )}
           </div>
         </div>
-      </Card>
+      </div>
 
       {error ? (
         <Alert variant="destructive">

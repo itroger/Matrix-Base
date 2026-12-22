@@ -63,3 +63,45 @@ test("embedding provider selection fails closed for invalid configuration", () =
   );
   expect(aiSdk.productionReady).toBe(true);
 });
+
+test("Matrix-Agent isolates credentials and rejects model changes and zero vectors", async () => {
+  let model = "mlx-community/embeddinggemma-2-8bit";
+  let valid = true;
+  const requests: string[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      requests.push(`${path} ${request.headers.get("authorization")}`);
+      if (path === "/v1/models")
+        return Response.json({ data: [{ id: model }] });
+      const embedding = Array(EMBEDDING_DIMENSIONS).fill(0);
+      if (valid) embedding[0] = 1;
+      return Response.json({ data: [{ index: 0, embedding }] });
+    },
+  });
+  try {
+    const provider = createEmbeddingProviderFromEnv({
+      EMBEDDING_PROVIDER: "matrix-agent",
+      AI_EMBEDDING_BASE_URL: new URL("/v1/", server.url).href,
+      AI_API_KEY: "unused",
+    });
+    expect((await provider.embed(["显存"]))[0]).toHaveLength(
+      EMBEDDING_DIMENSIONS,
+    );
+    expect(requests).toEqual([
+      "/v1/models Bearer local-mlx",
+      "/v1/embeddings Bearer local-mlx",
+    ]);
+    valid = false;
+    await expect(provider.embed(["GPU"])).rejects.toThrow(
+      /Invalid Matrix-Agent/,
+    );
+    model = "different-model";
+    await expect(provider.embed(["GPU"])).rejects.toThrow(/not serving/);
+    expect(requests.at(-1)).toContain("/models");
+  } finally {
+    server.stop(true);
+  }
+});

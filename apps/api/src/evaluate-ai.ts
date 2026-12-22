@@ -23,7 +23,10 @@ import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
-import { createSemanticService } from "./services/semantic-service";
+import {
+  createSemanticService,
+  withSemanticFallback,
+} from "./services/semantic-service";
 
 const strict = process.argv.includes("--strict");
 const connectionString = Bun.env.DATABASE_URL ?? "";
@@ -164,7 +167,9 @@ try {
 
   // 4. Grounded assistant answer accuracy and citation reliability.
   const assistantConfigured = Boolean(
-    Bun.env.AI_API_KEY ?? Bun.env.OPENAI_API_KEY,
+    Bun.env.AI_ASSISTANT_BASE_URL?.trim()
+      ? Bun.env.AI_ASSISTANT_API_KEY
+      : (Bun.env.AI_API_KEY ?? Bun.env.OPENAI_API_KEY),
   );
   let assistantRan = false;
   let assistantMetrics = computeAssistantMetrics([]);
@@ -172,7 +177,11 @@ try {
   if (assistantConfigured) {
     assistantRan = true;
     const assistant = createAssistantServiceFromEnv({
-      search: searchIndex,
+      search: withSemanticFallback(
+        searchIndex,
+        semanticIndex,
+        provider.fallbackMinSimilarity,
+      ),
       onUsage: (usage) => usageEvents.push(usage),
     });
     const assistantResults: AssistantEvalResult[] = [];
@@ -247,7 +256,7 @@ try {
     assistantMetrics = computeAssistantMetrics(assistantResults);
   } else {
     console.log(
-      "- [assistant] skipped: AI_API_KEY / OPENAI_API_KEY is not configured; live answer accuracy cannot be verified",
+      "- [assistant] skipped: assistant API key is not configured; live answer accuracy cannot be verified",
     );
   }
 

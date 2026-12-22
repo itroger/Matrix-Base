@@ -36,6 +36,7 @@ interface AssistantServiceOptions {
   search: SearchService;
   generate?: AssistantGenerator;
   maxSources?: number;
+  optimizeLocal?: boolean;
   model?: string;
   pricing?: { inputCostPer1M: number; outputCostPer1M: number };
   onUsage?: (usage: AssistantUsage) => void;
@@ -77,6 +78,7 @@ const NO_RECORDS_ANSWER =
 
 export const ASSISTANT_SYSTEM_PROMPT = [
   "You are the MatrixBase grounded catalog assistant.",
+  "Answer concisely in the language of the question.",
   "Use ONLY the verified published records in the provided context.",
   "Never invent or infer specifications, prices, performance metrics, dates, or sources.",
   "If the context does not contain the answer, state that MatrixBase has no verified published record for it.",
@@ -97,10 +99,69 @@ export function buildAssistantPrompt(
   return `Verified published records:\n${records}\n\nQuestion: ${question}`;
 }
 
+// Match only a single named GPU and the structured summary from search-service.
+function lookupGpuSpec(
+  question: string,
+  hits: SearchHit[],
+): AssistantAnswer | undefined {
+  const match =
+    /^(?:请问\s*)?(.+?)\s*的?\s*(显存容量|显存带宽|显存|带宽|整卡功耗|功耗|规格|参数|架构|属于什么架构|采用什么架构)(?:是|有|为)?(?:多少|多大|什么|哪些)?[？?。]?$/u.exec(
+      question,
+    );
+  if (!match) return;
+  const name = match[1]
+    ?.trim()
+    .toLowerCase()
+    .replace(/^英伟达\s*/, "nvidia ");
+  if (!name) return;
+  const candidates = hits.filter(
+    (hit) =>
+      hit.type === "hardware" &&
+      (hit.title.toLowerCase() === name ||
+        (/\d/.test(name) && hit.title.toLowerCase().endsWith(` ${name}`))),
+  );
+  const [hit] = candidates;
+  if (!hit || candidates.length !== 1) return;
+  const specs =
+    /^(\d+(?:\.\d+)? [GM]i?B (?:HBM|GDDR|DDR|LPDDR)\w*)(?: · ([\d.]+ GB\/s) bandwidth)?(?: · ([\d.]+ W) board power)?$/i.exec(
+      hit.summary,
+    );
+  if (!specs) return;
+  if (match[2]?.endsWith("架构")) {
+    const architecture = hit.subtitle?.split(" · ")[1];
+    if (!architecture) return;
+    return {
+      answer: `${hit.title} 采用 ${architecture} 架构 [1]。`,
+      citations: [hit],
+      grounded: true,
+    };
+  }
+  const fields = [
+    { keys: ["显存容量", "显存"], value: specs[1] },
+    { keys: ["显存带宽", "带宽"], value: specs[2] },
+    { keys: ["整卡功耗", "功耗"], value: specs[3] },
+  ];
+  const key = match[2] ?? "";
+  const details = fields
+    .filter(
+      (f) =>
+        f.value && (key === "参数" || key === "规格" || f.keys.includes(key)),
+    )
+    .map((f) => `${f.keys[0]} ${f.value}`);
+  if (!details.length) return;
+  return {
+    answer: `${hit.title} 的${details.join("，")} [1]。`,
+    citations: [hit],
+    grounded: true,
+  };
+}
+
 export function createAssistantService(
   options: AssistantServiceOptions,
 ): AssistantService {
   const { search, generate } = options;
+  const cache = new Map<string, { text: string; expires: number }>();
+  const pending = new Map<string, Promise<string | AssistantGeneration>>();
   const maxSources = options.maxSources ?? 8;
   return {
     async ask(question) {
@@ -108,7 +169,7 @@ export function createAssistantService(
         throw new ServiceError(
           503,
           "AI_UNAVAILABLE",
-          "AI assistant is not configured; set AI_API_KEY (or OPENAI_API_KEY) to enable grounded answers",
+          "AI assistant is not configured; check the API key for the selected provider",
         );
       }
       const trimmed = question.trim();
@@ -131,13 +192,28 @@ export function createAssistantService(
           grounded: false,
         };
       }
+      if (options.optimizeLocal) {
+        const direct = lookupGpuSpec(trimmed, result.items);
+        if (direct) return direct;
+      }
+      const prompt = buildAssistantPrompt(trimmed, result.items);
+      const key = options.optimizeLocal
+        ? new Bun.CryptoHasher("sha256")
+            .update(JSON.stringify([trimmed, result.items]))
+            .digest("hex")
+        : "";
+      const cached = cache.get(key);
+      if (cached && cached.expires > Date.now()) {
+        return { answer: cached.text, citations: result.items, grounded: true };
+      }
       let text: string;
       let tokenUsage: AssistantTokenUsage | undefined;
+      const existing = pending.get(key);
       try {
-        const generated = await generate({
-          system: ASSISTANT_SYSTEM_PROMPT,
-          prompt: buildAssistantPrompt(trimmed, result.items),
-        });
+        const request =
+          existing ?? generate({ system: ASSISTANT_SYSTEM_PROMPT, prompt });
+        if (key && !existing) pending.set(key, request);
+        const generated = await request;
         if (typeof generated === "string") {
           text = generated;
         } else {
@@ -145,15 +221,17 @@ export function createAssistantService(
           tokenUsage = generated.usage;
         }
       } catch {
+        if (key && !existing) pending.delete(key);
         throw new ServiceError(
           503,
           "AI_UNAVAILABLE",
           "AI assistant failed to generate a response",
         );
       }
+      if (key && !existing) pending.delete(key);
       const answer = text.trim();
       const citations = validateAssistantCitations(answer, result.items.length);
-      if (options.onUsage) {
+      if (!existing && options.onUsage) {
         options.onUsage({
           ...(options.model ? { model: options.model } : {}),
           ...(tokenUsage?.inputTokens !== undefined
@@ -199,6 +277,13 @@ export function createAssistantService(
             : "AI assistant returned an answer without valid record citations",
         );
       }
+      if (key && !existing) {
+        if (cache.size >= 128) {
+          const oldest = cache.keys().next().value;
+          if (oldest) cache.delete(oldest);
+        }
+        cache.set(key, { text: answer, expires: Date.now() + 300_000 });
+      }
       return {
         answer,
         citations: result.items,
@@ -211,10 +296,14 @@ export function createAssistantService(
 export function createAiSdkGenerator(options: {
   model: LanguageModel;
   maxOutputTokens?: number;
+  timeoutMs?: number;
 }): AssistantGenerator {
   return async ({ system, prompt }) => {
     const result = await generateText({
       model: options.model,
+      ...(options.timeoutMs
+        ? { abortSignal: AbortSignal.timeout(options.timeoutMs), maxRetries: 0 }
+        : {}),
       system,
       prompt,
       ...(options.maxOutputTokens !== undefined
@@ -238,14 +327,19 @@ export function createAssistantServiceFromEnv(options: {
   onUsage?: (usage: AssistantUsage) => void;
 }): AssistantService {
   const env = options.env ?? Bun.env;
-  const apiKey = env.AI_API_KEY ?? env.OPENAI_API_KEY;
+  const chatURL = env.AI_ASSISTANT_BASE_URL?.trim();
+  const apiKey = chatURL
+    ? env.AI_ASSISTANT_API_KEY
+    : (env.AI_API_KEY ?? env.OPENAI_API_KEY);
   if (!apiKey) {
     return createAssistantService({ search: options.search });
   }
   const config = resolveAiRuntimeConfig(env);
+  const timeout = Number(env.AI_ASSISTANT_TIMEOUT_MS || env.REQUEST_TIMEOUT_MS);
+  const baseURL = chatURL || env.AI_BASE_URL;
   const provider = createOpenAI({
     apiKey,
-    ...(env.AI_BASE_URL ? { baseURL: env.AI_BASE_URL } : {}),
+    ...(baseURL ? { baseURL } : {}),
   });
   const modelId = env.AI_MODEL ?? "gpt-4o-mini";
   const onUsage =
@@ -255,6 +349,7 @@ export function createAssistantServiceFromEnv(options: {
     });
   return createAssistantService({
     search: options.search,
+    optimizeLocal: Boolean(chatURL),
     model: modelId,
     pricing: {
       inputCostPer1M: config.inputCostPer1M,
@@ -262,7 +357,13 @@ export function createAssistantServiceFromEnv(options: {
     },
     onUsage,
     generate: createAiSdkGenerator({
-      model: provider(modelId),
+      ...(chatURL
+        ? {
+            timeoutMs:
+              Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 30_000,
+          }
+        : {}),
+      model: chatURL ? provider.chat(modelId) : provider(modelId),
       maxOutputTokens: config.maxOutputTokens,
     }),
   });

@@ -17,10 +17,43 @@ import type { EmbeddingProvider } from "./embedding-service";
 import {
   collectPublishedSearchDocuments,
   type SearchDocument,
+  type SearchService,
 } from "./search-service";
 
 export interface SemanticSearchService {
-  search(query: SearchQuery): Promise<SemanticSearchResponse>;
+  search(
+    query: SearchQuery,
+    minSimilarity?: number,
+  ): Promise<SemanticSearchResponse>;
+}
+
+// Only use a cutoff calibrated for the selected embedding model.
+export function withSemanticFallback(
+  keyword: SearchService,
+  semantic: SemanticSearchService,
+  minSimilarity?: number,
+): SearchService {
+  if (minSimilarity === undefined) return keyword;
+  return {
+    async search(query) {
+      const result = await keyword.search(query);
+      if (result.total > 0) return result;
+      try {
+        const matches = await semantic.search(query, minSimilarity);
+        return {
+          ...matches,
+          items: matches.items.map(({ similarity: _, ...hit }) => hit),
+        };
+      } catch (error) {
+        if (
+          error instanceof ServiceError &&
+          error.code === "SEMANTIC_UNAVAILABLE"
+        )
+          return result;
+        throw error;
+      }
+    },
+  };
 }
 
 export interface SemanticReindexResult {
@@ -107,7 +140,7 @@ export function createSemanticService(options: {
   }
 
   return {
-    async search(query) {
+    async search(query, minSimilarity) {
       const [queryEmbedding] = await embedTexts([query.q]);
       if (!queryEmbedding) {
         throw new ServiceError(
@@ -120,20 +153,20 @@ export function createSemanticService(options: {
       let countRows: Record<string, unknown>[];
       try {
         const literal = vectorLiteral(queryEmbedding);
-        const typeFilter = query.type
-          ? sql`WHERE type = ${query.type}`
-          : sql`WHERE type IN ('hardware', 'aiModel', 'technology', 'marketObservation')`;
+        const filter = sql`WHERE embedding_model = ${provider.name}
+          ${query.type ? sql`AND type = ${query.type}` : sql``}
+          ${minSimilarity === undefined ? sql`` : sql`AND 1 - (embedding <=> ${literal}::text::vector) >= ${minSimilarity}`}`;
         const result = await db.execute(sql`
           SELECT id, type, record_id, slug, title, subtitle, summary, href,
                  1 - (embedding <=> ${literal}::text::vector) AS similarity
           FROM semantic_documents
-          ${typeFilter}
+          ${filter}
           ORDER BY embedding <=> ${literal}::text::vector
           LIMIT ${query.limit} OFFSET ${query.offset}
         `);
         rows = extractRows(result);
         const countResult = await db.execute(sql`
-          SELECT count(*)::int AS total FROM semantic_documents ${typeFilter}
+          SELECT count(*)::int AS total FROM semantic_documents ${filter}
         `);
         countRows = extractRows(countResult);
       } catch (error) {

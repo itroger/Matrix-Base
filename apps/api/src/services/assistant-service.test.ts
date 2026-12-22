@@ -5,6 +5,7 @@ import {
   ASSISTANT_SYSTEM_PROMPT,
   type AssistantUsage,
   createAssistantService,
+  createAssistantServiceFromEnv,
   validateAssistantCitations,
 } from "./assistant-service";
 import type { SearchService } from "./search-service";
@@ -207,4 +208,122 @@ test("assistant reports model token usage and estimated cost for cited answers",
       citationValid: true,
     },
   ]);
+});
+
+test("Matrix-Agent uses Chat Completions with its own credentials", async () => {
+  const requests: string[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const body = (await request.json()) as { model: string };
+      requests.push(
+        new URL(request.url).pathname,
+        request.headers.get("authorization") ?? "",
+        body.model,
+      );
+      return Response.json({
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: "Stacked DRAM [1]." },
+            finish_reason: "stop",
+          },
+        ],
+      });
+    },
+  });
+  try {
+    const assistant = createAssistantServiceFromEnv({
+      env: {
+        AI_ASSISTANT_BASE_URL: new URL("/v1", server.url).href,
+        AI_ASSISTANT_API_KEY: "local-mlx",
+        AI_API_KEY: "unused",
+        AI_MODEL: "local-model",
+      },
+      search: {
+        async search({ q, limit, offset }) {
+          return { query: q, items: [hit], total: 1, limit, offset };
+        },
+      },
+      onUsage: () => {},
+    });
+    expect((await assistant.ask("HBM")).grounded).toBe(true);
+    expect(requests).toEqual([
+      "/v1/chat/completions",
+      "Bearer local-mlx",
+      "local-model",
+    ]);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("local GPU answers require an unambiguous published specification", async () => {
+  const gpu = {
+    ...hit,
+    type: "hardware" as const,
+    title: "NVIDIA B200 SXM",
+    subtitle: "NVIDIA · NVIDIA Blackwell",
+    summary: "180 GB HBM3e",
+  };
+  const items = [gpu];
+  let generations = 0;
+  const assistant = createAssistantService({
+    optimizeLocal: true,
+    search: {
+      async search({ q, limit, offset }) {
+        return { query: q, items, total: items.length, limit, offset };
+      },
+    },
+    generate: async () => {
+      generations++;
+      return "Generated [1]";
+    },
+  });
+  const question = "NVIDIA B200 SXM 的显存容量是多少？";
+  expect(await assistant.ask(question)).toEqual({
+    answer: "NVIDIA B200 SXM 的显存容量 180 GB HBM3e [1]。",
+    grounded: true,
+    citations: [gpu],
+  });
+  expect(generations).toBe(0);
+  expect(
+    (await assistant.ask("NVIDIA B200 SXM 属于什么架构？")).answer,
+  ).toContain("Blackwell");
+  await assistant.ask("NVIDIA B200 SXM 功耗多少？");
+  items.push({ ...gpu, recordId: crypto.randomUUID() });
+  await assistant.ask(question);
+  expect(generations).toBe(2);
+});
+
+test("local duplicate requests share generation until the source changes", async () => {
+  let generations = 0;
+  let summary = hit.summary;
+  const assistant = createAssistantService({
+    optimizeLocal: true,
+    search: {
+      async search({ q, limit, offset }) {
+        return {
+          query: q,
+          items: [{ ...hit, summary }],
+          total: 1,
+          limit,
+          offset,
+        };
+      },
+    },
+    generate: async () => {
+      generations++;
+      return generations === 1 ? "Missing citation" : "Generated [1]";
+    },
+  });
+  const ask = () => assistant.ask("What is HBM?");
+  await expect(ask()).rejects.toMatchObject({ code: "AI_CITATIONS_INVALID" });
+  await Promise.all([ask(), ask()]);
+  await ask();
+  expect(generations).toBe(2);
+  summary = "Updated";
+  await ask();
+  expect(generations).toBe(3);
 });
