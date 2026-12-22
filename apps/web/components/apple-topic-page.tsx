@@ -56,22 +56,22 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
     result.status === "ok" ? filterGpusByAppleTopic(result.data, topic) : [];
 
   return (
-    <div className="apple-theme min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
+    <div className="apple-theme min-h-screen bg-[#1D1D1F] text-[#F5F5F7]">
       <main
         id="main-content"
-        className="relative isolate overflow-hidden bg-gradient-to-b from-[#EBEBF0] via-[#F5F5F7] to-[#F5F5F7]"
+        className="relative isolate overflow-hidden bg-gradient-to-b from-[#2C2C2E] via-[#1D1D1F] to-[#1D1D1F]"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.05] [background-image:linear-gradient(#1D1D1F_1px,transparent_1px),linear-gradient(90deg,#1D1D1F_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#F5F5F7_1px,transparent_1px),linear-gradient(90deg,#F5F5F7_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#1D1D1F]/[0.12] blur-[120px]"
+          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-white/[0.08] blur-[120px]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#86868B]/[0.10] blur-[120px]"
+          className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#86868B]/[0.12] blur-[120px]"
         />
         <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
           <Link
@@ -80,39 +80,39 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
               variant: "ghost",
               size: "sm",
               className:
-                "-ml-2.5 text-[#6E6E73] hover:bg-black/5 hover:text-[#1D1D1F]",
+                "-ml-2.5 text-[#A1A1A6] hover:bg-white/10 hover:text-[#F5F5F7]",
             })}
           >
             <ArrowLeft size={14} aria-hidden="true" />
             {t("backToAppleTopics")}
           </Link>
 
-          <header className="mt-8 border-b border-black/10 pb-8">
+          <header className="mt-8 border-b border-white/10 pb-8">
             <div className="flex items-center gap-3">
-              <span className="h-1 w-10 bg-[#1D1D1F]" aria-hidden="true" />
-              <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#1D1D1F]">
+              <span className="h-1 w-10 bg-[#F5F5F7]" aria-hidden="true" />
+              <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#F5F5F7]">
                 Apple
               </span>
             </div>
             <h1 className="mt-4 text-4xl font-black tracking-tight sm:text-5xl">
               {t(`appleTopic.${topic}.name`)}
             </h1>
-            <p className="mt-3 text-[#6E6E73]">
+            <p className="mt-3 text-[#A1A1A6]">
               {t(`appleTopic.${topic}.description`)}
             </p>
           </header>
 
           {result.status === "unavailable" ? (
-            <Card className="mt-8 rounded-sm border-black/10 bg-white p-8 text-[#1D1D1F]">
+            <Card className="mt-8 rounded-sm border-white/10 bg-[#2C2C2E] p-8 text-[#F5F5F7]">
               <h2 className="text-lg font-bold">{t("unavailableTitle")}</h2>
-              <p className="mt-2 text-sm text-[#6E6E73]">
+              <p className="mt-2 text-sm text-[#A1A1A6]">
                 {t("unavailableBody")}
               </p>
             </Card>
           ) : result.status !== "ok" ? null : items.length === 0 ? (
-            <Card className="mt-8 rounded-sm border-black/10 bg-white p-8 text-[#1D1D1F]">
+            <Card className="mt-8 rounded-sm border-white/10 bg-[#2C2C2E] p-8 text-[#F5F5F7]">
               <h2 className="text-lg font-bold">{t("topicEmptyTitle")}</h2>
-              <p className="mt-2 text-sm text-[#6E6E73]">
+              <p className="mt-2 text-sm text-[#A1A1A6]">
                 {t("appleTopicEmptyBody", {
                   topic: t(`appleTopic.${topic}.name`),
                 })}
@@ -121,7 +121,7 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
           ) : (
             <Suspense
               fallback={
-                <Card className="mt-8 space-y-3 rounded-sm border-black/10 bg-white p-6">
+                <Card className="mt-8 space-y-3 rounded-sm border-white/10 bg-[#2C2C2E] p-6">
                   <Skeleton className="h-9 w-full" />
                   <Skeleton className="h-48 w-full" />
                 </Card>

@@ -169,31 +169,31 @@
   color: #ffffff;
 }
 
-/* Apple-branded theme for Apple Silicon hardware pages. */
+/* Apple-branded Space Gray theme for Apple Silicon hardware pages. */
 .apple-theme {
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
-  --card: #ffffff;
-  --card-foreground: #1d1d1f;
-  --popover: #ffffff;
-  --popover-foreground: #1d1d1f;
-  --primary: #1d1d1f;
-  --primary-foreground: #ffffff;
-  --secondary: #e8e8ed;
-  --secondary-foreground: #1d1d1f;
-  --muted: #f5f5f7;
-  --muted-foreground: #6e6e73;
-  --accent: #e8e8ed;
-  --accent-foreground: #1d1d1f;
-  --destructive: #ff3b30;
+  --background: #1d1d1f;
+  --foreground: #f5f5f7;
+  --card: #2c2c2e;
+  --card-foreground: #f5f5f7;
+  --popover: #2c2c2e;
+  --popover-foreground: #f5f5f7;
+  --primary: #f5f5f7;
+  --primary-foreground: #1d1d1f;
+  --secondary: #3a3a3c;
+  --secondary-foreground: #f5f5f7;
+  --muted: #2c2c2e;
+  --muted-foreground: #a1a1a6;
+  --accent: #3a3a3c;
+  --accent-foreground: #f5f5f7;
+  --destructive: #ff453a;
   --destructive-foreground: #ffffff;
-  --border: #d2d2d7;
-  --input: #d2d2d7;
-  --ring: #1d1d1f;
+  --border: #3a3a3c;
+  --input: #48484a;
+  --ring: #f5f5f7;
   --radius: 1.125rem;
-  color-scheme: light;
-  background-color: #f5f5f7;
-  color: #1d1d1f;
+  color-scheme: dark;
+  background-color: #1d1d1f;
+  color: #f5f5f7;
 }
 
 /* ASUS-branded theme for ASUS motherboard hardware pages. */
