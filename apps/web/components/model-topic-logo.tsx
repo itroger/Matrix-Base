@@ -4,12 +4,13 @@ import type { ModelTopic } from "../lib/model-topics";
 
 const LOGO_META: Record<
   ModelTopic,
-  { src: string; alt: string; sizeClass: string }
+  { src: string; alt: string; sizeClass: string; darkInvert?: boolean }
 > = {
   openai: {
     src: "/logos/openai.svg",
     alt: "OpenAI official logo",
     sizeClass: "h-16 w-16",
+    darkInvert: true,
   },
   google: {
     src: "/logos/google.svg",
@@ -20,6 +21,7 @@ const LOGO_META: Record<
     src: "/logos/anthropic.svg",
     alt: "Anthropic official logo",
     sizeClass: "h-16 w-16",
+    darkInvert: true,
   },
   meta: {
     src: "/logos/meta.svg",
@@ -30,6 +32,7 @@ const LOGO_META: Record<
     src: "/logos/moonshot.svg",
     alt: "Moonshot AI official logo",
     sizeClass: "h-16 w-16",
+    darkInvert: true,
   },
   deepseek: {
     src: "/logos/deepseek.svg",
@@ -40,16 +43,18 @@ const LOGO_META: Record<
     src: "/logos/z-ai.svg",
     alt: "Z.AI official logo",
     sizeClass: "h-16 w-16",
+    darkInvert: true,
   },
   minimax: {
     src: "/logos/minimax.svg",
     alt: "MiniMax official logo",
     sizeClass: "h-16 w-16",
   },
-  grok: {
-    src: "/logos/grok.svg",
-    alt: "Grok official logo",
+  xai: {
+    src: "/logos/xai.svg",
+    alt: "xAI official logo",
     sizeClass: "h-16 w-16",
+    darkInvert: true,
   },
 };
 
@@ -60,7 +65,7 @@ export function ModelTopicLogo({
   topic: ModelTopic;
   className?: string;
 }) {
-  const { src, alt, sizeClass } = LOGO_META[topic];
+  const { src, alt, sizeClass, darkInvert } = LOGO_META[topic];
   return (
     <Image
       src={src}
@@ -68,7 +73,12 @@ export function ModelTopicLogo({
       width={96}
       height={96}
       unoptimized
-      className={cn(sizeClass, "object-contain", className)}
+      className={cn(
+        sizeClass,
+        "object-contain",
+        darkInvert && "dark:invert",
+        className,
+      )}
     />
   );
 }

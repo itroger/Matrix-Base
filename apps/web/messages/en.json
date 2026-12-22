@@ -26,6 +26,9 @@
     "brandsHeading": "Hardware Brand Hubs",
     "brandsSubheading": "Jump directly into dedicated vendor specification catalogs.",
     "brandsAria": "Hardware brand hubs",
+    "modelsHeading": "AI Model Hubs",
+    "modelsSubheading": "Jump directly into open-weight and closed-source AI model catalogs by lab.",
+    "modelsAria": "AI model hubs",
     "assistantEyebrow": "Grounded Q&A with Citations",
     "assistantTitle": "Need fast comparisons or spec lookups?",
     "assistantDescription": "Ask the MatrixBase AI Assistant for precise answers grounded strictly in verified published records with citations.",
@@ -477,9 +480,9 @@
         "name": "MiniMax",
         "description": "MiniMax M series ultra-long-context reasoning, coding, and multimodal open-weights models."
       },
-      "grok": {
-        "name": "Grok",
-        "description": "xAI's Grok family of real-time reasoning, coding, and multimodal models."
+      "xai": {
+        "name": "xAI",
+        "description": "Grok family of real-time reasoning, coding, and multimodal models."
       }
     }
   }

@@ -9,7 +9,7 @@ export const MODEL_TOPICS = [
   "deepseek",
   "z-ai",
   "minimax",
-  "grok",
+  "xai",
 ] as const;
 
 export type ModelTopic = (typeof MODEL_TOPICS)[number];
@@ -70,8 +70,8 @@ export const MODEL_TOPIC_META: Record<ModelTopic, ModelTopicMeta> = {
     badgeClass: "bg-[#F23F5D]/12 text-[#F23F5D] border-[#F23F5D]/25",
     cardClass: "hover:border-[#F23F5D]/50",
   },
-  grok: {
-    label: "Grok",
+  xai: {
+    label: "xAI",
     accent: "#111827",
     badgeClass: "bg-foreground/10 text-foreground border-foreground/20",
     cardClass: "hover:border-foreground/50",
@@ -87,7 +87,7 @@ const DEVELOPER_ALIASES: Record<ModelTopic, readonly string[]> = {
   deepseek: ["deepseek"],
   "z-ai": ["z.ai", "z-ai", "zhipu", "zhipu ai", "智谱"],
   minimax: ["minimax", "mini-max", "稀宇"],
-  grok: ["grok", "xai", "x.ai"],
+  xai: ["xai", "x.ai", "grok"],
 };
 
 export function isModelTopic(value: string): value is ModelTopic {

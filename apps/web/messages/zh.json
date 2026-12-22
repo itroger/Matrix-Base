@@ -26,6 +26,9 @@
     "brandsHeading": "硬件品牌专区",
     "brandsSubheading": "直达主流芯片与硬件厂商的专属规格目录。",
     "brandsAria": "硬件品牌专区",
+    "modelsHeading": "AI 模型专区",
+    "modelsSubheading": "直达主流 AI 厂商的开源与闭源模型目录。",
+    "modelsAria": "AI 模型专区",
     "assistantEyebrow": "基于已发布资料的智能问答",
     "assistantTitle": "需要快速对比或检索规格？",
     "assistantDescription": "向 MatrixBase AI 智能助手提问，获取严格基于已发布记录并附带引用来源的精准回答。",
@@ -477,9 +480,9 @@
         "name": "MiniMax",
         "description": "MiniMax M 系列超长上下文推理、编程与多模态开放权重模型。"
       },
-      "grok": {
-        "name": "Grok",
-        "description": "xAI 打造的 Grok 系列实时推理、编程与多模态大模型。"
+      "xai": {
+        "name": "xAI",
+        "description": "Grok 系列实时推理、编程与多模态大模型。"
       }
     }
   }

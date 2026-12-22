@@ -1762,7 +1762,7 @@ export const MODEL_TOPIC_CATALOG: Record<ModelTopic, CatalogModelItem[]> = {
     },
   ]),
 
-  grok: toCatalogItems([
+  xai: toCatalogItems([
     {
       slug: "grok-4",
       name: "Grok 4",

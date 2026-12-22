@@ -23,7 +23,6 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
@@ -73,7 +72,7 @@ function ModelsCatalogTable({
   onSortingChange,
   noMatchLabel,
 }: {
-  title: string;
+  title?: string;
   rows: ModelVariantRow[];
   columns: ColumnDef<typeof features, ModelVariantRow, unknown>[];
   sorting: SortingState;
@@ -94,12 +93,14 @@ function ModelsCatalogTable({
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center gap-2.5">
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <Badge variant="secondary" className="tabular-nums">
-          {rows.length}
-        </Badge>
-      </div>
+      {title && (
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+          <Badge variant="secondary" className="tabular-nums">
+            {rows.length}
+          </Badge>
+        </div>
+      )}
       <Card className="overflow-hidden">
         <Table>
           <TableHeader>
@@ -209,6 +210,10 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     "sort",
     parseAsString.withDefault("releasedAt:desc"),
   );
+  const [modelType, setModelType] = useQueryState(
+    "type",
+    parseAsString.withDefault("closed"),
+  );
 
   const { closedSourceRows, openSourceRows } = useMemo(() => {
     const closed: ModelVariantRow[] = [];
@@ -261,12 +266,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
         columnHelper.accessor("modelName", {
           header: t("colModel"),
           cell: (info) => (
-            <Link
-              href={`/models/${info.row.original.modelSlug}`}
-              className="font-semibold text-primary hover:underline"
-            >
-              {info.getValue()}
-            </Link>
+            <span className="font-semibold">{info.getValue()}</span>
           ),
         }),
         columnHelper.accessor("variantName", {
@@ -320,6 +320,73 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     const next = typeof updater === "function" ? updater(sorting) : updater;
     void setSortParam(serializeSortState(next));
   };
+
+  const hasBoth = closedSourceRows.length > 0 && openSourceRows.length > 0;
+  const activeType = modelType === "open" ? "open" : "closed";
+
+  if (hasBoth) {
+    return (
+      <div className="mt-8 space-y-4">
+        <div
+          role="tablist"
+          className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/50 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeType === "closed"}
+            onClick={() => void setModelType("closed")}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
+              activeType === "closed"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span>{t("closedSourceModels")}</span>
+            <Badge variant="secondary" className="tabular-nums">
+              {closedSourceRows.length}
+            </Badge>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeType === "open"}
+            onClick={() => void setModelType("open")}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
+              activeType === "open"
+                ? "bg-background text-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span>{t("openSourceModels")}</span>
+            <Badge variant="secondary" className="tabular-nums">
+              {openSourceRows.length}
+            </Badge>
+          </button>
+        </div>
+
+        {activeType === "closed" ? (
+          <ModelsCatalogTable
+            rows={closedSourceRows}
+            columns={closedSourceColumns}
+            sorting={sorting}
+            onSortingChange={handleSortingChange}
+            noMatchLabel={t("noMatch")}
+          />
+        ) : (
+          <ModelsCatalogTable
+            rows={openSourceRows}
+            columns={openSourceColumns}
+            sorting={sorting}
+            onSortingChange={handleSortingChange}
+            noMatchLabel={t("noMatch")}
+          />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8 space-y-8">
