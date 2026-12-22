@@ -88,7 +88,7 @@ bun run ops:stress
 bun run ops:soak
 ```
 
-For Matrix-Agent local text generation, set `AI_ASSISTANT_BASE_URL=http://127.0.0.1:8081/v1`, `AI_ASSISTANT_API_KEY=local-mlx`, and `AI_MODEL` to the loaded ID from `GET /v1/models` in the root `.env`. Restart the API after changes. This selects Chat Completions for the assistant only. The local service can take over a minute, so set `AI_ASSISTANT_TIMEOUT_MS=180000` for slow inference. Unset the assistant URL to return to the default Responses API.
+For Matrix-Agent local text generation, set `AI_ASSISTANT_BASE_URL=http://127.0.0.1:8081/v1`, `AI_ASSISTANT_API_KEY=local-mlx`, and `AI_MODEL` to the loaded ID from `GET /v1/models` in the root `.env`. Restart the API after changes. This overrides the Responses API endpoint for the assistant only. The local service can take over a minute, so set `AI_ASSISTANT_TIMEOUT_MS=180000` for slow inference. Unset the assistant URL to return to the default `AI_BASE_URL` / OpenAI Responses API.
 
 For Matrix-Agent embeddings, set `EMBEDDING_PROVIDER=matrix-agent` in the root `.env`. The defaults are `AI_EMBEDDING_BASE_URL=http://127.0.0.1:8084/v1` and `AI_EMBEDDING_MODEL=mlx-community/embeddinggemma-2-8bit`. The service uses a separate optional `AI_EMBEDDING_API_KEY`. Run `bun run semantic:reindex` and restart the API and any running workers when switching providers. This replaces the derived index after all vectors validate. The default Matrix-Agent model supplements empty keyword searches with cosine similarity ≥ 0.72. The dedicated semantic endpoint still returns ranked neighbors without that cutoff. If the embedding service is offline, keyword search stays available and reindexing fails without writing hash vectors.
 

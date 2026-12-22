@@ -327,8 +327,8 @@ export function createAssistantServiceFromEnv(options: {
   onUsage?: (usage: AssistantUsage) => void;
 }): AssistantService {
   const env = options.env ?? Bun.env;
-  const chatURL = env.AI_ASSISTANT_BASE_URL?.trim();
-  const apiKey = chatURL
+  const assistantURL = env.AI_ASSISTANT_BASE_URL?.trim();
+  const apiKey = assistantURL
     ? env.AI_ASSISTANT_API_KEY
     : (env.AI_API_KEY ?? env.OPENAI_API_KEY);
   if (!apiKey) {
@@ -336,7 +336,7 @@ export function createAssistantServiceFromEnv(options: {
   }
   const config = resolveAiRuntimeConfig(env);
   const timeout = Number(env.AI_ASSISTANT_TIMEOUT_MS || env.REQUEST_TIMEOUT_MS);
-  const baseURL = chatURL || env.AI_BASE_URL;
+  const baseURL = assistantURL || env.AI_BASE_URL;
   const provider = createOpenAI({
     apiKey,
     ...(baseURL ? { baseURL } : {}),
@@ -349,7 +349,7 @@ export function createAssistantServiceFromEnv(options: {
     });
   return createAssistantService({
     search: options.search,
-    optimizeLocal: Boolean(chatURL),
+    optimizeLocal: Boolean(assistantURL),
     model: modelId,
     pricing: {
       inputCostPer1M: config.inputCostPer1M,
@@ -357,13 +357,13 @@ export function createAssistantServiceFromEnv(options: {
     },
     onUsage,
     generate: createAiSdkGenerator({
-      ...(chatURL
+      ...(assistantURL
         ? {
             timeoutMs:
               Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 30_000,
           }
         : {}),
-      model: chatURL ? provider.chat(modelId) : provider(modelId),
+      model: provider.responses(modelId),
       maxOutputTokens: config.maxOutputTokens,
     }),
   });

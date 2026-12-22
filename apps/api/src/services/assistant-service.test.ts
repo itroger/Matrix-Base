@@ -210,7 +210,7 @@ test("assistant reports model token usage and estimated cost for cited answers",
   ]);
 });
 
-test("Matrix-Agent uses Chat Completions with its own credentials", async () => {
+test("Matrix-Agent uses Responses API with its own credentials", async () => {
   const requests: string[] = [];
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -223,13 +223,31 @@ test("Matrix-Agent uses Chat Completions with its own credentials", async () => 
         body.model,
       );
       return Response.json({
-        choices: [
+        id: "resp_1",
+        object: "response",
+        created_at: 1700000000,
+        model: body.model,
+        status: "completed",
+        output: [
           {
-            index: 0,
-            message: { role: "assistant", content: "Stacked DRAM [1]." },
-            finish_reason: "stop",
+            id: "msg_1",
+            type: "message",
+            role: "assistant",
+            status: "completed",
+            content: [
+              {
+                type: "output_text",
+                text: "Stacked DRAM [1].",
+                annotations: [],
+              },
+            ],
           },
         ],
+        usage: {
+          input_tokens: 10,
+          output_tokens: 5,
+          total_tokens: 15,
+        },
       });
     },
   });
@@ -250,7 +268,7 @@ test("Matrix-Agent uses Chat Completions with its own credentials", async () => 
     });
     expect((await assistant.ask("HBM")).grounded).toBe(true);
     expect(requests).toEqual([
-      "/v1/chat/completions",
+      "/v1/responses",
       "Bearer local-mlx",
       "local-model",
     ]);
