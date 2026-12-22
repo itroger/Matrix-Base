@@ -1,43 +1,22 @@
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowLeft } from "lucide-react";
+import { cn } from "@matrixbase/ui/lib/utils";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { HardwareTopicLogo } from "../../../components/hardware-topic-logo";
-import { IntelCpuCatalog } from "../../../components/intel-cpu-catalog";
-import { fetchCatalogCpus } from "../../../lib/api";
+import { INTEL_TOPICS, type IntelTopic } from "../../../lib/hardware-topics";
 
 export const dynamic = "force-dynamic";
 
+const INTEL_TOPIC_STYLES: Record<IntelTopic, string> = {
+  cpu: "from-[#0071C5]/25",
+  "arc-b": "from-[#00C7FD]/20",
+  "arc-b-pro": "from-sky-500/20",
+};
+
 export default async function HardwareIntelPage() {
   const t = await getTranslations("Hardware");
-  const result = await fetchCatalogCpus();
-  const intelCpus =
-    result.status === "ok"
-      ? result.data.filter(
-          (item) => item.manufacturer.slug.toLowerCase() === "intel",
-        )
-      : [];
-  const leadCpu = intelCpus[0];
-
-  const platformHighlights = leadCpu
-    ? [
-        {
-          label: t("intelPlatform.architecture"),
-          value: leadCpu.architecture.name,
-        },
-        { label: t("intelPlatform.socket"), value: leadCpu.specs.socket },
-        { label: t("intelPlatform.process"), value: leadCpu.specs.processNode },
-        {
-          label: t("intelPlatform.memory"),
-          value: leadCpu.specs.memorySupport,
-        },
-        {
-          label: t("intelPlatform.npu"),
-          value: `${leadCpu.specs.npuTops} TOPS`,
-        },
-      ]
-    : [];
 
   return (
     <div className="intel-theme min-h-screen bg-[#040C18] text-white">
@@ -95,50 +74,44 @@ export default async function HardwareIntelPage() {
             </div>
           </section>
 
-          <section aria-label={t("intel15thGenTitle")} className="mt-10">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3">
-                <span className="h-1 w-8 bg-[#0071C5]" aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#00C7FD]">
-                  {t("intel15thGenEyebrow")}
-                </span>
-              </div>
-              <h2 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
-                {t("intel15thGenTitle")}
-              </h2>
-              <p className="max-w-3xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                {t("intel15thGenDescription")}
-              </p>
-            </div>
-
-            {platformHighlights.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {platformHighlights.map((item) => (
-                  <Card
-                    key={item.label}
-                    className="rounded-sm border-[#1D3557] bg-[#0A192F]/85 p-4"
-                  >
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      {item.label}
+          <section
+            aria-label={t("topic.intel.name")}
+            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {INTEL_TOPICS.map((topic) => (
+              <Link
+                key={topic}
+                href={`/hardware/intel/${topic}`}
+                className="group rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#00C7FD]"
+              >
+                <Card
+                  className={cn(
+                    "relative flex h-full flex-col overflow-hidden rounded-sm border border-[#1D3557] bg-gradient-to-br via-[#0A192F] to-[#0A192F] p-6 text-white transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#00C7FD] group-hover:shadow-[0_16px_40px_-20px_rgba(0,199,253,0.45)]",
+                    INTEL_TOPIC_STYLES[topic],
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute right-0 top-0 h-24 w-24 bg-[#0071C5]/15 blur-2xl transition-colors group-hover:bg-[#00C7FD]/25"
+                  />
+                  <div className="relative flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-2xl font-black tracking-tight text-white">
+                        {t(`intelTopic.${topic}.name`)}
+                      </h2>
+                      <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
+                        {t(`intelTopic.${topic}.description`)}
+                      </p>
                     </div>
-                    <div className="mt-1.5 text-base font-bold tracking-tight text-[#00C7FD]">
-                      {item.value}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : null}
-
-            {result.status === "unavailable" ? (
-              <Card className="mt-8 rounded-sm border-[#1D3557] bg-[#0A192F]/90 p-8 text-white">
-                <h3 className="text-lg font-bold">{t("unavailableTitle")}</h3>
-                <p className="mt-2 text-sm text-slate-400">
-                  {t("unavailableBody")}
-                </p>
-              </Card>
-            ) : (
-              <IntelCpuCatalog cpus={intelCpus} />
-            )}
+                    <ArrowUpRight
+                      className="mt-1 shrink-0 text-slate-500 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#00C7FD]"
+                      size={20}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Card>
+              </Link>
+            ))}
           </section>
         </div>
       </main>

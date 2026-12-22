@@ -250,7 +250,24 @@
     "launchPriceColumn": "Launch Price",
     "nvidiaOfficialLink": "NVIDIA Product Page",
     "rayTracingCores": "RT Cores",
-    "intelTopicsDescription": "Intel desktop processors and AI PC computing platforms.",
+    "intelTopicsDescription": "Intel desktop processors, Arc B gaming graphics, and Arc B Pro workstation GPUs.",
+    "backToIntelTopics": "Back",
+    "intelTopicEmptyBody": "No published {topic} hardware records yet.",
+    "intelOfficialLink": "Intel Product Page",
+    "intelTopic": {
+      "cpu": {
+        "name": "CPU",
+        "description": "Intel 15th Gen Core Ultra 200S desktop processors built on Arrow Lake-S and the LGA 1851 platform."
+      },
+      "arc-b": {
+        "name": "Arc B",
+        "description": "Xe2 (Battlemage) consumer discrete graphics cards for modern gaming and AI acceleration."
+      },
+      "arc-b-pro": {
+        "name": "Arc B Pro",
+        "description": "Intel Arc Pro B-Series workstation graphics engineered for local AI inference and pro workflows."
+      }
+    },
     "intel15thGenEyebrow": "Intel Core Ultra 200S Series",
     "intel15thGenTitle": "Intel 15th Gen Desktop CPUs",
     "intel15thGenDescription": "Next-generation desktop processors built on the Arrow Lake-S architecture and LGA 1851 platform with an integrated NPU.",
@@ -272,7 +289,24 @@
       "npu": "NPU",
       "power": "Base / Turbo Power"
     },
-    "amdTopicsDescription": "AMD Ryzen desktop processors and high-performance computing platforms.",
+    "amdTopicsDescription": "AMD Ryzen desktop processors, Radeon gaming graphics, and workstation AI platforms.",
+    "backToAmdTopics": "Back",
+    "amdTopicEmptyBody": "No published {topic} hardware records yet.",
+    "amdOfficialLink": "AMD Product Page",
+    "amdTopic": {
+      "ryzen-9000": {
+        "name": "Ryzen 9000",
+        "description": "Full lineup of Zen 5 consumer desktop processors on the Socket AM5 platform."
+      },
+      "radeon-rx-9000": {
+        "name": "Radeon RX 9000",
+        "description": "RDNA 4 consumer gaming graphics cards with full ASUS partner series specifications."
+      },
+      "radeon-ai-pro-r9000": {
+        "name": "Radeon AI PRO R9000",
+        "description": "Workstation-class RDNA 4 graphics cards engineered for local AI development and inference."
+      }
+    },
     "amdRyzen9000Eyebrow": "AMD Ryzen 9000 Series",
     "amdRyzen9000Title": "AMD Ryzen 9000 Consumer Desktop CPUs",
     "amdRyzen9000Description": "Next-generation desktop processors built on the Zen 5 architecture and Socket AM5 platform, including 2nd-gen 3D V-Cache X3D flagships.",

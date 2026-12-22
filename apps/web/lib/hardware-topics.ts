@@ -83,6 +83,82 @@ export function filterGpusByNvidiaTopic(
   );
 }
 
+export const AMD_TOPICS = [
+  "ryzen-9000",
+  "radeon-rx-9000",
+  "radeon-ai-pro-r9000",
+] as const;
+
+export type AmdTopic = (typeof AMD_TOPICS)[number];
+export type AmdGpuTopic = Exclude<AmdTopic, "ryzen-9000">;
+
+export function isAmdTopic(value: string): value is AmdTopic {
+  return (AMD_TOPICS as readonly string[]).includes(value);
+}
+
+export function classifyAmdName(value: string): AmdGpuTopic {
+  const text = value.trim().toLowerCase();
+  if (
+    text.includes("ai pro") ||
+    text.includes("ai-pro") ||
+    text.includes("r9700") ||
+    text.includes("r9000")
+  ) {
+    return "radeon-ai-pro-r9000";
+  }
+  return "radeon-rx-9000";
+}
+
+export function classifyAmdGpu(item: CatalogGpuItem): AmdGpuTopic {
+  return classifyAmdName(`${item.hardware.name} ${item.hardware.slug}`);
+}
+
+export function filterGpusByAmdTopic(
+  items: readonly CatalogGpuItem[],
+  topic: AmdGpuTopic,
+): CatalogGpuItem[] {
+  return filterGpusByTopic(items, "amd").filter(
+    (item) => classifyAmdGpu(item) === topic,
+  );
+}
+
+export const INTEL_TOPICS = ["cpu", "arc-b", "arc-b-pro"] as const;
+
+export type IntelTopic = (typeof INTEL_TOPICS)[number];
+export type IntelGpuTopic = Exclude<IntelTopic, "cpu">;
+
+export function isIntelTopic(value: string): value is IntelTopic {
+  return (INTEL_TOPICS as readonly string[]).includes(value);
+}
+
+export function classifyIntelName(value: string): IntelGpuTopic {
+  const text = value.trim().toLowerCase();
+  if (
+    text.includes("arc pro") ||
+    text.includes("arc-pro") ||
+    text.includes("arc b pro") ||
+    text.includes("arc-b-pro") ||
+    text.includes("pro b") ||
+    text.includes("pro-b")
+  ) {
+    return "arc-b-pro";
+  }
+  return "arc-b";
+}
+
+export function classifyIntelGpu(item: CatalogGpuItem): IntelGpuTopic {
+  return classifyIntelName(`${item.hardware.name} ${item.hardware.slug}`);
+}
+
+export function filterGpusByIntelTopic(
+  items: readonly CatalogGpuItem[],
+  topic: IntelGpuTopic,
+): CatalogGpuItem[] {
+  return filterGpusByTopic(items, "intel").filter(
+    (item) => classifyIntelGpu(item) === topic,
+  );
+}
+
 export function formatDataCenterFp4Tops(
   aiTops: number,
   densePflops?: number,

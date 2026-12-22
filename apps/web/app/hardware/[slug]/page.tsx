@@ -20,6 +20,10 @@ import {
   formatOptional,
 } from "../../../lib/api";
 import {
+  classifyAmdGpu,
+  classifyAmdName,
+  classifyIntelGpu,
+  classifyIntelName,
   classifyNvidiaGpu,
   classifyNvidiaName,
   formatDataCenterFp4Tops,
@@ -48,22 +52,48 @@ export default async function HardwareDetailPage({
       ? result.data.manufacturer.slug.trim().toLowerCase()
       : slug.toLowerCase().startsWith("nvidia-")
         ? "nvidia"
-        : "";
+        : slug.toLowerCase().startsWith("amd-")
+          ? "amd"
+          : slug.toLowerCase().startsWith("intel-")
+            ? "intel"
+            : "";
   const backHref =
     result.status === "ok" && manufacturerSlug === "nvidia"
       ? `/hardware/nvidia/${classifyNvidiaGpu(result.data)}`
-      : isHardwareTopic(manufacturerSlug)
-        ? `/hardware/${manufacturerSlug}`
-        : slug.toLowerCase().startsWith("nvidia-")
-          ? `/hardware/nvidia/${classifyNvidiaName(slug)}`
-          : "/hardware";
+      : result.status === "ok" && manufacturerSlug === "amd"
+        ? `/hardware/amd/${classifyAmdGpu(result.data)}`
+        : result.status === "ok" && manufacturerSlug === "intel"
+          ? `/hardware/intel/${classifyIntelGpu(result.data)}`
+          : isHardwareTopic(manufacturerSlug)
+            ? `/hardware/${manufacturerSlug}`
+            : slug.toLowerCase().startsWith("nvidia-")
+              ? `/hardware/nvidia/${classifyNvidiaName(slug)}`
+              : slug.toLowerCase().startsWith("amd-")
+                ? `/hardware/amd/${classifyAmdName(slug)}`
+                : slug.toLowerCase().startsWith("intel-")
+                  ? `/hardware/intel/${classifyIntelName(slug)}`
+                  : "/hardware";
 
   if (result.status === "unavailable") {
+    const isUnavailableAmd = manufacturerSlug === "amd";
+    const isUnavailableIntel = manufacturerSlug === "intel";
     return (
-      <div className="nvidia-theme min-h-screen bg-black text-white">
+      <div
+        className={
+          isUnavailableIntel
+            ? "intel-theme min-h-screen bg-[#040C18] text-white"
+            : isUnavailableAmd
+              ? "amd-theme min-h-screen bg-black text-white"
+              : "nvidia-theme min-h-screen bg-black text-white"
+        }
+      >
         <main
           id="main-content"
-          className="relative isolate overflow-hidden bg-black"
+          className={
+            isUnavailableIntel
+              ? "relative isolate overflow-hidden bg-[#040C18]"
+              : "relative isolate overflow-hidden bg-black"
+          }
         >
           <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
             <Link
@@ -71,14 +101,23 @@ export default async function HardwareDetailPage({
               className={buttonVariants({
                 variant: "ghost",
                 size: "sm",
-                className:
-                  "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
+                className: isUnavailableIntel
+                  ? "-ml-2.5 text-slate-400 hover:bg-white/5 hover:text-[#00C7FD]"
+                  : isUnavailableAmd
+                    ? "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#ED1C24]"
+                    : "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
               })}
             >
               <ArrowLeft size={14} aria-hidden="true" />
               {t("backToHardware")}
             </Link>
-            <Card className="mt-8 rounded-sm border-white/10 bg-[#1a1a1a] p-8 text-white">
+            <Card
+              className={
+                isUnavailableIntel
+                  ? "mt-8 rounded-sm border-[#1D3557] bg-[#0A192F]/90 p-8 text-white"
+                  : "mt-8 rounded-sm border-white/10 bg-[#1a1a1a] p-8 text-white"
+              }
+            >
               <h1 className="text-xl font-bold">
                 {t("detailUnavailableTitle")}
               </h1>
@@ -102,9 +141,19 @@ export default async function HardwareDetailPage({
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
     manufacturer.name.toLowerCase().includes("nvidia");
+  const isAmd =
+    manufacturer.slug.toLowerCase() === "amd" ||
+    manufacturer.name.toLowerCase().includes("amd");
+  const isIntel =
+    manufacturer.slug.toLowerCase() === "intel" ||
+    manufacturer.name.toLowerCase().includes("intel");
   const rawDisplayHardwareName = isNvidia
     ? stripLeadingBrand(hardware.displayName ?? hardware.name, "NVIDIA")
-    : (hardware.displayName ?? hardware.name);
+    : isAmd
+      ? stripLeadingBrand(hardware.displayName ?? hardware.name, "AMD")
+      : isIntel
+        ? stripLeadingBrand(hardware.displayName ?? hardware.name, "Intel")
+        : (hardware.displayName ?? hardware.name);
   const displayHardwareName = rawDisplayHardwareName.replace(/\s+SXM$/i, "");
   const displayArchitectureName = isNvidia
     ? stripLeadingBrand(architecture.name, "NVIDIA")
@@ -180,23 +229,50 @@ export default async function HardwareDetailPage({
   ];
 
   return (
-    <div className="nvidia-theme min-h-screen bg-black text-white">
+    <div
+      className={
+        isIntel
+          ? "intel-theme min-h-screen bg-[#040C18] text-white"
+          : isAmd
+            ? "amd-theme min-h-screen bg-black text-white"
+            : "nvidia-theme min-h-screen bg-black text-white"
+      }
+    >
       <main
         id="main-content"
-        className="relative isolate overflow-hidden bg-black"
+        className={
+          isIntel
+            ? "relative isolate overflow-hidden bg-[#040C18]"
+            : "relative isolate overflow-hidden bg-black"
+        }
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#76B900_1px,transparent_1px),linear-gradient(90deg,#76B900_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+          className={
+            isIntel
+              ? "pointer-events-none absolute inset-0 -z-10 opacity-[0.09] [background-image:linear-gradient(#0071C5_1px,transparent_1px),linear-gradient(90deg,#0071C5_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+              : isAmd
+                ? "pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#ED1C24_1px,transparent_1px),linear-gradient(90deg,#ED1C24_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+                : "pointer-events-none absolute inset-0 -z-10 opacity-[0.06] [background-image:linear-gradient(#76B900_1px,transparent_1px),linear-gradient(90deg,#76B900_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_80%)]"
+          }
         />
+        {isIntel ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#0071C5]/25 blur-[130px]"
+          />
+        ) : null}
         <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
           <Link
             href={backHref}
             className={buttonVariants({
               variant: "ghost",
               size: "sm",
-              className:
-                "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
+              className: isIntel
+                ? "-ml-2.5 text-slate-400 hover:bg-white/5 hover:text-[#00C7FD]"
+                : isAmd
+                  ? "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#ED1C24]"
+                  : "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
             })}
           >
             <ArrowLeft size={14} aria-hidden="true" />
@@ -205,15 +281,38 @@ export default async function HardwareDetailPage({
 
           <header className="mt-8 border-b border-white/10 pb-8">
             <div className="flex items-center gap-3">
-              <span className="h-1 w-10 bg-[#76B900]" aria-hidden="true" />
-              <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#76B900]">
+              <span
+                className={
+                  isIntel
+                    ? "h-1 w-10 bg-gradient-to-r from-[#0071C5] to-[#00C7FD]"
+                    : isAmd
+                      ? "h-1 w-10 bg-[#ED1C24]"
+                      : "h-1 w-10 bg-[#76B900]"
+                }
+                aria-hidden="true"
+              />
+              <span
+                className={
+                  isIntel
+                    ? "text-xs font-bold uppercase tracking-[0.24em] text-[#00C7FD]"
+                    : isAmd
+                      ? "text-xs font-bold uppercase tracking-[0.24em] text-[#ED1C24]"
+                      : "text-xs font-bold uppercase tracking-[0.24em] text-[#76B900]"
+                }
+              >
                 {manufacturer.name}
               </span>
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Badge
                 variant="secondary"
-                className="rounded-sm bg-[#76B900] text-black hover:bg-[#76B900]"
+                className={
+                  isIntel
+                    ? "rounded-sm bg-[#0071C5] text-white hover:bg-[#0071C5]"
+                    : isAmd
+                      ? "rounded-sm bg-[#ED1C24] text-white hover:bg-[#ED1C24]"
+                      : "rounded-sm bg-[#76B900] text-black hover:bg-[#76B900]"
+                }
               >
                 {manufacturer.name}
               </Badge>
@@ -239,9 +338,19 @@ export default async function HardwareDetailPage({
                   href={nvidiaUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-[#76B900]/60 px-3 py-1.5 text-xs font-semibold text-[#76B900] transition-colors hover:bg-[#76B900] hover:text-black"
+                  className={
+                    isIntel
+                      ? "inline-flex items-center gap-1.5 rounded-sm border border-[#00C7FD]/60 px-3 py-1.5 text-xs font-semibold text-[#00C7FD] transition-colors hover:bg-[#0071C5] hover:text-white"
+                      : isAmd
+                        ? "inline-flex items-center gap-1.5 rounded-sm border border-[#ED1C24]/60 px-3 py-1.5 text-xs font-semibold text-[#ED1C24] transition-colors hover:bg-[#ED1C24] hover:text-white"
+                        : "inline-flex items-center gap-1.5 rounded-sm border border-[#76B900]/60 px-3 py-1.5 text-xs font-semibold text-[#76B900] transition-colors hover:bg-[#76B900] hover:text-black"
+                  }
                 >
-                  {t("nvidiaOfficialLink")}
+                  {isIntel
+                    ? t("intelOfficialLink")
+                    : isAmd
+                      ? t("amdOfficialLink")
+                      : t("nvidiaOfficialLink")}
                   <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
               ) : null}
@@ -250,9 +359,21 @@ export default async function HardwareDetailPage({
               {gpuStats.map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-sm border border-white/10 bg-[#1a1a1a] px-4 py-3"
+                  className={
+                    isIntel
+                      ? "rounded-sm border border-[#1D3557] bg-[#0A192F]/85 px-4 py-3"
+                      : "rounded-sm border border-white/10 bg-[#1a1a1a] px-4 py-3"
+                  }
                 >
-                  <dt className="text-xs text-neutral-400">{stat.label}</dt>
+                  <dt
+                    className={
+                      isIntel
+                        ? "text-xs text-slate-400"
+                        : "text-xs text-neutral-400"
+                    }
+                  >
+                    {stat.label}
+                  </dt>
                   <dd className="mt-1 text-base font-semibold tabular-nums text-white">
                     {stat.value}
                   </dd>

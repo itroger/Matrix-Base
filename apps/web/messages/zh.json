@@ -250,7 +250,24 @@
     "launchPriceColumn": "首发价",
     "nvidiaOfficialLink": "NVIDIA 官网",
     "rayTracingCores": "光线追踪核心",
-    "intelTopicsDescription": "Intel 桌面处理器与 AI PC 计算平台。",
+    "intelTopicsDescription": "Intel 桌面处理器、Arc B 消费级显卡与 Arc B Pro 专业工作站显卡。",
+    "backToIntelTopics": "返回",
+    "intelTopicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
+    "intelOfficialLink": "Intel 官网",
+    "intelTopic": {
+      "cpu": {
+        "name": "CPU",
+        "description": "基于 Arrow Lake-S 架构与 LGA 1851 平台的 Intel 第 15 代 Core Ultra 200S 桌面处理器。"
+      },
+      "arc-b": {
+        "name": "Arc B",
+        "description": "基于 Xe2（Battlemage）架构的消费级独立显卡，面向高帧率游戏与 AI 加速。"
+      },
+      "arc-b-pro": {
+        "name": "Arc B Pro",
+        "description": "面向专业工作站、大显存本地 AI 推理与内容创作的 Intel Arc Pro B 系列显卡。"
+      }
+    },
     "intel15thGenEyebrow": "Intel Core Ultra 200S 系列",
     "intel15thGenTitle": "Intel 第 15 代桌面 CPU",
     "intel15thGenDescription": "基于 Arrow Lake-S 架构与 LGA 1851 平台的新一代桌面处理器，集成独立 NPU 与新一代核显。",
@@ -272,7 +289,24 @@
       "npu": "NPU",
       "power": "基础 / 睿频功耗"
     },
-    "amdTopicsDescription": "AMD 锐龙桌面处理器与高性能计算平台。",
+    "amdTopicsDescription": "AMD 锐龙桌面处理器、Radeon 消费级显卡与工作站 AI 计算平台。",
+    "backToAmdTopics": "返回",
+    "amdTopicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
+    "amdOfficialLink": "AMD 官网",
+    "amdTopic": {
+      "ryzen-9000": {
+        "name": "Ryzen 9000",
+        "description": "基于 Zen 5 架构与 AM5 平台的全系列消费级桌面处理器。"
+      },
+      "radeon-rx-9000": {
+        "name": "Radeon RX 9000",
+        "description": "基于 RDNA 4 架构的消费级游戏显卡，含华硕全系列显卡规格。"
+      },
+      "radeon-ai-pro-r9000": {
+        "name": "Radeon AI PRO R9000",
+        "description": "面向本地 AI 开发、大模型推理与专业工作站的 Radeon AI PRO 显卡。"
+      }
+    },
     "amdRyzen9000Eyebrow": "AMD Ryzen 9000 系列",
     "amdRyzen9000Title": "AMD Ryzen 9000 消费级桌面 CPU",
     "amdRyzen9000Description": "基于 Zen 5 架构与 AM5 平台的新一代桌面处理器，涵盖全系 X3D 3D V-Cache 旗舰与主流型号。",

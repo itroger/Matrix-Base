@@ -1,43 +1,22 @@
 import { buttonVariants } from "@matrixbase/ui/components/button";
 import { Card } from "@matrixbase/ui/components/card";
-import { ArrowLeft } from "lucide-react";
+import { cn } from "@matrixbase/ui/lib/utils";
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { AmdCpuCatalog } from "../../../components/amd-cpu-catalog";
 import { HardwareTopicLogo } from "../../../components/hardware-topic-logo";
-import { fetchCatalogCpus } from "../../../lib/api";
+import { AMD_TOPICS, type AmdTopic } from "../../../lib/hardware-topics";
 
 export const dynamic = "force-dynamic";
 
+const AMD_TOPIC_STYLES: Record<AmdTopic, string> = {
+  "ryzen-9000": "from-[#ED1C24]/25",
+  "radeon-rx-9000": "from-[#ED1C24]/18",
+  "radeon-ai-pro-r9000": "from-rose-600/20",
+};
+
 export default async function HardwareAmdPage() {
   const t = await getTranslations("Hardware");
-  const result = await fetchCatalogCpus();
-  const amdCpus =
-    result.status === "ok"
-      ? result.data.filter(
-          (item) => item.manufacturer.slug.toLowerCase() === "amd",
-        )
-      : [];
-  const leadCpu = amdCpus[0];
-
-  const platformHighlights = leadCpu
-    ? [
-        {
-          label: t("amdPlatform.architecture"),
-          value: leadCpu.architecture.name,
-        },
-        { label: t("amdPlatform.socket"), value: leadCpu.specs.socket },
-        { label: t("amdPlatform.process"), value: leadCpu.specs.processNode },
-        {
-          label: t("amdPlatform.memory"),
-          value: leadCpu.specs.memorySupport,
-        },
-        {
-          label: t("amdPlatform.pcie"),
-          value: "PCIe 5.0",
-        },
-      ]
-    : [];
 
   return (
     <div className="amd-theme min-h-screen bg-black text-white">
@@ -51,11 +30,7 @@ export default async function HardwareAmdPage() {
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#ED1C24]/20 blur-[130px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -left-32 top-48 -z-10 h-[20rem] w-[20rem] rounded-full bg-[#ED1C24]/10 blur-[120px]"
+          className="pointer-events-none absolute -right-40 -top-40 -z-10 h-[28rem] w-[28rem] rounded-full bg-[#ED1C24]/20 blur-[120px]"
         />
 
         <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
@@ -92,50 +67,44 @@ export default async function HardwareAmdPage() {
             </div>
           </section>
 
-          <section aria-label={t("amdRyzen9000Title")} className="mt-10">
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-3">
-                <span className="h-1 w-8 bg-[#ED1C24]" aria-hidden="true" />
-                <span className="text-xs font-bold uppercase tracking-[0.24em] text-[#ED1C24]">
-                  {t("amdRyzen9000Eyebrow")}
-                </span>
-              </div>
-              <h2 className="mt-1 text-3xl font-black tracking-tight text-white sm:text-4xl">
-                {t("amdRyzen9000Title")}
-              </h2>
-              <p className="max-w-3xl text-sm leading-relaxed text-neutral-300 sm:text-base">
-                {t("amdRyzen9000Description")}
-              </p>
-            </div>
-
-            {platformHighlights.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {platformHighlights.map((item) => (
-                  <Card
-                    key={item.label}
-                    className="rounded-sm border-white/10 bg-[#161616] p-4"
-                  >
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                      {item.label}
+          <section
+            aria-label={t("topic.amd.name")}
+            className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
+            {AMD_TOPICS.map((topic) => (
+              <Link
+                key={topic}
+                href={`/hardware/amd/${topic}`}
+                className="group rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-[#ED1C24]"
+              >
+                <Card
+                  className={cn(
+                    "relative flex h-full flex-col overflow-hidden rounded-sm border border-white/10 bg-gradient-to-br via-[#161616] to-[#161616] p-6 text-white transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[#ED1C24] group-hover:shadow-[0_16px_40px_-20px_rgba(237,28,36,0.55)]",
+                    AMD_TOPIC_STYLES[topic],
+                  )}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="absolute right-0 top-0 h-24 w-24 bg-[#ED1C24]/10 blur-2xl transition-colors group-hover:bg-[#ED1C24]/25"
+                  />
+                  <div className="relative flex items-start justify-between gap-4">
+                    <div>
+                      <h2 className="text-2xl font-black tracking-tight text-white">
+                        {t(`amdTopic.${topic}.name`)}
+                      </h2>
+                      <p className="mt-2 max-w-xl text-sm leading-relaxed text-neutral-400">
+                        {t(`amdTopic.${topic}.description`)}
+                      </p>
                     </div>
-                    <div className="mt-1.5 text-base font-bold tracking-tight text-[#ff5a60]">
-                      {item.value}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            ) : null}
-
-            {result.status === "unavailable" ? (
-              <Card className="mt-8 rounded-sm border-white/10 bg-[#161616] p-8 text-white">
-                <h3 className="text-lg font-bold">{t("unavailableTitle")}</h3>
-                <p className="mt-2 text-sm text-neutral-400">
-                  {t("unavailableBody")}
-                </p>
-              </Card>
-            ) : (
-              <AmdCpuCatalog cpus={amdCpus} />
-            )}
+                    <ArrowUpRight
+                      className="mt-1 shrink-0 text-neutral-500 transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#ED1C24]"
+                      size={20}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Card>
+              </Link>
+            ))}
           </section>
         </div>
       </main>

@@ -523,6 +523,401 @@ const ASUS_SERIES_BY_MODEL: Record<string, readonly AsusSeriesSeed[]> = {
   ],
 };
 
+const AMD_STANDARD_INTERFACES = "3× DisplayPort 2.1a, 1× HDMI 2.1b";
+const AMD_DUAL_INTERFACES = "2× DisplayPort 2.1a, 1× HDMI 2.1b";
+
+const AMD_RDNA4_GPUS = [
+  {
+    slug: "amd-radeon-rx-9070-xt",
+    name: "AMD Radeon RX 9070 XT",
+    displayName: "AMD Radeon RX 9070 XT",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html",
+    launchPrice: "$599",
+    sortOrder: 1,
+    memoryBytes: 16 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 256,
+    bandwidthGBps: 640,
+    baseClockMHz: 2400,
+    boostClockMHz: 2970,
+    boardPowerW: 304,
+    shaderCores: 4096,
+    aiTops: 1557,
+    rayTracingCores: 64,
+  },
+  {
+    slug: "amd-radeon-rx-9070",
+    name: "AMD Radeon RX 9070",
+    displayName: "AMD Radeon RX 9070",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070.html",
+    launchPrice: "$549",
+    sortOrder: 2,
+    memoryBytes: 16 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 256,
+    bandwidthGBps: 640,
+    baseClockMHz: 2070,
+    boostClockMHz: 2520,
+    boardPowerW: 220,
+    shaderCores: 3584,
+    aiTops: 1165,
+    rayTracingCores: 56,
+  },
+  {
+    slug: "amd-radeon-rx-9070-gre",
+    name: "AMD Radeon RX 9070 GRE",
+    displayName: "AMD Radeon RX 9070 GRE",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070-gre.html",
+    launchPrice: "¥4,199",
+    sortOrder: 3,
+    memoryBytes: 12 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 192,
+    bandwidthGBps: 432,
+    baseClockMHz: 2220,
+    boostClockMHz: 2790,
+    boardPowerW: 220,
+    shaderCores: 3072,
+    aiTops: 1071,
+    rayTracingCores: 48,
+  },
+  {
+    slug: "amd-radeon-rx-9060-xt-16gb",
+    name: "AMD Radeon RX 9060 XT 16GB",
+    displayName: "AMD Radeon RX 9060 XT 16GB",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html",
+    launchPrice: "$349",
+    sortOrder: 4,
+    memoryBytes: 16 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 128,
+    bandwidthGBps: 320,
+    baseClockMHz: 2530,
+    boostClockMHz: 3130,
+    boardPowerW: 160,
+    shaderCores: 2048,
+    aiTops: 821,
+    rayTracingCores: 32,
+  },
+  {
+    slug: "amd-radeon-rx-9060-xt-8gb",
+    name: "AMD Radeon RX 9060 XT 8GB",
+    displayName: "AMD Radeon RX 9060 XT 8GB",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html",
+    launchPrice: "$299",
+    sortOrder: 5,
+    memoryBytes: 8 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 128,
+    bandwidthGBps: 320,
+    baseClockMHz: 2530,
+    boostClockMHz: 3130,
+    boardPowerW: 150,
+    shaderCores: 2048,
+    aiTops: 821,
+    rayTracingCores: 32,
+  },
+  {
+    slug: "amd-radeon-rx-9060",
+    name: "AMD Radeon RX 9060",
+    displayName: "AMD Radeon RX 9060",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060.html",
+    launchPrice: null,
+    sortOrder: 6,
+    memoryBytes: 8 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 128,
+    bandwidthGBps: 288,
+    baseClockMHz: 2400,
+    boostClockMHz: 2990,
+    boardPowerW: 132,
+    shaderCores: 1792,
+    aiTops: 686,
+    rayTracingCores: 28,
+  },
+  {
+    slug: "amd-radeon-ai-pro-r9700",
+    name: "AMD Radeon AI PRO R9700",
+    displayName: "AMD Radeon AI PRO R9700",
+    officialUrl:
+      "https://www.amd.com/en/products/graphics/workstations/radeon-ai-pro/ai-9000-series/amd-radeon-ai-pro-r9700.html",
+    launchPrice: "$1,299",
+    sortOrder: 1,
+    memoryBytes: 32 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 256,
+    bandwidthGBps: 640,
+    baseClockMHz: 2350,
+    boostClockMHz: 2920,
+    boardPowerW: 300,
+    shaderCores: 4096,
+    aiTops: 1531,
+    rayTracingCores: 64,
+  },
+] as const;
+
+const INTEL_XE2_GPUS = [
+  {
+    slug: "intel-arc-b580",
+    name: "Intel Arc B580",
+    displayName: "Intel Arc B580",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/sku/241598/intel-arc-b580-graphics/specifications.html",
+    launchPrice: "$249",
+    sortOrder: 1,
+    memoryBytes: 12 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 192,
+    bandwidthGBps: 456,
+    baseClockMHz: 2670,
+    boostClockMHz: 2850,
+    boardPowerW: 190,
+    shaderCores: 2560,
+    aiTops: 233,
+    rayTracingCores: 20,
+  },
+  {
+    slug: "intel-arc-b570",
+    name: "Intel Arc B570",
+    displayName: "Intel Arc B570",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/sku/241599/intel-arc-b570-graphics/specifications.html",
+    launchPrice: "$219",
+    sortOrder: 2,
+    memoryBytes: 10 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 160,
+    bandwidthGBps: 380,
+    baseClockMHz: 2500,
+    boostClockMHz: 2750,
+    boardPowerW: 150,
+    shaderCores: 2304,
+    aiTops: 203,
+    rayTracingCores: 18,
+  },
+  {
+    slug: "intel-arc-pro-b70",
+    name: "Intel Arc Pro B70",
+    displayName: "Intel Arc Pro B70",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/docs/discrete-gpus/arc/workstations/b-series/overview.html",
+    launchPrice: null,
+    sortOrder: 1,
+    memoryBytes: 32 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 256,
+    bandwidthGBps: 608,
+    baseClockMHz: 2280,
+    boostClockMHz: 2800,
+    boardPowerW: 230,
+    shaderCores: 4096,
+    aiTops: 367,
+    rayTracingCores: 32,
+  },
+  {
+    slug: "intel-arc-pro-b65",
+    name: "Intel Arc Pro B65",
+    displayName: "Intel Arc Pro B65",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/docs/discrete-gpus/arc/workstations/b-series/overview.html",
+    launchPrice: null,
+    sortOrder: 2,
+    memoryBytes: 32 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 256,
+    bandwidthGBps: 608,
+    baseClockMHz: 2000,
+    boostClockMHz: 2400,
+    boardPowerW: 200,
+    shaderCores: 2560,
+    aiTops: 197,
+    rayTracingCores: 20,
+  },
+  {
+    slug: "intel-arc-pro-b60",
+    name: "Intel Arc Pro B60",
+    displayName: "Intel Arc Pro B60",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/docs/discrete-gpus/arc/workstations/b-series/overview.html",
+    launchPrice: "$500",
+    sortOrder: 3,
+    memoryBytes: 24 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 192,
+    bandwidthGBps: 456,
+    baseClockMHz: 2000,
+    boostClockMHz: 2400,
+    boardPowerW: 200,
+    shaderCores: 2560,
+    aiTops: 197,
+    rayTracingCores: 20,
+  },
+  {
+    slug: "intel-arc-pro-b50",
+    name: "Intel Arc Pro B50",
+    displayName: "Intel Arc Pro B50",
+    officialUrl:
+      "https://www.intel.com/content/www/us/en/products/docs/discrete-gpus/arc/workstations/b-series/overview.html",
+    launchPrice: "$299",
+    sortOrder: 4,
+    memoryBytes: 16 * 1024 * 1024 * 1024,
+    memoryType: "GDDR6",
+    busWidthBits: 128,
+    bandwidthGBps: 224,
+    baseClockMHz: 1700,
+    boostClockMHz: 2600,
+    boardPowerW: 70,
+    shaderCores: 2048,
+    aiTops: 170,
+    rayTracingCores: 16,
+  },
+] as const;
+
+const AMD_ASUS_MODEL_LABELS: Record<string, string> = {
+  "amd-radeon-rx-9070-xt": "Radeon RX 9070 XT",
+  "amd-radeon-rx-9070": "Radeon RX 9070",
+  "amd-radeon-rx-9070-gre": "Radeon RX 9070 GRE",
+  "amd-radeon-rx-9060-xt-16gb": "Radeon RX 9060 XT 16GB",
+  "amd-radeon-rx-9060-xt-8gb": "Radeon RX 9060 XT 8GB",
+};
+
+const AMD_ASUS_PRODUCT_URLS: Record<string, Record<string, string>> = {
+  "amd-radeon-rx-9070-xt": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx9070xt-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9070xt-o16g/",
+  },
+  "amd-radeon-rx-9070": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx9070-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9070-o16g/",
+  },
+  "amd-radeon-rx-9070-gre": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/",
+    PRIME: "https://www.asus.com/motherboards-components/graphics-cards/prime/",
+  },
+  "amd-radeon-rx-9060-xt-16gb": {
+    "TUF Gaming":
+      "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rx9060xt-o16g-gaming/",
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9060xt-o16g/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx9060xt-16g/",
+  },
+  "amd-radeon-rx-9060-xt-8gb": {
+    PRIME:
+      "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rx9060xt-o8g/",
+    Dual: "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx9060xt-8g/",
+  },
+};
+
+const AMD_ASUS_VARIANTS_BY_SLUG: Record<
+  string,
+  Array<{
+    series: string;
+    dimensions: string;
+    slotWidth: number;
+    fanCount: number;
+    interfaces: string;
+  }>
+> = {
+  "amd-radeon-rx-9070-xt": [
+    {
+      series: "TUF Gaming",
+      dimensions: "330 × 140 × 62.5 mm",
+      slotWidth: 3.125,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "312 × 130 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+  ],
+  "amd-radeon-rx-9070": [
+    {
+      series: "TUF Gaming",
+      dimensions: "330 × 140 × 62.5 mm",
+      slotWidth: 3.125,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "312 × 130 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+  ],
+  "amd-radeon-rx-9070-gre": [
+    {
+      series: "TUF Gaming",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_STANDARD_INTERFACES,
+    },
+  ],
+  "amd-radeon-rx-9060-xt-16gb": [
+    {
+      series: "TUF Gaming",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_DUAL_INTERFACES,
+    },
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_DUAL_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "202 × 120 × 49 mm",
+      slotWidth: 2.5,
+      fanCount: 2,
+      interfaces: AMD_DUAL_INTERFACES,
+    },
+  ],
+  "amd-radeon-rx-9060-xt-8gb": [
+    {
+      series: "PRIME",
+      dimensions: "304 × 126 × 50 mm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: AMD_DUAL_INTERFACES,
+    },
+    {
+      series: "Dual",
+      dimensions: "202 × 120 × 49 mm",
+      slotWidth: 2.5,
+      fanCount: 2,
+      interfaces: AMD_DUAL_INTERFACES,
+    },
+  ],
+};
+
 const AMD_RYZEN_9000_DESKTOP_CPUS = [
   {
     slug: "amd-ryzen-9-9950x3d2-dual-edition",
@@ -1448,13 +1843,258 @@ async function main() {
       upsertedAmdCpusCount += 1;
     }
 
+    // 5. Upsert RDNA 4 architecture, AMD Radeon RX 9000 & AI PRO R9000 GPUs, and ASUS variants
+    let [rdna4Arch] = await db
+      .select()
+      .from(architectures)
+      .where(eq(architectures.slug, "rdna-4"));
+
+    if (!rdna4Arch) {
+      const [inserted] = await db
+        .insert(architectures)
+        .values({
+          id: crypto.randomUUID(),
+          name: "RDNA 4",
+          slug: "rdna-4",
+          manufacturerId: amdManufacturer.id,
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert RDNA 4 architecture");
+      rdna4Arch = inserted;
+    }
+
+    let upsertedAmdGpusCount = 0;
+    let upsertedAmdAsusVariantsCount = 0;
+    for (const gpu of AMD_RDNA4_GPUS) {
+      let [hwRow] = await db
+        .select()
+        .from(hardware)
+        .where(eq(hardware.slug, gpu.slug));
+
+      if (!hwRow) {
+        const [inserted] = await db
+          .insert(hardware)
+          .values({
+            id: crypto.randomUUID(),
+            name: gpu.name,
+            displayName: gpu.displayName,
+            slug: gpu.slug,
+            manufacturerId: amdManufacturer.id,
+            kind: "gpu",
+            officialUrl: gpu.officialUrl,
+            launchPrice: gpu.launchPrice,
+            sortOrder: gpu.sortOrder,
+          })
+          .returning();
+        if (!inserted) throw new Error(`Failed to insert GPU ${gpu.slug}`);
+        hwRow = inserted;
+      } else {
+        await db
+          .update(hardware)
+          .set({
+            name: gpu.name,
+            displayName: gpu.displayName,
+            officialUrl: gpu.officialUrl,
+            launchPrice: gpu.launchPrice,
+            sortOrder: gpu.sortOrder,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hwRow.id));
+      }
+
+      await db
+        .insert(gpuSpecs)
+        .values({
+          hardwareId: hwRow.id,
+          hardwareKind: "gpu",
+          architectureId: rdna4Arch.id,
+          memoryBytes: gpu.memoryBytes,
+          memoryType: gpu.memoryType,
+          busWidthBits: gpu.busWidthBits,
+          bandwidthGBps: gpu.bandwidthGBps,
+          baseClockMHz: gpu.baseClockMHz,
+          boostClockMHz: gpu.boostClockMHz,
+          boardPowerW: gpu.boardPowerW,
+          shaderCores: gpu.shaderCores,
+          aiTops: gpu.aiTops,
+          rayTracingCores: gpu.rayTracingCores,
+        })
+        .onConflictDoUpdate({
+          target: gpuSpecs.hardwareId,
+          set: {
+            architectureId: rdna4Arch.id,
+            memoryBytes: gpu.memoryBytes,
+            memoryType: gpu.memoryType,
+            busWidthBits: gpu.busWidthBits,
+            bandwidthGBps: gpu.bandwidthGBps,
+            baseClockMHz: gpu.baseClockMHz,
+            boostClockMHz: gpu.boostClockMHz,
+            boardPowerW: gpu.boardPowerW,
+            shaderCores: gpu.shaderCores,
+            aiTops: gpu.aiTops,
+            rayTracingCores: gpu.rayTracingCores,
+            updatedAt: new Date(),
+          },
+        });
+
+      upsertedAmdGpusCount += 1;
+
+      const variants = AMD_ASUS_VARIANTS_BY_SLUG[gpu.slug];
+      if (variants) {
+        const modelLabel = AMD_ASUS_MODEL_LABELS[gpu.slug] ?? gpu.name;
+        for (let i = 0; i < variants.length; i++) {
+          const item = variants[i];
+          if (!item) continue;
+          const seriesSlug = item.series
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-");
+          const variantSlug = `${gpu.slug}-asus-${seriesSlug}`;
+          const modelName = `${item.series} ${modelLabel}`;
+          const seriesZh = SERIES_CHINESE_NAMES[item.series] ?? item.series;
+          const url = AMD_ASUS_PRODUCT_URLS[gpu.slug]?.[item.series] ?? null;
+
+          await db
+            .insert(hardwarePartnerVariants)
+            .values({
+              id: crypto.randomUUID(),
+              hardwareId: hwRow.id,
+              slug: variantSlug,
+              brand: "ASUS",
+              series: item.series,
+              chineseName: seriesZh,
+              productName: modelName,
+              dimensions: item.dimensions,
+              slotWidth: item.slotWidth,
+              fanCount: item.fanCount,
+              interfaces: item.interfaces,
+              url,
+              sortOrder: i,
+            })
+            .onConflictDoUpdate({
+              target: hardwarePartnerVariants.slug,
+              set: {
+                series: item.series,
+                chineseName: seriesZh,
+                productName: modelName,
+                dimensions: item.dimensions,
+                slotWidth: item.slotWidth,
+                fanCount: item.fanCount,
+                interfaces: item.interfaces,
+                url,
+                sortOrder: i,
+                updatedAt: new Date(),
+              },
+            });
+          upsertedAmdAsusVariantsCount += 1;
+        }
+      }
+    }
+
+    let [xe2Arch] = await db
+      .select()
+      .from(architectures)
+      .where(eq(architectures.slug, "xe2"));
+
+    if (!xe2Arch) {
+      const [inserted] = await db
+        .insert(architectures)
+        .values({
+          id: crypto.randomUUID(),
+          name: "Xe2",
+          slug: "xe2",
+          manufacturerId: intelManufacturer.id,
+        })
+        .returning();
+      if (!inserted) throw new Error("Failed to insert Xe2 architecture");
+      xe2Arch = inserted;
+    }
+
+    let upsertedIntelGpusCount = 0;
+    for (const gpu of INTEL_XE2_GPUS) {
+      let [hwRow] = await db
+        .select()
+        .from(hardware)
+        .where(eq(hardware.slug, gpu.slug));
+
+      if (!hwRow) {
+        const [inserted] = await db
+          .insert(hardware)
+          .values({
+            id: crypto.randomUUID(),
+            name: gpu.name,
+            displayName: gpu.displayName,
+            slug: gpu.slug,
+            manufacturerId: intelManufacturer.id,
+            kind: "gpu",
+            officialUrl: gpu.officialUrl,
+            launchPrice: gpu.launchPrice,
+            sortOrder: gpu.sortOrder,
+          })
+          .returning();
+        if (!inserted) throw new Error(`Failed to insert GPU ${gpu.slug}`);
+        hwRow = inserted;
+      } else {
+        await db
+          .update(hardware)
+          .set({
+            name: gpu.name,
+            displayName: gpu.displayName,
+            officialUrl: gpu.officialUrl,
+            launchPrice: gpu.launchPrice,
+            sortOrder: gpu.sortOrder,
+            updatedAt: new Date(),
+          })
+          .where(eq(hardware.id, hwRow.id));
+      }
+
+      await db
+        .insert(gpuSpecs)
+        .values({
+          hardwareId: hwRow.id,
+          hardwareKind: "gpu",
+          architectureId: xe2Arch.id,
+          memoryBytes: gpu.memoryBytes,
+          memoryType: gpu.memoryType,
+          busWidthBits: gpu.busWidthBits,
+          bandwidthGBps: gpu.bandwidthGBps,
+          baseClockMHz: gpu.baseClockMHz,
+          boostClockMHz: gpu.boostClockMHz,
+          boardPowerW: gpu.boardPowerW,
+          shaderCores: gpu.shaderCores,
+          aiTops: gpu.aiTops,
+          rayTracingCores: gpu.rayTracingCores,
+        })
+        .onConflictDoUpdate({
+          target: gpuSpecs.hardwareId,
+          set: {
+            architectureId: xe2Arch.id,
+            memoryBytes: gpu.memoryBytes,
+            memoryType: gpu.memoryType,
+            busWidthBits: gpu.busWidthBits,
+            bandwidthGBps: gpu.bandwidthGBps,
+            baseClockMHz: gpu.baseClockMHz,
+            boostClockMHz: gpu.boostClockMHz,
+            boardPowerW: gpu.boardPowerW,
+            shaderCores: gpu.shaderCores,
+            aiTops: gpu.aiTops,
+            rayTracingCores: gpu.rayTracingCores,
+            updatedAt: new Date(),
+          },
+        });
+
+      upsertedIntelGpusCount += 1;
+    }
+
     console.log(
       JSON.stringify({
         status: "ok",
         updatedNvidiaCount,
         upsertedVariantsCount,
         upsertedIntelCpusCount,
+        upsertedIntelGpusCount,
         upsertedAmdCpusCount,
+        upsertedAmdGpusCount,
+        upsertedAmdAsusVariantsCount,
       }),
     );
   } finally {
