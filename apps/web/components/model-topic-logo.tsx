@@ -56,6 +56,11 @@ const LOGO_META: Record<
     sizeClass: "h-16 w-16",
     darkInvert: true,
   },
+  alibaba: {
+    src: "/logos/alibaba.svg",
+    alt: "Alibaba official logo",
+    sizeClass: "h-16 w-16",
+  },
 };
 
 export function ModelTopicLogo({

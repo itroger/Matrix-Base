@@ -483,6 +483,10 @@
       "xai": {
         "name": "xAI",
         "description": "Grok 系列实时推理、编程与多模态大模型。"
+      },
+      "alibaba": {
+        "name": "Alibaba",
+        "description": "通义千问 Qwen 系列全尺寸开源与旗舰大模型。"
       }
     }
   }

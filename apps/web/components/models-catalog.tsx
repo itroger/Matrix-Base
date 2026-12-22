@@ -329,7 +329,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
       <div className="mt-8 space-y-4">
         <div
           role="tablist"
-          className="inline-flex items-center gap-1 rounded-lg border border-border/80 bg-muted/50 p-1"
+          className="inline-flex items-center gap-1 rounded-xl border border-border/80 bg-secondary/70 p-1"
         >
           <button
             type="button"
@@ -337,14 +337,21 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
             aria-selected={activeType === "closed"}
             onClick={() => void setModelType("closed")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
               activeType === "closed"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-foreground text-background shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             <span>{t("closedSourceModels")}</span>
-            <Badge variant="secondary" className="tabular-nums">
+            <Badge
+              variant="secondary"
+              className={cn(
+                "tabular-nums",
+                activeType === "closed" &&
+                  "border-transparent bg-background/15 text-background",
+              )}
+            >
               {closedSourceRows.length}
             </Badge>
           </button>
@@ -354,14 +361,21 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
             aria-selected={activeType === "open"}
             onClick={() => void setModelType("open")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors",
+              "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
               activeType === "open"
-                ? "bg-background text-foreground shadow-xs"
+                ? "bg-foreground text-background shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
             <span>{t("openSourceModels")}</span>
-            <Badge variant="secondary" className="tabular-nums">
+            <Badge
+              variant="secondary"
+              className={cn(
+                "tabular-nums",
+                activeType === "open" &&
+                  "border-transparent bg-background/15 text-background",
+              )}
+            >
               {openSourceRows.length}
             </Badge>
           </button>

@@ -10,6 +10,7 @@ export const MODEL_TOPICS = [
   "z-ai",
   "minimax",
   "xai",
+  "alibaba",
 ] as const;
 
 export type ModelTopic = (typeof MODEL_TOPICS)[number];
@@ -76,6 +77,12 @@ export const MODEL_TOPIC_META: Record<ModelTopic, ModelTopicMeta> = {
     badgeClass: "bg-foreground/10 text-foreground border-foreground/20",
     cardClass: "hover:border-foreground/50",
   },
+  alibaba: {
+    label: "Alibaba",
+    accent: "#FF6A00",
+    badgeClass: "bg-[#FF6A00]/12 text-[#FF6A00] border-[#FF6A00]/25",
+    cardClass: "hover:border-[#FF6A00]/50",
+  },
 };
 
 const DEVELOPER_ALIASES: Record<ModelTopic, readonly string[]> = {
@@ -88,6 +95,7 @@ const DEVELOPER_ALIASES: Record<ModelTopic, readonly string[]> = {
   "z-ai": ["z.ai", "z-ai", "zhipu", "zhipu ai", "智谱"],
   minimax: ["minimax", "mini-max", "稀宇"],
   xai: ["xai", "x.ai", "grok"],
+  alibaba: ["alibaba", "qwen", "tongyi", "阿里", "通义"],
 };
 
 export function isModelTopic(value: string): value is ModelTopic {

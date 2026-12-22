@@ -483,6 +483,10 @@
       "xai": {
         "name": "xAI",
         "description": "Grok family of real-time reasoning, coding, and multimodal models."
+      },
+      "alibaba": {
+        "name": "Alibaba",
+        "description": "Qwen family of open-weights and flagship multimodal models."
       }
     }
   }
