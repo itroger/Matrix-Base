@@ -9,13 +9,27 @@
     "ariaLabel": "主导航"
   },
   "Home": {
+    "eyebrow": "经验证的计算数据平台",
     "titleLine1": "用数据理解",
     "titleLine2": "计算世界。",
     "description": "探索塑造现代计算的硬件、AI 模型与新兴技术。",
     "searchLabel": "搜索 MatrixBase",
     "searchPlaceholder": "搜索硬件、AI 模型或技术…",
     "searchButton": "搜索",
+    "quickSearchLabel": "热门搜索：",
+    "askAssistantCta": "向 AI 助手提问",
     "exploreLabel": "探索 MatrixBase",
+    "exploreHeading": "核心目录",
+    "exploreSubheading": "浏览经验证并发布的结构化规格、模型与行业分析。",
+    "exploreAction": "立即浏览",
+    "recordsUnit": "{count} 条记录",
+    "brandsHeading": "硬件品牌专区",
+    "brandsSubheading": "直达主流芯片与硬件厂商的专属规格目录。",
+    "brandsAria": "硬件品牌专区",
+    "assistantEyebrow": "基于已发布资料的智能问答",
+    "assistantTitle": "需要快速对比或检索规格？",
+    "assistantDescription": "向 MatrixBase AI 智能助手提问，获取严格基于已发布记录并附带引用来源的精准回答。",
+    "assistantCta": "打开智能助手",
     "sections": {
       "hardware": {
         "title": "硬件",
@@ -35,8 +49,10 @@
       }
     },
     "footer": "MatrixBase",
+    "footerTagline": "面向现代计算与 AI 基础设施的经验证数据目录。",
     "statsTitle": "已发布目录概览",
     "statsNote": "统计数据反映当前在 MatrixBase 中经验证并发布的记录。",
+    "statsTotal": "共 {count} 条已验证记录",
     "statsUnavailable": "实时目录统计暂不可用。",
     "statsAria": "已发布目录数量",
     "statHardware": "硬件",

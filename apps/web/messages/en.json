@@ -9,13 +9,27 @@
     "ariaLabel": "Main navigation"
   },
   "Home": {
+    "eyebrow": "Verified Computing Intelligence",
     "titleLine1": "Understand computing",
     "titleLine2": "through data.",
     "description": "Explore hardware, AI models, and the technologies shaping modern computing.",
     "searchLabel": "Search MatrixBase",
     "searchPlaceholder": "Search hardware, AI models, or technologies…",
     "searchButton": "Search",
+    "quickSearchLabel": "Popular:",
+    "askAssistantCta": "Ask AI Assistant",
     "exploreLabel": "Explore MatrixBase",
+    "exploreHeading": "Core Catalog",
+    "exploreSubheading": "Browse verified, structured specifications, model architectures, and analyst notes.",
+    "exploreAction": "Explore",
+    "recordsUnit": "{count} records",
+    "brandsHeading": "Hardware Brand Hubs",
+    "brandsSubheading": "Jump directly into dedicated vendor specification catalogs.",
+    "brandsAria": "Hardware brand hubs",
+    "assistantEyebrow": "Grounded Q&A with Citations",
+    "assistantTitle": "Need fast comparisons or spec lookups?",
+    "assistantDescription": "Ask the MatrixBase AI Assistant for precise answers grounded strictly in verified published records with citations.",
+    "assistantCta": "Open Assistant",
     "sections": {
       "hardware": {
         "title": "Hardware",
@@ -35,8 +49,10 @@
       }
     },
     "footer": "MatrixBase",
+    "footerTagline": "Verified data catalog for modern computing and AI infrastructure.",
     "statsTitle": "Published catalog overview",
     "statsNote": "Counts reflect verified records currently published in MatrixBase.",
+    "statsTotal": "{count} verified records",
     "statsUnavailable": "Live catalog metrics are currently unavailable.",
     "statsAria": "Published catalog counts",
     "statHardware": "Hardware",
