@@ -17,6 +17,7 @@ import { useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
 import { postApiV1Assistant } from "../lib/generated/api";
 import { AssistantComposer } from "./assistant-composer";
+import { AssistantMarkdown } from "./assistant-markdown";
 
 class AssistantRequestError extends Error {
   readonly status: number;
@@ -136,9 +137,9 @@ export function AssistantPanel() {
               {t("answerTitle")}
             </h2>
           </div>
-          <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed">
-            {answer.answer}
-          </p>
+          <div className="mt-4 min-w-0">
+            <AssistantMarkdown>{answer.answer}</AssistantMarkdown>
+          </div>
           <div className="mt-6 border-t border-border pt-4">
             <h3 className="text-sm font-semibold">{t("citationsTitle")}</h3>
             {answer.citations.length === 0 ? (

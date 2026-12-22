@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiClientError } from "../lib/api-mutator";
 import { getApiV1Search, postApiV1Assistant } from "../lib/generated/api";
 import { AssistantComposer } from "./assistant-composer";
+import { AssistantMarkdown } from "./assistant-markdown";
 
 class AssistantRequestError extends Error {
   readonly status: number;
@@ -355,9 +356,7 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
                           <Sparkles size={12} aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1 space-y-3">
-                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-                            {msg.content}
-                          </p>
+                          <AssistantMarkdown>{msg.content}</AssistantMarkdown>
                           {msg.citations && msg.citations.length > 0 && (
                             <div className="space-y-1.5 pt-1">
                               <p className="text-[11px] font-medium text-muted-foreground">

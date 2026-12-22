@@ -14,11 +14,15 @@
     "@matrixbase/schemas": "workspace:*",
     "@matrixbase/ui": "workspace:*",
     "@mdx-js/mdx": "^3.1.1",
+    "@streamdown/cjk": "1.0.7",
+    "@streamdown/math": "1.1.0",
+    "@streamdown/mermaid": "1.0.6",
     "@tailwindcss/postcss": "4.3.5",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "9.3.1",
     "better-auth": "1.7.31",
+    "katex": "0.19.1",
     "lucide-react": "1.94.0",
     "next": "16.5.1",
     "next-intl": "^4.17.4",
@@ -29,6 +33,7 @@
     "react-dom": "19.3.1",
     "react-plotly.js": "4.1.0",
     "remark-gfm": "^4.0.1",
+    "streamdown": "2.8.3",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
