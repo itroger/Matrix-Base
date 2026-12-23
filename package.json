@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "dev": "turbo dev",
-    "start": "python3 scripts/local.py start",
-    "stop": "python3 scripts/local.py stop",
+    "start": "bun scripts/local.ts start",
+    "stop": "bun scripts/local.ts stop",
     "build": "turbo build",
     "check": "biome check .",
     "format": "biome check --write .",
