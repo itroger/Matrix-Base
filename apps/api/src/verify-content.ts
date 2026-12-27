@@ -338,7 +338,7 @@ try {
   }
 
   console.log(
-    "Content content domains (technology & news), provenance, search sync and cache OK",
+    "Content domains (technology & news), provenance, search sync and cache OK",
   );
 } finally {
   await database.db

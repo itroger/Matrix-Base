@@ -293,7 +293,7 @@ try {
   assert.equal(unconfiguredRes.status, 503);
 
   console.log(
-    `Semantic semantic search & assistant verified (${firstReindex.documents} docs, ${embeddingProvider.name}, ${EMBEDDING_DIMENSIONS} dims)`,
+    `Semantic search & assistant verified (${firstReindex.documents} docs, ${embeddingProvider.name}, ${EMBEDDING_DIMENSIONS} dims)`,
   );
 } finally {
   await database.db

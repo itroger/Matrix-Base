@@ -312,7 +312,7 @@ try {
   }
 
   console.log(
-    "Search search indexing, type filters, incremental publish sync and Valkey cache OK",
+    "Search indexing, type filters, incremental publish sync and Valkey cache OK",
   );
 } finally {
   await database.db

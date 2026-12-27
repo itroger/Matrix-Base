@@ -290,7 +290,7 @@ test("assistant stream stops mid-generation when the user clicks Stop in Chromiu
       page.getByText("First streamed chunk stays visible"),
     ).toBeVisible();
     await page.getByRole("button", { name: "Stop" }).click();
-    await expect(page.getByText("Stopped")).toBeVisible();
+    await expect(page.getByText("Stopped", { exact: true })).toBeVisible();
     await expect(
       page.getByText("First streamed chunk stays visible"),
     ).toBeVisible();

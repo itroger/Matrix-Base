@@ -263,7 +263,7 @@ try {
   assert.equal(updatedDetail.specs.boardPowerW, 455);
   assert.equal(updatedDetail.provenance.boardPowerW, powerRev2);
 
-  console.log("API end-to-end API, review workflow and atomic publication OK");
+  console.log("API review workflow and atomic publication OK");
 } finally {
   // Clean up synthetic test records in reverse dependency order
   await database.db

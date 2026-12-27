@@ -201,7 +201,7 @@ try {
   assert.ok(runsPayload.items.some((run) => run.id === reindexRun.id));
 
   console.log(
-    "Jobs pg-boss worker retries, dead-letter queue, schedules and job_runs audit OK",
+    "pg-boss worker retries, dead-letter queue, schedules and job_runs audit OK",
   );
 } finally {
   if (runtime) {

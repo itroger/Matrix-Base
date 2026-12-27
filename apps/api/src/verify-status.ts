@@ -69,7 +69,7 @@ try {
       "ok",
     );
   }
-  console.log("Status status probes OK:", status.status);
+  console.log("Status probes OK:", status.status);
 
   // 2. Same dependency list degrades when an optional dependency fails.
   const degradedApp = createApp(database.ready, {
@@ -122,7 +122,7 @@ try {
     await (await gatewayDisabledApp.request("/api/v1/status")).json(),
   );
   assert.equal(gatewayDisabled.status, "degraded");
-  console.log("Status degraded & matrix-agent status OK");
+  console.log("Degraded & Matrix-Agent status OK");
 
   // 3. Two independent API instances share Valkey-backed rate limit quotas.
   const createLimiter = (options: {
@@ -174,7 +174,7 @@ try {
     headers: { "x-forwarded-for": `${clientKey}-other` },
   });
   assert.equal(otherClient.status, 200);
-  console.log("Status distributed rate limiting OK");
+  console.log("Distributed rate limiting OK");
   console.log("verify-status completed successfully");
 } finally {
   rateLimitStore.close();

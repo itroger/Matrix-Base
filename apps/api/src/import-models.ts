@@ -205,7 +205,7 @@ try {
   CatalogBenchmarkListResponse.parse(await benchRes.json());
 
   console.log(
-    `AI model verified AI model import succeeded: ${bundles.length} manifests, ${verifiedNow} newly verified revisions, ${alreadyVerified} already verified, ${catalog.items.length} published AI models.`,
+    `AI model import succeeded: ${bundles.length} manifests, ${verifiedNow} newly verified revisions, ${alreadyVerified} already verified, ${catalog.items.length} published AI models.`,
   );
 } finally {
   server.stop(true);

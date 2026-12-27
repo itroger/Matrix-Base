@@ -297,7 +297,7 @@ try {
   }
 
   console.log(
-    "Auth Better Auth session RBAC, privilege-escalation guard, review, and publication OK",
+    `Better Auth session RBAC, privilege-escalation guard, review, and publication OK`,
   );
 } finally {
   await database.db
