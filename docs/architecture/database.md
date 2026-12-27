@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL 18 with the `vector` (pgvector) extension is the authoritative store.
+PostgreSQL 19 with the `vector` (pgvector) extension is the authoritative store.
 Schema and migrations live in `packages/database`.
 
 ## Database layout

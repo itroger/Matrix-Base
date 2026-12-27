@@ -2,7 +2,7 @@
   "name": "matrix-base",
   "private": true,
   "version": "0.1.0",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -58,7 +58,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
     "@playwright/test": "^1.66.1",
-    "@types/bun": "1.4.5",
+    "@types/bun": "1.5.0",
     "orval": "8.54.0",
     "turbo": "2.11.17",
     "typescript": "7.1.2"

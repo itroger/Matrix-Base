@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Bun 1.4.5 or newer (`bun --version`).
+- Bun 1.5.0 or newer (`bun --version`).
 - Docker with Compose (or a compatible local runtime such as OrbStack).
 - Optional: a running Matrix-Agent gateway for live AI features.
 - Optional: Playwright Chromium for browser tests (`bunx playwright install chromium`).

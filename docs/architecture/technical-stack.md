@@ -2,7 +2,7 @@
 
 | Layer               | Choice                                      | Notes                                                     |
 | ------------------- | ------------------------------------------- | --------------------------------------------------------- |
-| Runtime             | Bun 1.4.5+                                  | API server, package manager, test runner, scripts         |
+| Runtime             | Bun 1.5.0+                                  | API server, package manager, test runner, scripts         |
 | Monorepo            | Turborepo                                   | Task graph for build, typecheck, test                     |
 | Language            | TypeScript 7                                | Strict shared configuration                               |
 | Web framework       | Next.js 16 App Router                       | React 19, server components, route handlers               |
@@ -10,7 +10,7 @@
 | UI kit              | shadcn/ui-style primitives                  | `packages/ui`                                             |
 | API framework       | Hono 5                                      | Runs on Bun with SSE streaming                            |
 | Validation          | Zod 4                                       | Shared domain and API contracts, OpenAPI generation       |
-| Database            | PostgreSQL 18 + pgvector                    | Authoritative data and 768-dim embeddings                 |
+| Database            | PostgreSQL 19 + pgvector                    | Authoritative data and 768-dim embeddings                 |
 | ORM                 | Drizzle ORM                                 | Schema, migrations, Bun SQL driver                        |
 | Full-text search    | Meilisearch 1.16 (optional)                 | Derived index; PostgreSQL catalog search fallback         |
 | Cache / rate limits | Valkey 8 (optional)                         | Derived cache and distributed limiter; memory fallback    |

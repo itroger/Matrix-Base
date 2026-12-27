@@ -14,7 +14,7 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrix-base-web:local .
 ```
 
 - **API image**: installs workspace dependencies, bundles `apps/api/src/index.ts` with
-  `bun build`, and runs `dist/index.js` in `oven/bun:1.4.5` as the non-root `bun` user,
+  `bun build`, and runs `dist/index.js` in `oven/bun:1.5.0` as the non-root `bun` user,
   listening on `0.0.0.0:3080`.
 - **Web image**: installs dependencies, runs the Next.js production build with
   `API_BASE_URL` pointing at the API service, and starts with `bun run start` on port
@@ -22,7 +22,7 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrix-base-web:local .
 
 ## Required services
 
-- PostgreSQL 18 with the `vector` extension (authoritative data).
+- PostgreSQL 19 with the `vector` extension (authoritative data).
 - Optional Valkey 8 (shared cache and distributed rate limits; unset uses in-process
   memory rate limits).
 - Optional Meilisearch 1.16 (derived keyword index; unset uses PostgreSQL-backed catalog

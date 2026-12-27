@@ -9,14 +9,14 @@ Matrix-Agent gateway.
 
 ## Requirements
 
-- Bun 1.4.5+ and Docker with Compose.
+- Bun 1.5.0+ and Docker with Compose.
 - Matrix-Agent is an external service; Matrix-Base stores no model-provider API keys.
 - Use `.env.example` for local development and `.env.production.example` as the
   deployment configuration template.
 
 ## Quick start
 
-Prerequisites: Bun 1.4.5+, Docker with Compose, and optionally a running Matrix-Agent
+Prerequisites: Bun 1.5.0+, Docker with Compose, and optionally a running Matrix-Agent
 gateway for AI answers and neural embeddings.
 
 ```sh

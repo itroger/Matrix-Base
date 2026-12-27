@@ -1,7 +1,7 @@
 name: matrix-base
 services:
   postgres:
-    image: pgvector/pgvector:pg18
+    image: pgvector/pgvector:pg19
     environment:
       POSTGRES_DB: matrix-base
       POSTGRES_USER: matrix-base

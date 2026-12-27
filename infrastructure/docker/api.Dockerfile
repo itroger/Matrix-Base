@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.5 AS deps
+FROM oven/bun:1.5.0 AS deps
 WORKDIR /app
 COPY package.json bun.lock turbo.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/package.json
@@ -14,7 +14,7 @@ WORKDIR /app
 COPY . .
 RUN bun --filter @matrix-base/api build
 
-FROM oven/bun:1.4.5 AS runtime
+FROM oven/bun:1.5.0 AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV API_HOST=0.0.0.0
