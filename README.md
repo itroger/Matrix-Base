@@ -6,6 +6,13 @@ bilingual Next.js web application, a Bun/Hono API, PostgreSQL with field-level
 provenance, Meilisearch full-text search, pgvector semantic search, and a grounded AI
 assistant routed through the Matrix-Agent gateway.
 
+## Requirements
+
+- Bun 1.4.5+, Docker with Compose, and Python 3.12+ for ingestion.
+- Matrix-Agent is an external service; MatrixBase stores no model-provider API keys.
+- Use `.env.example` for local development and `.env.production.example` as the
+  deployment configuration template.
+
 ## Quick start
 
 Prerequisites: Bun 1.4.5+, Docker with Compose, Python 3.12+ (for the ingestion

@@ -43,6 +43,12 @@ assistant behavior, ingestion normalization, UI components, and E2E flows.
 
 - deterministic normalization and manifest submission tests
 
+Self-contained runtime checks:
+
+```sh
+bun run stream:verify
+```
+
 ### Database, integration, and E2E
 
 These require running local services (Docker Compose) and a migrated database:
