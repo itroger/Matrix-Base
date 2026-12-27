@@ -148,7 +148,7 @@ try {
   const detail = CatalogTechnologyItem.parse(await readResponse.json());
   assert.equal(detail.technology.id, technologyId);
 
-  // 3. Structured request logs include method, path, status, durationMs and traceId.
+  // 2. Structured request logs include method, path, status, durationMs and traceId.
   const reviewLog = logEntries.find(
     (entry) => entry.path === `/api/v1/revisions/${primaryRevisionId}/review`,
   );

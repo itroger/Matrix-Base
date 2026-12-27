@@ -60,7 +60,7 @@ test("reviews require attribution, chronology and a rejection reason", () => {
       .success,
   ).toBe(true);
 });
-test("content domains require MDX bodies, slugs, and ISO dates", () => {
+test("content domains require non-empty summaries, slugs, and ISO dates", () => {
   const technology = {
     id: id(),
     name: "High Bandwidth Memory",
@@ -88,7 +88,7 @@ test("content domains require MDX bodies, slugs, and ISO dates", () => {
     MarketObservation.safeParse({ ...observation, analyst: "" }).success,
   ).toBe(false);
 
-  const bodyRevision = {
+  const summaryRevision = {
     ...revision,
     entity: "technology",
     recordId: technology.id,
@@ -96,9 +96,9 @@ test("content domains require MDX bodies, slugs, and ISO dates", () => {
     value: technology.summary,
     rawValue: technology.summary,
   };
-  expect(DataRevision.safeParse(bodyRevision).success).toBe(true);
+  expect(DataRevision.safeParse(summaryRevision).success).toBe(true);
   expect(
-    DataRevision.safeParse({ ...bodyRevision, field: "unknown" }).success,
+    DataRevision.safeParse({ ...summaryRevision, field: "unknown" }).success,
   ).toBe(false);
 });
 

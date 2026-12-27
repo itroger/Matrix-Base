@@ -413,8 +413,8 @@ test("rate limiting rejects excess requests with retry headers", async () => {
 });
 
 test("job run endpoints enforce roles and validation", async () => {
-  const adminToken = "evidence-admin-token-12345678";
-  const submitterToken = "evidence-submitter-token-1234";
+  const adminToken = "jobs-admin-token-1234567890";
+  const submitterToken = "jobs-submitter-token-123456";
   const runQueries: unknown[] = [];
   const jobRuns: JobRunReader = {
     async list(query) {

@@ -253,7 +253,7 @@ try {
   assert.equal(observationDetail.observation.body, observationBody);
   assert.ok(observationDetail.provenance?.body);
 
-  // 4. Search index includes reviewed content and routes news to /news/:slug.
+  // 3. Search index includes reviewed content and routes news to /news/:slug.
   await searchIndex.reindex();
   const observationSearch = await search(
     `q=${encodeURIComponent(observationSlug)}&type=marketObservation`,
@@ -273,7 +273,7 @@ try {
   assert.ok(technologyHit, "Expected technology hit after reindex");
   assert.equal(technologyHit.href, `/technologies/${technologySlug}`);
 
-  // 5. Superseding the MDX body incrementally updates searchable content.
+  // 4. Superseding the Markdown body incrementally updates searchable content.
   const updatedBody = `${observationBody}\nIncremental token: verify-m9-${suffix}.`;
   const updatedBodyRevision = await submitField(
     "marketObservation",
@@ -324,7 +324,7 @@ try {
   assert.equal(updatedObservation.observation.body, updatedBody);
   assert.equal(updatedObservation.provenance?.body, updatedBodyRevision);
 
-  // 6. Cached content catalog reads populate Valkey.
+  // 5. Cached content catalog reads populate Valkey.
   if (cache) {
     await app.request("/api/v1/catalog/market-observations");
     const generation = (await cache.get(`${cacheNamespace}:gen`)) ?? "0";
