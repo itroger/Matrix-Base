@@ -20,7 +20,7 @@
     "worker": "bun --env-file=../../.env src/worker.ts"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "1.7.31",
+    "@better-auth/drizzle-adapter": "1.7.32",
     "@matrix-base/database": "workspace:*",
     "@matrix-base/ingestion": "workspace:*",
     "@matrix-base/schemas": "workspace:*",
@@ -30,8 +30,8 @@
     "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "@scalar/hono-api-reference": "0.12.34",
-    "better-auth": "1.7.31",
-    "hono": "5.0.3",
+    "better-auth": "1.7.32",
+    "hono": "5.0.6",
     "pg-boss": "12.43.0",
     "zod": "4.6.7"
   },
