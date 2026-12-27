@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ProArt B650-CREATOR",
     "slug": "proart-b650-creator",
     "displayName": "ProArt B650-CREATOR",

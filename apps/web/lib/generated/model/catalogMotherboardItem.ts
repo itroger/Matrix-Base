@@ -5,14 +5,14 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogMotherboardItemHardware } from "./catalogMotherboardItemHardware";
-import type { CatalogMotherboardItemManufacturer } from "./catalogMotherboardItemManufacturer";
 import type { CatalogMotherboardItemProvenance } from "./catalogMotherboardItemProvenance";
-import type { CatalogMotherboardItemSpecs } from "./catalogMotherboardItemSpecs";
+import type { Hardware } from "./hardware";
+import type { Manufacturer } from "./manufacturer";
+import type { MotherboardSpecs } from "./motherboardSpecs";
 
 export interface CatalogMotherboardItem {
-  hardware: CatalogMotherboardItemHardware;
-  manufacturer: CatalogMotherboardItemManufacturer;
-  specs: CatalogMotherboardItemSpecs;
+  hardware: Hardware;
+  manufacturer: Manufacturer;
+  specs: MotherboardSpecs;
   provenance?: CatalogMotherboardItemProvenance;
 }

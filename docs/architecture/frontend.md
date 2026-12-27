@@ -1,7 +1,7 @@
 # Frontend
 
 `apps/web` is a Next.js 16 App Router application using React 19, Tailwind CSS 4,
-next-intl, next-themes, TanStack Query, TanStack Table, and nuqs.
+next-intl, next-themes, TanStack Table, and nuqs.
 
 ## Routes
 
@@ -55,8 +55,12 @@ timeout for assistant stream requests.
   `@matrix-base/schemas/sse`, with abort support and fail-closed error states.
 
 The UI is localized in English and Chinese via `next-intl` message files in
-`apps/web/messages`. Theme switching uses `next-themes`. URL state for catalog tables
-uses `nuqs`. `next.config.ts` adds security headers and disables `X-Powered-By`.
+`apps/web/messages`. Theme switching uses `next-themes`. Hardware and model catalogs
+share table rendering, sorting state parsing, and `nuqs` URL synchronization from
+`components/catalog-table.tsx`, while keeping domain-specific columns and filters in
+their own components. Hardware topic pages filter published records by structured
+`hardware.productFamily` metadata, not product-name matching. `next.config.ts` adds
+security headers and disables `X-Powered-By`.
 
 ## Environment
 

@@ -5,11 +5,17 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
+import type { GetApiV1RevisionsEntity } from "./getApiV1RevisionsEntity";
 import type { GetApiV1RevisionsStatus } from "./getApiV1RevisionsStatus";
 
 export type GetApiV1RevisionsParams = {
-  entity?: string;
+  entity?: GetApiV1RevisionsEntity;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
   recordId?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
   field?: string;
   status?: GetApiV1RevisionsStatus;
   /**

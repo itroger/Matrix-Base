@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME X670E-PRO WIFI",
     "slug": "prime-x670e-pro-wifi",
     "displayName": "PRIME X670E-PRO WIFI",

@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME B860-PLUS WIFI",
     "slug": "prime-b860-plus-wifi",
     "displayName": "PRIME B860-PLUS WIFI",

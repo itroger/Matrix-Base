@@ -6,14 +6,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogGpus } from "../lib/api";
-import { type AmdGpuTopic, filterGpusByAmdTopic } from "../lib/hardware-topics";
+import { type AmdGpuTopic, filterGpusByTopic } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
 export async function AmdGpuTopicPage({ topic }: { topic: AmdGpuTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
   const items =
-    result.status === "ok" ? filterGpusByAmdTopic(result.data, topic) : [];
+    result.status === "ok" ? filterGpusByTopic(result.data, topic) : [];
 
   return (
     <div className="amd-theme min-h-screen bg-black text-white">

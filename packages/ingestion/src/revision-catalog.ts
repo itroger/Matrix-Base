@@ -28,8 +28,10 @@ import {
   validateSlug,
 } from "./normalize";
 import {
+  buildDirectRevisions,
   buildRevision,
   buildSource,
+  hardwareFields,
   resolveClaimUnit,
 } from "./revision-helpers";
 import type {
@@ -70,24 +72,12 @@ export function buildManufacturerBundle(
   const manufacturerId =
     manifest.manufacturer.id ??
     deterministicUuid("manufacturer", manifest.manufacturer.slug);
-  const revisions = [
-    buildRevision({
-      entity: "manufacturer",
-      recordId: manufacturerId,
-      field: "name",
-      value: manifest.manufacturer.name,
-      rawValue: manifest.manufacturer.name,
-      source,
-    }),
-    buildRevision({
-      entity: "manufacturer",
-      recordId: manufacturerId,
-      field: "slug",
-      value: manifest.manufacturer.slug,
-      rawValue: manifest.manufacturer.slug,
-      source,
-    }),
-  ];
+  const revisions = buildDirectRevisions({
+    entity: "manufacturer",
+    recordId: manufacturerId,
+    source,
+    values: manifest.manufacturer,
+  });
   return {
     kind: "manufacturer",
     ids: { manufacturerId, sourceId: source.id },
@@ -110,32 +100,15 @@ export function buildArchitectureBundle(
   return {
     kind: "architecture",
     ids: { architectureId, manufacturerId, sourceId: source.id },
-    revisions: [
-      buildRevision({
-        entity: "architecture",
-        recordId: architectureId,
-        field: "name",
-        value: manifest.architecture.name,
-        rawValue: manifest.architecture.name,
-        source,
-      }),
-      buildRevision({
-        entity: "architecture",
-        recordId: architectureId,
-        field: "slug",
-        value: manifest.architecture.slug,
-        rawValue: manifest.architecture.slug,
-        source,
-      }),
-      buildRevision({
-        entity: "architecture",
-        recordId: architectureId,
-        field: "manufacturerId",
-        value: manufacturerId,
-        rawValue: manifest.manufacturerSlug ?? manufacturerId,
-        source,
-      }),
-    ],
+    revisions: buildDirectRevisions({
+      entity: "architecture",
+      recordId: architectureId,
+      source,
+      values: { ...manifest.architecture, manufacturerId },
+      rawValues: {
+        manufacturerId: manifest.manufacturerSlug ?? manufacturerId,
+      },
+    }),
   };
 }
 
@@ -151,130 +124,49 @@ export function buildCpuBundle(manifest: CpuManifest): CpuManifestBundle {
     manifest.hardware.id ??
     deterministicUuid("hardware", manifest.hardware.slug);
   const revisions: CreateRevisionRequest[] = [
-    buildRevision({
+    ...buildDirectRevisions({
       entity: "manufacturer",
       recordId: manufacturerId,
-      field: "name",
-      value: manifest.manufacturer.name,
-      rawValue: manifest.manufacturer.name,
       source,
+      values: manifest.manufacturer,
     }),
-    buildRevision({
-      entity: "manufacturer",
-      recordId: manufacturerId,
-      field: "slug",
-      value: manifest.manufacturer.slug,
-      rawValue: manifest.manufacturer.slug,
-      source,
-    }),
-    buildRevision({
+    ...buildDirectRevisions({
       entity: "architecture",
       recordId: architectureId,
-      field: "name",
-      value: manifest.architecture.name,
-      rawValue: manifest.architecture.name,
       source,
+      values: { ...manifest.architecture, manufacturerId },
+      rawValues: { manufacturerId: manifest.manufacturer.slug },
     }),
-    buildRevision({
-      entity: "architecture",
-      recordId: architectureId,
-      field: "slug",
-      value: manifest.architecture.slug,
-      rawValue: manifest.architecture.slug,
+    ...hardwareFields(
+      manifest.hardware,
+      hardwareId,
+      manufacturerId,
+      manifest.manufacturer.slug,
+      "cpu",
       source,
-    }),
-    buildRevision({
-      entity: "architecture",
-      recordId: architectureId,
-      field: "manufacturerId",
-      value: manufacturerId,
-      rawValue: manifest.manufacturer.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "name",
-      value: manifest.hardware.name,
-      rawValue: manifest.hardware.name,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "slug",
-      value: manifest.hardware.slug,
-      rawValue: manifest.hardware.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "manufacturerId",
-      value: manufacturerId,
-      rawValue: manifest.manufacturer.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "kind",
-      value: "cpu",
-      rawValue: "cpu",
-      source,
-    }),
-  ];
-
-  const optionalHardwareFields: [string, string | number | undefined][] = [
-    ["releasedOn", manifest.hardware.releasedOn],
-    ["displayName", manifest.hardware.displayName],
-    ["officialUrl", manifest.hardware.officialUrl],
-    ["launchPrice", manifest.hardware.launchPrice],
-    ["sortOrder", manifest.hardware.sortOrder],
-  ];
-  for (const [field, value] of optionalHardwareFields) {
-    if (value === undefined) continue;
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field,
-        value,
-        rawValue: String(value),
-        source,
-      }),
-    );
-  }
-
-  const specs = manifest.cpuSpecs;
-  const stringFields = [
-    "series",
-    "socket",
-    "processNode",
-    "memorySupport",
-  ] as const;
-  for (const field of stringFields) {
-    revisions.push(
-      buildRevision({
-        entity: "cpuSpecs",
-        recordId: hardwareId,
-        field,
-        value: specs[field],
-        rawValue: specs[field],
-        source,
-      }),
-    );
-  }
-  revisions.push(
-    buildRevision({
+    ),
+    ...buildDirectRevisions({
       entity: "cpuSpecs",
       recordId: hardwareId,
-      field: "architectureId",
-      value: architectureId,
-      rawValue: manifest.architecture.slug,
       source,
+      values: { ...manifest.cpuSpecs, architectureId },
+      exclude: [
+        "totalCores",
+        "pCores",
+        "eCores",
+        "threads",
+        "baseClockGhz",
+        "maxTurboGhz",
+        "l3CacheMb",
+        "npuTops",
+        "basePowerW",
+        "maxTurboPowerW",
+        "launchPriceUsd",
+      ],
+      rawValues: { architectureId: manifest.architecture.slug },
     }),
-  );
+  ];
+  const specs = manifest.cpuSpecs;
   const positiveIntFields = [
     ["totalCores", specs.totalCores, "cores"],
     ["threads", specs.threads, "threads"],
@@ -346,18 +238,6 @@ export function buildCpuBundle(manifest: CpuManifest): CpuManifestBundle {
       }),
     );
   }
-  if (specs.integratedGpu !== undefined) {
-    revisions.push(
-      buildRevision({
-        entity: "cpuSpecs",
-        recordId: hardwareId,
-        field: "integratedGpu",
-        value: specs.integratedGpu,
-        rawValue: specs.integratedGpu,
-        source,
-      }),
-    );
-  }
   if (specs.launchPriceUsd !== undefined) {
     const value = parsePositiveInt(specs.launchPriceUsd.rawValue);
     const rawUnit =
@@ -395,112 +275,13 @@ export function buildHardwarePartnerVariantBundle(
   const variant = manifest.hardwarePartnerVariant;
   const variantId =
     variant.id ?? deterministicUuid("hardwarePartnerVariant", variant.slug);
-  const revisions: CreateRevisionRequest[] = [
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "hardwareId",
-      value: hardwareId,
-      rawValue: manifest.hardwareSlug ?? hardwareId,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "brand",
-      value: variant.brand,
-      rawValue: variant.brand,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "slug",
-      value: variant.slug,
-      rawValue: variant.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "series",
-      value: variant.series,
-      rawValue: variant.series,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "productName",
-      value: variant.productName,
-      rawValue: variant.productName,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "dimensions",
-      value: variant.dimensions,
-      rawValue: variant.dimensions,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "slotWidth",
-      value: variant.slotWidth,
-      rawValue: String(variant.slotWidth),
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "fanCount",
-      value: variant.fanCount,
-      rawValue: String(variant.fanCount),
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "interfaces",
-      value: variant.interfaces,
-      rawValue: variant.interfaces,
-      source,
-    }),
-    buildRevision({
-      entity: "hardwarePartnerVariant",
-      recordId: variantId,
-      field: "url",
-      value: variant.url,
-      rawValue: variant.url,
-      source,
-    }),
-  ];
-  if (variant.chineseName !== undefined) {
-    revisions.push(
-      buildRevision({
-        entity: "hardwarePartnerVariant",
-        recordId: variantId,
-        field: "chineseName",
-        value: variant.chineseName,
-        rawValue: variant.chineseName,
-        source,
-      }),
-    );
-  }
-  if (variant.sortOrder !== undefined) {
-    revisions.push(
-      buildRevision({
-        entity: "hardwarePartnerVariant",
-        recordId: variantId,
-        field: "sortOrder",
-        value: variant.sortOrder,
-        rawValue: String(variant.sortOrder),
-        source,
-      }),
-    );
-  }
+  const revisions = buildDirectRevisions({
+    entity: "hardwarePartnerVariant",
+    recordId: variantId,
+    source,
+    values: { ...variant, hardwareId },
+    rawValues: { hardwareId: manifest.hardwareSlug ?? hardwareId },
+  });
   return {
     kind: "hardwarePartnerVariant",
     ids: { variantId, hardwareId, sourceId: source.id },
@@ -515,17 +296,12 @@ export function buildTechnologyBundle(
   const technologyId =
     manifest.technology.id ??
     deterministicUuid("technology", manifest.technology.slug);
-  const fields = ["name", "slug", "category", "summary"] as const;
-  const revisions = fields.map((field) =>
-    buildRevision({
-      entity: "technology",
-      recordId: technologyId,
-      field,
-      value: manifest.technology[field],
-      rawValue: manifest.technology[field],
-      source,
-    }),
-  );
+  const revisions = buildDirectRevisions({
+    entity: "technology",
+    recordId: technologyId,
+    source,
+    values: manifest.technology,
+  });
   return {
     kind: "technology",
     ids: { technologyId, sourceId: source.id },
@@ -540,25 +316,12 @@ export function buildMarketObservationBundle(
   const observationId =
     manifest.marketObservation.id ??
     deterministicUuid("marketObservation", manifest.marketObservation.slug);
-  const fields = [
-    "title",
-    "slug",
-    "topic",
-    "summary",
-    "body",
-    "analyst",
-    "observedOn",
-  ] as const;
-  const revisions = fields.map((field) =>
-    buildRevision({
-      entity: "marketObservation",
-      recordId: observationId,
-      field,
-      value: manifest.marketObservation[field],
-      rawValue: manifest.marketObservation[field],
-      source,
-    }),
-  );
+  const revisions = buildDirectRevisions({
+    entity: "marketObservation",
+    recordId: observationId,
+    source,
+    values: manifest.marketObservation,
+  });
   return {
     kind: "marketObservation",
     ids: { observationId, sourceId: source.id },
@@ -577,108 +340,28 @@ export function buildMotherboardBundle(
     manifest.hardware.id ??
     deterministicUuid("hardware", manifest.hardware.slug);
   const revisions: CreateRevisionRequest[] = [
-    buildRevision({
+    ...buildDirectRevisions({
       entity: "manufacturer",
       recordId: manufacturerId,
-      field: "name",
-      value: manifest.manufacturer.name,
-      rawValue: manifest.manufacturer.name,
       source,
+      values: manifest.manufacturer,
     }),
-    buildRevision({
-      entity: "manufacturer",
-      recordId: manufacturerId,
-      field: "slug",
-      value: manifest.manufacturer.slug,
-      rawValue: manifest.manufacturer.slug,
+    ...hardwareFields(
+      manifest.hardware,
+      hardwareId,
+      manufacturerId,
+      manifest.manufacturer.slug,
+      "motherboard",
       source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "name",
-      value: manifest.hardware.name,
-      rawValue: manifest.hardware.name,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "slug",
-      value: manifest.hardware.slug,
-      rawValue: manifest.hardware.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "manufacturerId",
-      value: manufacturerId,
-      rawValue: manifest.manufacturer.slug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "kind",
-      value: "motherboard",
-      rawValue: "motherboard",
-      source,
-    }),
-  ];
-  const optionalHardwareFields: [string, string | number | undefined][] = [
-    ["releasedOn", manifest.hardware.releasedOn],
-    ["displayName", manifest.hardware.displayName],
-    ["officialUrl", manifest.hardware.officialUrl],
-    ["launchPrice", manifest.hardware.launchPrice],
-    ["sortOrder", manifest.hardware.sortOrder],
-  ];
-  for (const [field, value] of optionalHardwareFields) {
-    if (value === undefined) continue;
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field,
-        value,
-        rawValue: String(value),
-        source,
-      }),
-    );
-  }
-  const specs = manifest.motherboardSpecs;
-  const specFields = [
-    "platform",
-    "series",
-    "chipset",
-    "socket",
-    "formFactor",
-    "memory",
-    "networking",
-  ] as const;
-  for (const field of specFields) {
-    revisions.push(
-      buildRevision({
-        entity: "motherboardSpecs",
-        recordId: hardwareId,
-        field,
-        value: specs[field],
-        rawValue: specs[field],
-        source,
-      }),
-    );
-  }
-  revisions.push(
-    buildRevision({
+    ),
+    ...buildDirectRevisions({
       entity: "motherboardSpecs",
       recordId: hardwareId,
-      field: "m2Slots",
-      value: specs.m2Slots,
-      rawValue: String(specs.m2Slots),
-      rawUnit: "slots",
       source,
+      values: manifest.motherboardSpecs,
+      rawUnits: { m2Slots: "slots" },
     }),
-  );
+  ];
   return {
     kind: "motherboard",
     ids: { manufacturerId, hardwareId, sourceId: source.id },
@@ -702,47 +385,16 @@ export function buildHardwareDeviceBundle(
       device.id ?? deterministicUuid("hardwareDevice", device.slug);
     deviceIds.push(deviceId);
     revisions.push(
-      buildRevision({
+      ...buildDirectRevisions({
         entity: "hardwareDevice",
         recordId: deviceId,
-        field: "hardwareId",
-        value: hardwareId,
-        rawValue: manifest.hardwareSlug ?? hardwareId,
         source,
-      }),
-      buildRevision({
-        entity: "hardwareDevice",
-        recordId: deviceId,
-        field: "name",
-        value: device.name,
-        rawValue: device.name,
-        source,
-      }),
-      buildRevision({
-        entity: "hardwareDevice",
-        recordId: deviceId,
-        field: "slug",
-        value: device.slug,
-        rawValue: device.slug,
-        source,
-      }),
-      buildRevision({
-        entity: "hardwareDevice",
-        recordId: deviceId,
-        field: "category",
-        value: device.category,
-        rawValue: device.category,
-        source,
-      }),
-    );
-    revisions.push(
-      buildRevision({
-        entity: "hardwareDevice",
-        recordId: deviceId,
-        field: "sortOrder",
-        value: device.sortOrder ?? 0,
-        rawValue: String(device.sortOrder ?? 0),
-        source,
+        values: {
+          ...device,
+          hardwareId,
+          sortOrder: device.sortOrder ?? 0,
+        },
+        rawValues: { hardwareId: manifest.hardwareSlug ?? hardwareId },
       }),
     );
   }

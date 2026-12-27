@@ -6,17 +6,17 @@ placeholders. Never commit populated `.env` files.
 
 ## Core runtime
 
-| Variable             | Default                  | Purpose                                     |
-| -------------------- | ------------------------ | ------------------------------------------- |
-| `API_HOST`           | `127.0.0.1`              | API bind address (containers use `0.0.0.0`) |
-| `API_PORT`           | `3080`                   | API listen port                             |
-| `API_BASE_URL`       | `http://127.0.0.1:3080`  | API origin for Web, worker, and scripts     |
-| `POSTGRES_HOST_PORT` | `5432`                   | Local Compose PostgreSQL host port          |
-| `DATABASE_URL`       | local compose URL        | PostgreSQL connection string                |
-| `VALKEY_URL`         | `redis://localhost:6379` | Valkey URL for cache/rate limits            |
-| `MEILI_URL`          | `http://localhost:7700`  | Meilisearch URL                             |
-| `MEILI_MASTER_KEY`   | local dev key            | Meilisearch API key                         |
-| `MEILI_INDEX`        | `matrix-base_catalog`    | Meilisearch index UID                       |
+| Variable             | Default                 | Purpose                                                                                                   |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `API_HOST`           | `127.0.0.1`             | API bind address (containers use `0.0.0.0`)                                                               |
+| `API_PORT`           | `3080`                  | API listen port                                                                                           |
+| `API_BASE_URL`       | `http://127.0.0.1:3080` | API origin for Web, worker, and scripts                                                                   |
+| `POSTGRES_HOST_PORT` | `5432`                  | Local Compose PostgreSQL host port                                                                        |
+| `DATABASE_URL`       | local compose URL       | PostgreSQL connection string                                                                              |
+| `VALKEY_URL`         | unset (optional)        | Valkey URL for shared cache/distributed rate limits; unset uses local memory limits and no external cache |
+| `MEILI_URL`          | unset (optional)        | Meilisearch URL; unset uses PostgreSQL-backed catalog search                                              |
+| `MEILI_MASTER_KEY`   | unset                   | Meilisearch API key, required when `MEILI_URL` is set                                                     |
+| `MEILI_INDEX`        | `matrix-base_catalog`   | Meilisearch index UID                                                                                     |
 
 ## Authentication and authorization
 
@@ -36,7 +36,7 @@ placeholders. Never commit populated `.env` files.
 | `RATE_LIMIT_AUTH_MAX`      | `30`                                        | `/api/auth/*` per minute                                                                |
 | `RATE_LIMIT_WRITE_MAX`     | `120`                                       | Non-GET/HEAD requests per minute                                                        |
 | `RATE_LIMIT_ASSISTANT_MAX` | `20`                                        | Assistant endpoints per minute                                                          |
-| `RATE_LIMIT_STORE`         | `valkey` if `VALKEY_URL` set, else `memory` | `memory` or `valkey`                                                                    |
+| `RATE_LIMIT_STORE`         | `valkey` if `VALKEY_URL` set, else `memory` | `memory` (per instance, default) or `valkey` (shared across instances)                  |
 | `REQUEST_TIMEOUT_MS`       | `30000`                                     | General request timeout (`0` disables)                                                  |
 | `SHUTDOWN_TIMEOUT_MS`      | `10000`                                     | Graceful shutdown drain timeout                                                         |
 | `STATUS_PROBE_TIMEOUT_MS`  | `2000`                                      | Per-dependency status probe timeout                                                     |
@@ -96,3 +96,6 @@ No model-provider API keys are read by Matrix-Base; credentials belong to Matrix
   restarting API/worker processes.
 - Restart API and worker after changing AI or job configuration.
 - `RATE_LIMIT_STORE=valkey` requires `VALKEY_URL`.
+- Meilisearch and Valkey are optional: leaving `MEILI_URL`/`VALKEY_URL` unset keeps
+  catalog development and single-instance deployments functional without those
+  services. Setting a service URL enables its dedicated health probe and status entry.

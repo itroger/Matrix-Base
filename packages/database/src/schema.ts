@@ -29,6 +29,7 @@ import {
   dataRevisions,
   dataSources,
   jobRuns,
+  revisionEvidence,
   semanticDocuments,
 } from "./schema/revisions";
 import {
@@ -61,6 +62,7 @@ export const schema = {
   marketObservations,
   dataSources,
   dataRevisions,
+  revisionEvidence,
   jobRuns,
   semanticDocuments,
   authUsers,

@@ -14,7 +14,9 @@ export default async function HardwareAmdRyzen9000Page() {
   const amdCpus =
     result.status === "ok"
       ? result.data.filter(
-          (item) => item.manufacturer.slug.toLowerCase() === "amd",
+          (item) =>
+            item.manufacturer.slug === "amd" &&
+            item.hardware.productFamily === "ryzen-9000",
         )
       : [];
   const leadCpu = amdCpus[0];

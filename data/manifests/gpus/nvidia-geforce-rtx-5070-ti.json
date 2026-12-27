@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5070 Ti",
     "slug": "nvidia-geforce-rtx-5070-ti",
     "releasedOn": "2025-02-20"

@@ -6,17 +6,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogGpus } from "../lib/api";
-import {
-  filterGpusByIntelTopic,
-  type IntelGpuTopic,
-} from "../lib/hardware-topics";
+import { filterGpusByTopic, type IntelGpuTopic } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
 export async function IntelGpuTopicPage({ topic }: { topic: IntelGpuTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
   const items =
-    result.status === "ok" ? filterGpusByIntelTopic(result.data, topic) : [];
+    result.status === "ok" ? filterGpusByTopic(result.data, topic) : [];
 
   return (
     <div className="intel-theme min-h-screen bg-[#040C18] text-white">

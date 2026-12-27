@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA GB200 Grace Blackwell Superchip",
     "slug": "nvidia-gb200-grace-blackwell-superchip"
   },

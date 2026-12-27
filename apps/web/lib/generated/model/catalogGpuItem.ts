@@ -5,20 +5,20 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogGpuItemArchitecture } from "./catalogGpuItemArchitecture";
-import type { CatalogGpuItemDevicesItem } from "./catalogGpuItemDevicesItem";
-import type { CatalogGpuItemHardware } from "./catalogGpuItemHardware";
-import type { CatalogGpuItemManufacturer } from "./catalogGpuItemManufacturer";
-import type { CatalogGpuItemPartnerVariantsItem } from "./catalogGpuItemPartnerVariantsItem";
+import type { Architecture } from "./architecture";
 import type { CatalogGpuItemProvenance } from "./catalogGpuItemProvenance";
-import type { CatalogGpuItemSpecs } from "./catalogGpuItemSpecs";
+import type { GpuSpecs } from "./gpuSpecs";
+import type { Hardware } from "./hardware";
+import type { HardwareDevice } from "./hardwareDevice";
+import type { HardwarePartnerVariant } from "./hardwarePartnerVariant";
+import type { Manufacturer } from "./manufacturer";
 
 export interface CatalogGpuItem {
-  hardware: CatalogGpuItemHardware;
-  manufacturer: CatalogGpuItemManufacturer;
-  architecture: CatalogGpuItemArchitecture;
-  specs: CatalogGpuItemSpecs;
-  partnerVariants?: CatalogGpuItemPartnerVariantsItem[];
-  devices?: CatalogGpuItemDevicesItem[];
+  hardware: Hardware;
+  manufacturer: Manufacturer;
+  architecture: Architecture;
+  specs: GpuSpecs;
+  partnerVariants?: HardwarePartnerVariant[];
+  devices?: HardwareDevice[];
   provenance?: CatalogGpuItemProvenance;
 }

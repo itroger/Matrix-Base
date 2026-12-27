@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA RTX Spark N1X Laptop",
     "slug": "nvidia-rtx-spark-n1x-laptop",
     "releasedOn": "2026-10-16"

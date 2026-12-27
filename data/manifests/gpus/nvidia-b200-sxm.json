@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "data-center-gpu",
     "name": "NVIDIA B200 SXM",
     "slug": "nvidia-b200-sxm"
   },

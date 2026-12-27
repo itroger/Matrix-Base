@@ -3,6 +3,7 @@ import {
   dataRevisions,
   dataSources,
   eq,
+  revisionEvidence,
   semanticDocuments,
   sql,
 } from "@matrix-base/database";
@@ -10,6 +11,8 @@ import {
   type CatalogQualityCompleteness,
   CatalogQualityReport,
   type CatalogQualityReport as CatalogQualityReportType,
+  type DomainEntityName,
+  domainFields,
 } from "@matrix-base/schemas";
 import { type CatalogService, createCatalogService } from "./catalog-service";
 import {
@@ -27,12 +30,6 @@ export interface CatalogQualityServiceOptions {
   catalog?: CatalogService;
   meili?: MeilisearchClient;
   embeddingProviderName?: string;
-}
-
-interface FieldSpec {
-  field: string;
-  optional: boolean;
-  present: boolean;
 }
 
 interface EntityAccumulator {
@@ -174,7 +171,16 @@ export function createCatalogQualityService(
     let recordsWithFullProvenance = 0;
     let recordsChecked = 0;
 
-    function addRecord(entity: string, recordId: string, specs: FieldSpec[]) {
+    function addRecord(
+      entity: DomainEntityName,
+      recordId: string,
+      record: Record<string, unknown>,
+    ) {
+      const specs = domainFields(entity).map(([field, schema]) => ({
+        field,
+        optional: schema.isOptional(),
+        present: record[field] !== undefined && record[field] !== null,
+      }));
       let acc = completenessByEntity.get(entity);
       if (!acc) {
         acc = {
@@ -208,303 +214,50 @@ export function createCatalogQualityService(
       if (allProvenance) recordsWithFullProvenance += 1;
     }
 
-    const [gpus, motherboards, models, benchmarks, technologies, observations] =
-      await Promise.all([
-        catalog.listCatalogGpus(),
-        catalog.listCatalogMotherboards(),
-        catalog.listCatalogModels(),
-        catalog.listCatalogBenchmarks(),
-        catalog.listCatalogTechnologies(),
-        catalog.listCatalogMarketObservations(),
-      ]);
+    const [
+      gpus,
+      cpus,
+      motherboards,
+      models,
+      benchmarks,
+      technologies,
+      observations,
+    ] = await Promise.all([
+      catalog.listCatalogGpus(),
+      catalog.listCatalogCpus(),
+      catalog.listCatalogMotherboards(),
+      catalog.listCatalogModels(),
+      catalog.listCatalogBenchmarks(),
+      catalog.listCatalogTechnologies(),
+      catalog.listCatalogMarketObservations(),
+    ]);
 
     for (const { hardware, specs } of gpus) {
-      addRecord("hardware", hardware.id, [
-        { field: "name", optional: false, present: Boolean(hardware.name) },
-        { field: "slug", optional: false, present: Boolean(hardware.slug) },
-        {
-          field: "manufacturerId",
-          optional: false,
-          present: Boolean(hardware.manufacturerId),
-        },
-        { field: "kind", optional: false, present: Boolean(hardware.kind) },
-        {
-          field: "releasedOn",
-          optional: true,
-          present: hardware.releasedOn !== undefined,
-        },
-      ]);
-      addRecord("gpuSpecs", hardware.id, [
-        {
-          field: "architectureId",
-          optional: false,
-          present: Boolean(specs.architectureId),
-        },
-        {
-          field: "memoryBytes",
-          optional: false,
-          present: specs.memoryBytes !== undefined,
-        },
-        {
-          field: "memoryType",
-          optional: false,
-          present: Boolean(specs.memoryType),
-        },
-        {
-          field: "busWidthBits",
-          optional: true,
-          present: specs.busWidthBits !== undefined,
-        },
-        {
-          field: "bandwidthGBps",
-          optional: true,
-          present: specs.bandwidthGBps !== undefined,
-        },
-        {
-          field: "baseClockMHz",
-          optional: true,
-          present: specs.baseClockMHz !== undefined,
-        },
-        {
-          field: "boostClockMHz",
-          optional: true,
-          present: specs.boostClockMHz !== undefined,
-        },
-        {
-          field: "boardPowerW",
-          optional: true,
-          present: specs.boardPowerW !== undefined,
-        },
-        {
-          field: "shaderCores",
-          optional: true,
-          present: specs.shaderCores !== undefined,
-        },
-        {
-          field: "cpuCoreBreakdown",
-          optional: true,
-          present: specs.cpuCoreBreakdown !== undefined,
-        },
-      ]);
+      addRecord("hardware", hardware.id, hardware);
+      addRecord("gpuSpecs", hardware.id, specs);
     }
-
+    for (const { hardware, specs } of cpus) {
+      addRecord("hardware", hardware.id, hardware);
+      addRecord("cpuSpecs", hardware.id, specs);
+    }
     for (const { hardware, specs } of motherboards) {
-      addRecord("hardware", hardware.id, [
-        { field: "name", optional: false, present: Boolean(hardware.name) },
-        { field: "slug", optional: false, present: Boolean(hardware.slug) },
-        {
-          field: "manufacturerId",
-          optional: false,
-          present: Boolean(hardware.manufacturerId),
-        },
-        { field: "kind", optional: false, present: Boolean(hardware.kind) },
-        {
-          field: "releasedOn",
-          optional: true,
-          present: hardware.releasedOn !== undefined,
-        },
-      ]);
-      addRecord("motherboardSpecs", hardware.id, [
-        {
-          field: "platform",
-          optional: false,
-          present: Boolean(specs.platform),
-        },
-        { field: "series", optional: false, present: Boolean(specs.series) },
-        { field: "chipset", optional: false, present: Boolean(specs.chipset) },
-        { field: "socket", optional: false, present: Boolean(specs.socket) },
-        {
-          field: "formFactor",
-          optional: false,
-          present: Boolean(specs.formFactor),
-        },
-        { field: "memory", optional: false, present: Boolean(specs.memory) },
-        {
-          field: "m2Slots",
-          optional: false,
-          present: specs.m2Slots !== undefined,
-        },
-        {
-          field: "networking",
-          optional: false,
-          present: Boolean(specs.networking),
-        },
-      ]);
+      addRecord("hardware", hardware.id, hardware);
+      addRecord("motherboardSpecs", hardware.id, specs);
     }
-
     for (const { model, variants } of models) {
-      addRecord("aiModel", model.id, [
-        { field: "name", optional: false, present: Boolean(model.name) },
-        { field: "slug", optional: false, present: Boolean(model.slug) },
-        {
-          field: "developer",
-          optional: false,
-          present: Boolean(model.developer),
-        },
-      ]);
-      for (const { variant } of variants) {
-        addRecord("modelVariant", variant.id, [
-          { field: "name", optional: false, present: Boolean(variant.name) },
-          { field: "slug", optional: false, present: Boolean(variant.slug) },
-          {
-            field: "modelId",
-            optional: false,
-            present: Boolean(variant.modelId),
-          },
-          {
-            field: "parameters",
-            optional: true,
-            present: variant.parameters !== undefined,
-          },
-          {
-            field: "precision",
-            optional: true,
-            present: variant.precision !== undefined,
-          },
-          {
-            field: "contextTokens",
-            optional: true,
-            present: variant.contextTokens !== undefined,
-          },
-          {
-            field: "releasedAt",
-            optional: true,
-            present: variant.releasedAt !== undefined,
-          },
-          {
-            field: "openSource",
-            optional: true,
-            present: variant.openSource !== undefined,
-          },
-          {
-            field: "architecture",
-            optional: true,
-            present: variant.architecture !== undefined,
-          },
-          {
-            field: "inputModalities",
-            optional: true,
-            present: variant.inputModalities !== undefined,
-          },
-          {
-            field: "outputModalities",
-            optional: true,
-            present: variant.outputModalities !== undefined,
-          },
-        ]);
-      }
+      addRecord("aiModel", model.id, model);
+      for (const { variant } of variants)
+        addRecord("modelVariant", variant.id, variant);
     }
-
     for (const { benchmark, results } of benchmarks) {
-      addRecord("benchmark", benchmark.id, [
-        { field: "name", optional: false, present: Boolean(benchmark.name) },
-        { field: "slug", optional: false, present: Boolean(benchmark.slug) },
-        {
-          field: "version",
-          optional: false,
-          present: Boolean(benchmark.version),
-        },
-        {
-          field: "metric",
-          optional: false,
-          present: Boolean(benchmark.metric),
-        },
-        { field: "unit", optional: false, present: Boolean(benchmark.unit) },
-        {
-          field: "higherIsBetter",
-          optional: false,
-          present: typeof benchmark.higherIsBetter === "boolean",
-        },
-      ]);
-      for (const entry of results) {
-        const result = entry.result;
-        addRecord("benchmarkResult", result.id, [
-          {
-            field: "benchmarkId",
-            optional: false,
-            present: Boolean(result.benchmarkId),
-          },
-          {
-            field: "hardwareId",
-            optional: false,
-            present: Boolean(result.hardwareId),
-          },
-          {
-            field: "variantId",
-            optional: true,
-            present: result.variantId !== undefined,
-          },
-          {
-            field: "value",
-            optional: false,
-            present: Number.isFinite(result.value),
-          },
-          {
-            field: "scope",
-            optional: false,
-            present: Boolean(result.scope),
-          },
-          {
-            field: "environment",
-            optional: false,
-            present: Boolean(result.environment),
-          },
-          {
-            field: "observedAt",
-            optional: false,
-            present: Boolean(result.observedAt),
-          },
-        ]);
-      }
+      addRecord("benchmark", benchmark.id, benchmark);
+      for (const { result } of results)
+        addRecord("benchmarkResult", result.id, result);
     }
-
-    for (const technology of technologies) {
-      addRecord("technology", technology.id, [
-        { field: "name", optional: false, present: Boolean(technology.name) },
-        { field: "slug", optional: false, present: Boolean(technology.slug) },
-        {
-          field: "category",
-          optional: false,
-          present: Boolean(technology.category),
-        },
-        {
-          field: "summary",
-          optional: false,
-          present: Boolean(technology.summary),
-        },
-      ]);
-    }
-    for (const observation of observations) {
-      addRecord("marketObservation", observation.id, [
-        {
-          field: "title",
-          optional: false,
-          present: Boolean(observation.title),
-        },
-        { field: "slug", optional: false, present: Boolean(observation.slug) },
-        {
-          field: "topic",
-          optional: false,
-          present: Boolean(observation.topic),
-        },
-        {
-          field: "summary",
-          optional: false,
-          present: Boolean(observation.summary),
-        },
-        { field: "body", optional: false, present: Boolean(observation.body) },
-        {
-          field: "analyst",
-          optional: false,
-          present: Boolean(observation.analyst),
-        },
-        {
-          field: "observedOn",
-          optional: false,
-          present: Boolean(observation.observedOn),
-        },
-      ]);
-    }
+    for (const record of technologies)
+      addRecord("technology", record.id, record);
+    for (const record of observations)
+      addRecord("marketObservation", record.id, record);
 
     const completeness: CatalogQualityCompleteness[] = [
       ...completenessByEntity.values(),
@@ -543,6 +296,16 @@ export function createCatalogQualityService(
         retrievedAt: dataSources.retrievedAt,
       })
       .from(dataSources);
+    const activeIds = new Set(activeHeads.map((head) => head.id));
+    const activeSources = new Set(activeHeads.map((head) => head.sourceId));
+    for (const link of await db
+      .select({
+        revisionId: revisionEvidence.revisionId,
+        sourceId: revisionEvidence.sourceId,
+      })
+      .from(revisionEvidence)) {
+      if (activeIds.has(link.revisionId)) activeSources.add(link.sourceId);
+    }
     const sourceKindCounts = {
       official: 0,
       independent: 0,
@@ -581,6 +344,7 @@ export function createCatalogQualityService(
 
     const expectedDocuments = buildSearchDocuments({
       gpus,
+      cpus,
       motherboards,
       models,
       technologies,
@@ -710,9 +474,7 @@ export function createCatalogQualityService(
         sources: {
           total: sourceRows.length,
           ...sourceKindCounts,
-          referencedByActiveRevisions: new Set(
-            activeHeads.map((head) => head.sourceId),
-          ).size,
+          referencedByActiveRevisions: activeSources.size,
         },
       },
       freshness: {

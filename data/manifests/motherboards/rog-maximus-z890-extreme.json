@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG MAXIMUS Z890 EXTREME",
     "slug": "rog-maximus-z890-extreme",
     "displayName": "ROG MAXIMUS Z890 EXTREME",

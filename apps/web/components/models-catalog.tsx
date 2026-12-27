@@ -6,40 +6,22 @@ import type {
   ModelModality,
 } from "@matrix-base/schemas";
 import { Badge } from "@matrix-base/ui/components/badge";
-import { Card } from "@matrix-base/ui/components/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@matrix-base/ui/components/table";
 import { cn } from "@matrix-base/ui/lib/utils";
 import {
   type ColumnDef,
   createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
   type SortingState,
-  sortFns,
-  tableFeatures,
-  useTable,
 } from "@tanstack/react-table";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  AudioLines,
-  Box,
-  Image as ImageIcon,
-  Type,
-  Video,
-} from "lucide-react";
+import { AudioLines, Box, Image as ImageIcon, Type, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatContextTokens, formatParameters } from "../lib/api";
+import {
+  CatalogTable,
+  type features,
+  useCatalogSorting,
+} from "./catalog-table";
 
 interface ModelVariantRow {
   modelSlug: string;
@@ -56,25 +38,7 @@ interface ModelVariantRow {
   openSource: boolean | undefined;
 }
 
-const features = tableFeatures({
-  rowSortingFeature,
-  sortFns,
-  sortedRowModel: createSortedRowModel(),
-});
-
 const columnHelper = createColumnHelper<typeof features, ModelVariantRow>();
-
-function parseSortParam(param: string): SortingState {
-  const [id, dir] = param.split(":");
-  if (!id) return [{ id: "releasedAt", desc: true }];
-  return [{ id, desc: dir === "desc" }];
-}
-
-function serializeSortState(state: SortingState): string {
-  const first = state[0];
-  if (!first) return "releasedAt:desc";
-  return `${first.id}:${first.desc ? "desc" : "asc"}`;
-}
 
 const MODALITY_ICONS: Record<ModelModality, typeof Type> = {
   text: Type,
@@ -128,16 +92,6 @@ function ModelsCatalogTable({
   ) => void;
   noMatchLabel: string;
 }) {
-  const table = useTable({
-    features,
-    data: rows,
-    columns,
-    state: { sorting },
-    onSortingChange,
-  });
-
-  const tableRows = table.getRowModel().rows;
-
   return (
     <section className="space-y-3">
       {title && (
@@ -148,108 +102,14 @@ function ModelsCatalogTable({
           </Badge>
         </div>
       )}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                  {headerGroup.headers.map((header) => {
-                    const sorted = header.column.getIsSorted();
-                    return (
-                      <TableHead key={header.id} className="whitespace-nowrap">
-                        {header.isPlaceholder ? null : (
-                          <button
-                            type="button"
-                            onClick={header.column.getToggleSortingHandler()}
-                            className="inline-flex cursor-pointer items-center gap-1.5 hover:text-foreground"
-                          >
-                            <table.FlexRender header={header} />
-                            {sorted === "asc" ? (
-                              <ArrowUp size={14} aria-hidden="true" />
-                            ) : sorted === "desc" ? (
-                              <ArrowDown size={14} aria-hidden="true" />
-                            ) : (
-                              <ArrowUpDown
-                                size={14}
-                                aria-hidden="true"
-                                className="opacity-40"
-                              />
-                            )}
-                          </button>
-                        )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {tableRows.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="py-10 text-center text-muted-foreground"
-                  >
-                    {noMatchLabel}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                tableRows.map((row, rowIndex) => {
-                  const prevRow = rowIndex > 0 ? tableRows[rowIndex - 1] : null;
-                  const isSameAsPrev =
-                    prevRow?.original.modelSlug === row.original.modelSlug;
-
-                  let modelRowSpan = 1;
-                  if (!isSameAsPrev) {
-                    while (
-                      rowIndex + modelRowSpan < tableRows.length &&
-                      tableRows[rowIndex + modelRowSpan]?.original.modelSlug ===
-                        row.original.modelSlug
-                    ) {
-                      modelRowSpan += 1;
-                    }
-                  }
-
-                  return (
-                    <TableRow key={row.id}>
-                      {row.getAllCells().map((cell) => {
-                        if (cell.column.id === "modelName") {
-                          if (isSameAsPrev) return null;
-                          return (
-                            <TableCell
-                              key={cell.id}
-                              rowSpan={
-                                modelRowSpan > 1 ? modelRowSpan : undefined
-                              }
-                              className={cn(
-                                "whitespace-nowrap tabular-nums",
-                                modelRowSpan > 1 &&
-                                  "border-r border-border/50 align-middle",
-                              )}
-                            >
-                              <table.FlexRender cell={cell} />
-                            </TableCell>
-                          );
-                        }
-
-                        return (
-                          <TableCell
-                            key={cell.id}
-                            className="whitespace-nowrap tabular-nums"
-                          >
-                            <table.FlexRender cell={cell} />
-                          </TableCell>
-                        );
-                      })}
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </Card>
+      <CatalogTable
+        rows={rows}
+        columns={columns}
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+        noMatchLabel={noMatchLabel}
+        group={{ column: "modelName", key: (row) => row.modelSlug }}
+      />
     </section>
   );
 }
@@ -258,10 +118,8 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
   const t = useTranslations("Models");
   const tCommon = useTranslations("Common");
   const notPublished = tCommon("notPublished");
-  const [sortParam, setSortParam] = useQueryState(
-    "sort",
-    parseAsString.withDefault("releasedAt:desc"),
-  );
+  const { sorting, onSortingChange: handleSortingChange } =
+    useCatalogSorting("releasedAt:desc");
   const [modelType, setModelType] = useQueryState(
     "type",
     parseAsString.withDefault("closed"),
@@ -297,9 +155,7 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
               modelName: item.model.name,
               developer: item.model.developer,
               variantName: variant.name,
-              architecture: openSource
-                ? variant.architecture
-                : variant.architecture,
+              architecture: variant.architecture,
               inputModalities: variant.inputModalities,
               outputModalities: variant.outputModalities,
               parameters: variant.parameters,
@@ -325,8 +181,6 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
         unknownSourceRows: unknown,
       };
     }, [items]);
-
-  const sorting = useMemo(() => parseSortParam(sortParam), [sortParam]);
 
   const openSourceColumns = useMemo(
     () =>
@@ -434,13 +288,6 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
       ),
     [openSourceColumns],
   );
-
-  const handleSortingChange = (
-    updater: SortingState | ((prev: SortingState) => SortingState),
-  ) => {
-    const next = typeof updater === "function" ? updater(sorting) : updater;
-    void setSortParam(serializeSortState(next));
-  };
 
   const categories = [
     {

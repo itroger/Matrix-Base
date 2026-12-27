@@ -5,12 +5,12 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogBenchmarkItemBenchmark } from "./catalogBenchmarkItemBenchmark";
+import type { Benchmark } from "./benchmark";
 import type { CatalogBenchmarkItemProvenance } from "./catalogBenchmarkItemProvenance";
 import type { CatalogBenchmarkItemResultsItem } from "./catalogBenchmarkItemResultsItem";
 
 export interface CatalogBenchmarkItem {
-  benchmark: CatalogBenchmarkItemBenchmark;
+  benchmark: Benchmark;
   results: CatalogBenchmarkItemResultsItem[];
   provenance?: CatalogBenchmarkItemProvenance;
 }

@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ProArt X670E-CREATOR WIFI",
     "slug": "proart-x670e-creator-wifi",
     "displayName": "ProArt X670E-CREATOR WIFI",

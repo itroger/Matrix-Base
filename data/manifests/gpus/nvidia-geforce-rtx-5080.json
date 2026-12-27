@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5080",
     "slug": "nvidia-geforce-rtx-5080",
     "releasedOn": "2025-01-30"

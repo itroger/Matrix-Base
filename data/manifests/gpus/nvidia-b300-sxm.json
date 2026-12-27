@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell-ultra"
   },
   "hardware": {
+    "productFamily": "data-center-gpu",
     "name": "NVIDIA B300 SXM",
     "slug": "nvidia-b300-sxm"
   },

@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING B860M-PLUS",
     "slug": "tuf-gaming-b860m-plus",
     "displayName": "TUF GAMING B860M-PLUS",

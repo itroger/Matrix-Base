@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX X870-I GAMING WIFI",
     "slug": "rog-strix-x870-i-gaming-wifi",
     "displayName": "ROG STRIX X870-I GAMING WIFI",

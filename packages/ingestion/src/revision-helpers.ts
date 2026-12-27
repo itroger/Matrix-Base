@@ -2,6 +2,7 @@ import {
   CreateRevisionRequest,
   DataSource,
   type DomainEntityName,
+  domainFields,
 } from "@matrix-base/schemas";
 import { canonicalJsonDumps } from "./canonical";
 import { ManifestValidationError, RevisionValidationError } from "./errors";
@@ -96,4 +97,57 @@ export function resolveClaimUnit(
   if (unit === undefined) return undefined;
   const trimmed = unit.trim();
   return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function rawValueFor(value: unknown): string {
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (Array.isArray(value)) return value.join(", ");
+  return String(value);
+}
+
+export function buildDirectRevisions(options: {
+  entity: DomainEntityName;
+  recordId: string;
+  source: RevisionSource;
+  values: Record<string, unknown>;
+  exclude?: readonly string[];
+  rawValues?: Record<string, string | undefined>;
+  rawUnits?: Record<string, string | undefined>;
+}): CreateRevisionRequest[] {
+  const excluded = new Set(options.exclude ?? []);
+  return domainFields(options.entity).flatMap(([field]) => {
+    if (excluded.has(field)) return [];
+    const value = options.values[field];
+    if (value === undefined) return [];
+    const rawUnit = options.rawUnits?.[field];
+    return [
+      buildRevision({
+        entity: options.entity,
+        recordId: options.recordId,
+        field,
+        value,
+        rawValue: options.rawValues?.[field] ?? rawValueFor(value),
+        ...(rawUnit === undefined ? {} : { rawUnit }),
+        source: options.source,
+      }),
+    ];
+  });
+}
+
+export function hardwareFields(
+  hardware: import("./manifests").GpuManifest["hardware"],
+  hardwareId: string,
+  manufacturerId: string,
+  manufacturerSlug: string,
+  kind: "gpu" | "cpu" | "motherboard",
+  source: RevisionSource,
+) {
+  const { id: _id, ...fields } = hardware;
+  return buildDirectRevisions({
+    entity: "hardware",
+    recordId: hardwareId,
+    source,
+    values: { ...fields, manufacturerId, kind },
+    rawValues: { manufacturerId: manufacturerSlug },
+  });
 }

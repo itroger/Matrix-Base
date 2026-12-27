@@ -14,12 +14,26 @@ import {
 } from "@matrix-base/database";
 import type { CatalogBenchmarkResultEntry } from "@matrix-base/schemas";
 import { ServiceError } from "../../errors";
-import {
-  type RevisionRow,
-  resolveVerifiedHeads,
-  toModelVariant,
-} from "./shared";
+import { project, type RevisionRow, resolveVerifiedHeads } from "./shared";
 
+function benchmarkEntry(row: {
+  result: typeof benchmarkResults.$inferSelect;
+  hardware: typeof hardware.$inferSelect;
+  manufacturer: typeof manufacturers.$inferSelect;
+  model: typeof aiModels.$inferSelect | null;
+  variant: typeof modelVariants.$inferSelect | null;
+}): CatalogBenchmarkResultEntry {
+  return {
+    result: project("benchmarkResult", {
+      ...row.result,
+      observedAt: row.result.observedAt.toISOString(),
+    }),
+    hardware: project("hardware", row.hardware),
+    manufacturer: project("manufacturer", row.manufacturer),
+    ...(row.variant ? { variant: project("modelVariant", row.variant) } : {}),
+    ...(row.model ? { model: project("aiModel", row.model) } : {}),
+  };
+}
 export function createBenchmarkCatalog(db: Database) {
   return {
     async listCatalogBenchmarks() {
@@ -57,62 +71,13 @@ export function createBenchmarkCatalog(db: Database) {
       for (const row of resultRows) {
         const list = resultsByBenchmark.get(row.result.benchmarkId) ?? [];
         list.push({
-          result: {
-            id: row.result.id,
-            benchmarkId: row.result.benchmarkId,
-            hardwareId: row.result.hardwareId,
-            ...(row.result.variantId !== null
-              ? { variantId: row.result.variantId }
-              : {}),
-            value: row.result.value,
-            scope: row.result.scope,
-            environment: row.result.environment,
-            observedAt: row.result.observedAt.toISOString(),
-          },
-          hardware: {
-            id: row.hardware.id,
-            name: row.hardware.name,
-            slug: row.hardware.slug,
-            manufacturerId: row.hardware.manufacturerId,
-            kind: row.hardware.kind,
-            ...(row.hardware.releasedOn !== null
-              ? { releasedOn: row.hardware.releasedOn }
-              : {}),
-          },
-          manufacturer: {
-            id: row.manufacturer.id,
-            name: row.manufacturer.name,
-            slug: row.manufacturer.slug,
-          },
-          ...(row.variant
-            ? {
-                variant: toModelVariant(row.variant),
-              }
-            : {}),
-          ...(row.model
-            ? {
-                model: {
-                  id: row.model.id,
-                  name: row.model.name,
-                  slug: row.model.slug,
-                  developer: row.model.developer,
-                },
-              }
-            : {}),
+          ...benchmarkEntry(row),
         });
         resultsByBenchmark.set(row.result.benchmarkId, list);
       }
 
       return benchmarkRows.map((benchmark) => ({
-        benchmark: {
-          id: benchmark.id,
-          name: benchmark.name,
-          slug: benchmark.slug,
-          version: benchmark.version,
-          metric: benchmark.metric,
-          unit: benchmark.unit,
-          higherIsBetter: benchmark.higherIsBetter,
-        },
+        benchmark: project("benchmark", benchmark),
         results: resultsByBenchmark.get(benchmark.id) ?? [],
       }));
     },
@@ -198,58 +163,9 @@ export function createBenchmarkCatalog(db: Database) {
       }
 
       return {
-        benchmark: {
-          id: benchmark.id,
-          name: benchmark.name,
-          slug: benchmark.slug,
-          version: benchmark.version,
-          metric: benchmark.metric,
-          unit: benchmark.unit,
-          higherIsBetter: benchmark.higherIsBetter,
-        },
+        benchmark: project("benchmark", benchmark),
         results: resultRows.map((row) => ({
-          result: {
-            id: row.result.id,
-            benchmarkId: row.result.benchmarkId,
-            hardwareId: row.result.hardwareId,
-            ...(row.result.variantId !== null
-              ? { variantId: row.result.variantId }
-              : {}),
-            value: row.result.value,
-            scope: row.result.scope,
-            environment: row.result.environment,
-            observedAt: row.result.observedAt.toISOString(),
-          },
-          hardware: {
-            id: row.hardware.id,
-            name: row.hardware.name,
-            slug: row.hardware.slug,
-            manufacturerId: row.hardware.manufacturerId,
-            kind: row.hardware.kind,
-            ...(row.hardware.releasedOn !== null
-              ? { releasedOn: row.hardware.releasedOn }
-              : {}),
-          },
-          manufacturer: {
-            id: row.manufacturer.id,
-            name: row.manufacturer.name,
-            slug: row.manufacturer.slug,
-          },
-          ...(row.variant
-            ? {
-                variant: toModelVariant(row.variant),
-              }
-            : {}),
-          ...(row.model
-            ? {
-                model: {
-                  id: row.model.id,
-                  name: row.model.name,
-                  slug: row.model.slug,
-                  developer: row.model.developer,
-                },
-              }
-            : {}),
+          ...benchmarkEntry(row),
           provenance: resultProvenanceMap.get(row.result.id) ?? {},
         })),
         provenance,

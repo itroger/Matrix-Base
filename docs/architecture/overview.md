@@ -1,8 +1,8 @@
 # Architecture Overview
 
 Matrix-Base is a Bun workspace monorepo made of two applications and four shared
-packages. PostgreSQL is the authoritative store; Valkey, Meilisearch, and pgvector are
-derived services that can be rebuilt.
+packages. PostgreSQL is the authoritative store; Valkey and Meilisearch are optional
+derived services that can be rebuilt, and pgvector stores rebuildable semantic vectors.
 
 ## System context
 
@@ -18,12 +18,12 @@ apps/web (Next.js App Router)
   ▼
 apps/api (Hono + Bun)
   ├── CatalogService + revision workflow + atomic publication
-  ├── CachedCatalogService (Valkey read-through cache)
+  ├── CachedCatalogService (optional Valkey read-through cache)
   ├── SearchService / SemanticSearchService / AssistantService
   ├── Better Auth + bearer-token RBAC + rate limiting
   ├── PostgreSQL (Drizzle + Bun SQL)
-  ├── Meilisearch (keyword index)
-  ├── Valkey (cache and distributed rate limits)
+  ├── Meilisearch (optional keyword index; PostgreSQL catalog fallback)
+  ├── Valkey (optional cache and distributed rate limits)
   └── MatrixAgentClient (native fetch + Zod + SSE)
   │
   ▼
@@ -63,10 +63,11 @@ derived indexes.
   `POST /api/v1/revisions` (pending) -> reviewer decisions -> `POST /api/v1/publish` ->
   cache generation bump + search and semantic sync.
 - **Catalog read**: Web server component -> API catalog route -> cached service -> DB /
-  Valkey -> Zod response contract.
-- **Search**: keyword query via Meilisearch; semantic query embeds the query and uses
-  pgvector cosine distance; assistant retrieval can fall back from keyword search to
-  semantic search when the configured embedding provider supplies a similarity cutoff.
+  optional Valkey -> Zod response contract.
+- **Search**: keyword query via optional Meilisearch, falling back to PostgreSQL-backed
+  catalog search when it is unset or unavailable; semantic query embeds the query and
+  uses pgvector cosine distance; assistant retrieval can fall back from keyword search
+  to semantic search when the configured embedding provider supplies a similarity cutoff.
 - **Assistant**: API retrieves verified sources, builds a grounded prompt, calls
   Matrix-Agent, validates `[n]` citations fail-closed, and streams normalized SSE events
   to the browser.
@@ -76,7 +77,8 @@ derived indexes.
 ## Deployment topology
 
 - `apps/web` is stateless and talks to the API through `API_BASE_URL`.
-- `apps/api` is stateless except for PostgreSQL; cache and rate-limit state live in
-  Valkey, search state in Meilisearch, vectors in PostgreSQL.
+- `apps/api` is stateless except for PostgreSQL; when enabled, shared cache and
+  rate-limit state live in Valkey and the keyword index lives in Meilisearch; semantic
+  vectors remain in PostgreSQL.
 - The worker is deployed as a separate process with the same environment.
 - See `docs/operations/deployment.md` for container images, commands, and probes.

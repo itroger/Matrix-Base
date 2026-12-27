@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA Jetson AGX Thor Developer Kit",
     "slug": "nvidia-jetson-agx-thor",
     "releasedOn": "2025-08-25"

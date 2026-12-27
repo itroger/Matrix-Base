@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA DGX Spark",
     "slug": "nvidia-dgx-spark",
     "releasedOn": "2025-10-15"

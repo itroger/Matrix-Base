@@ -5,6 +5,7 @@ export default defineConfig({
     input: { target: "./openapi.json" },
     output: {
       mode: "single",
+      clean: true,
       target: "./apps/web/lib/generated/api.ts",
       schemas: "./apps/web/lib/generated/model",
       client: "fetch",

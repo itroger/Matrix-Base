@@ -37,6 +37,7 @@ const expectedTables = [
   "market_observations",
   "model_variants",
   "motherboard_specs",
+  "revision_evidence",
   "semantic_documents",
   "technologies",
 ];

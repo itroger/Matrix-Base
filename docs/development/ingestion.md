@@ -42,8 +42,8 @@ deterministically from `url`, `retrievedAt`, and `locator`.
 ### GPU manifests
 
 A GPU manifest contains `manufacturer`, `architecture`, `hardware` (`name`, `slug`,
-optional `releasedOn`, `displayName`, `officialUrl`, `launchPrice`, `sortOrder`), and
-`gpuSpecs`. Required GPU specs are `memory` (`rawValue`,
+optional `productFamily`, `releasedOn`, `displayName`, `officialUrl`, `launchPrice`,
+`sortOrder`), and `gpuSpecs`. Required GPU specs are `memory` (`rawValue`,
 `rawUnit`, optional explicit `normalizedUnit`) and `memoryType`. Optional claims are
 `busWidthBits`, `bandwidthGBps`, `baseClockMHz`, `boostClockMHz`, `boardPowerW`,
 `shaderCores`, `aiTops`, `rayTracingCores`, `cpuCores`, `cpuCoreBreakdown`, and
@@ -80,7 +80,10 @@ reference (`hardwareSlug` or `hardwareId`), at most one variant reference
 
 - Manifest schemas are strict: unknown fields, missing required fields, blank strings,
   invalid slugs, invalid URLs, malformed timestamps, duplicate variant/result
-  identities, and ambiguous references fail validation.
+  identities, and ambiguous references fail validation. `hardware.productFamily` is
+  required for known manufacturer/kind combinations and must match them; unknown
+  manufacturers may omit it, and publication rejects missing families for known
+  manufacturers.
 - Binary memory units (`MiB`, `GiB`) convert with powers of 2; decimal units (`MB`,
   `GB`) convert with powers of 10. Unknown or ambiguous units fail closed.
 - `gpuSpecs.memory.normalizedUnit` may explicitly select the conversion unit while the
@@ -100,7 +103,7 @@ reference (`hardwareSlug` or `hardwareId`), at most one variant reference
 
 ## Commands
 
-Inspect a dry-run summary (manifest counts, revision counts, duplicate revision IDs):
+Compare manifests against a migrated database in a read-only transaction (requires `DATABASE_URL`). Full runs report verified fields missing from manifests. Filtered runs omit that check. Conflicting claims exit nonzero without writes.
 
 ```sh
 bun run catalog:diff
@@ -114,11 +117,16 @@ runs reuse existing verified field heads and do not create duplicate catalog row
 bun run catalog:import
 ```
 
-The command starts an in-process API with scoped bearer credentials, submits pending
-revisions via `@matrix-base/ingestion`, verifies fields, and publishes records in
-foreign-key dependency order. When a verified field already exists with the same value
-it is skipped; when the Manifest carries a different value the command creates and
-verifies a superseding revision before republishing. It requires `DATABASE_URL`.
+The trusted CLI uses the revision and publication services directly in a single
+transaction. It locks revision, evidence and source tables against concurrent writes.
+New values supersede the current verified head. Equivalent additional claims link
+to the head through `revision_evidence`, retaining claim ID, source ID and timestamp.
+Matching pending claims move only when their payload and source agree and no other
+revision references them. Rejected or conflicting claims stop the import. Unchanged
+records are not republished. Missing fields are reported, never removed automatically.
+Remote submission still requires authentication and does not approve new claims.
+A replay of linked evidence returns `409 EVIDENCE_EXISTS` and is excluded from the
+client's submitted count.
 
 Run ingestion package tests, typecheck, and dry run:
 

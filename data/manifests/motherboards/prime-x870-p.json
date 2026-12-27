@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME X870-P",
     "slug": "prime-x870-p",
     "displayName": "PRIME X870-P",

@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA RTX Spark N1X Laptop 5120-core",
     "slug": "nvidia-rtx-spark-n1x-laptop-5120-core",
     "releasedOn": "2026-10-16"

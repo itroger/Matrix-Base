@@ -243,7 +243,6 @@
     "noMatch": "没有匹配的已发布硬件。",
     "topicsTitle": "硬件专题",
     "topicsDescription": "按厂商专题浏览已发布的显卡与硬件型号。",
-    "topicCount": "{count} 款已发布显卡",
     "topicEmptyTitle": "暂无已发布硬件",
     "topicEmptyBody": "暂无已发布的 {topic} 硬件记录。",
     "backToTopics": "硬件专题",

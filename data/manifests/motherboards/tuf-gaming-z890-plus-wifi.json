@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING Z890-PLUS WIFI",
     "slug": "tuf-gaming-z890-plus-wifi",
     "displayName": "TUF GAMING Z890-PLUS WIFI",

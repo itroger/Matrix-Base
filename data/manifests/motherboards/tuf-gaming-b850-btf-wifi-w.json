@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING B850-BTF WIFI W",
     "slug": "tuf-gaming-b850-btf-wifi-w",
     "displayName": "TUF GAMING B850-BTF WIFI W",

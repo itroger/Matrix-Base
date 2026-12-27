@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME H810M-E-CSM",
     "slug": "prime-h810m-e-csm",
     "displayName": "PRIME H810M-E-CSM",

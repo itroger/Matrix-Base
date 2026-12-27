@@ -36,8 +36,10 @@ import {
   buildTechnologyBundle,
 } from "./revision-catalog";
 import {
+  buildDirectRevisions,
   buildRevision,
   buildSource,
+  hardwareFields,
   resolveClaimUnit,
 } from "./revision-helpers";
 import type {
@@ -62,158 +64,42 @@ export * from "./revision-types";
 function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
   const source = buildSource(manifest.source);
   const manufacturerSlug = manifest.manufacturer.slug;
-  const manufacturerName = manifest.manufacturer.name;
   const manufacturerId =
     manifest.manufacturer.id ??
     deterministicUuid("manufacturer", manufacturerSlug);
 
   const architectureSlug = manifest.architecture.slug;
-  const architectureName = manifest.architecture.name;
   const architectureId =
     manifest.architecture.id ??
     deterministicUuid("architecture", architectureSlug);
 
   const hardwareSlug = manifest.hardware.slug;
-  const hardwareName = manifest.hardware.name;
   const hardwareId =
     manifest.hardware.id ?? deterministicUuid("hardware", hardwareSlug);
 
   const revisions: CreateRevisionRequest[] = [
-    buildRevision({
+    ...buildDirectRevisions({
       entity: "manufacturer",
       recordId: manufacturerId,
-      field: "name",
-      value: manufacturerName,
-      rawValue: manufacturerName,
       source,
+      values: manifest.manufacturer,
     }),
-    buildRevision({
-      entity: "manufacturer",
-      recordId: manufacturerId,
-      field: "slug",
-      value: manufacturerSlug,
-      rawValue: manufacturerSlug,
-      source,
-    }),
-    buildRevision({
+    ...buildDirectRevisions({
       entity: "architecture",
       recordId: architectureId,
-      field: "name",
-      value: architectureName,
-      rawValue: architectureName,
       source,
+      values: { ...manifest.architecture, manufacturerId },
+      rawValues: { manufacturerId: manufacturerSlug },
     }),
-    buildRevision({
-      entity: "architecture",
-      recordId: architectureId,
-      field: "slug",
-      value: architectureSlug,
-      rawValue: architectureSlug,
+    ...hardwareFields(
+      manifest.hardware,
+      hardwareId,
+      manufacturerId,
+      manifest.manufacturer.slug,
+      "gpu",
       source,
-    }),
-    buildRevision({
-      entity: "architecture",
-      recordId: architectureId,
-      field: "manufacturerId",
-      value: manufacturerId,
-      rawValue: manufacturerSlug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "name",
-      value: hardwareName,
-      rawValue: hardwareName,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "slug",
-      value: hardwareSlug,
-      rawValue: hardwareSlug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "manufacturerId",
-      value: manufacturerId,
-      rawValue: manufacturerSlug,
-      source,
-    }),
-    buildRevision({
-      entity: "hardware",
-      recordId: hardwareId,
-      field: "kind",
-      value: "gpu",
-      rawValue: "gpu",
-      source,
-    }),
+    ),
   ];
-
-  if (manifest.hardware.releasedOn) {
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field: "releasedOn",
-        value: manifest.hardware.releasedOn,
-        rawValue: manifest.hardware.releasedOn,
-        source,
-      }),
-    );
-  }
-  if (manifest.hardware.displayName) {
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field: "displayName",
-        value: manifest.hardware.displayName,
-        rawValue: manifest.hardware.displayName,
-        source,
-      }),
-    );
-  }
-  if (manifest.hardware.officialUrl) {
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field: "officialUrl",
-        value: manifest.hardware.officialUrl,
-        rawValue: manifest.hardware.officialUrl,
-        source,
-      }),
-    );
-  }
-  if (manifest.hardware.launchPrice) {
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field: "launchPrice",
-        value: manifest.hardware.launchPrice,
-        rawValue: manifest.hardware.launchPrice,
-        source,
-      }),
-    );
-  }
-  if (manifest.hardware.sortOrder !== undefined) {
-    revisions.push(
-      buildRevision({
-        entity: "hardware",
-        recordId: hardwareId,
-        field: "sortOrder",
-        value: manifest.hardware.sortOrder,
-        rawValue: String(manifest.hardware.sortOrder),
-        source,
-      }),
-    );
-  }
-
   const specs = manifest.gpuSpecs;
   const normalizedUnit = specs.memory.normalizedUnit ?? specs.memory.rawUnit;
   const memoryBytes = parseMemoryBytes(specs.memory.rawValue, normalizedUnit);
@@ -328,37 +214,15 @@ export function buildGpuRevisions(input: unknown): GpuManifestBundle {
 function buildModelBundle(manifest: AiModelManifest): ModelManifestBundle {
   const source = buildSource(manifest.source);
   const modelSlug = manifest.aiModel.slug;
-  const modelName = manifest.aiModel.name;
-  const modelDeveloper = manifest.aiModel.developer;
   const modelId =
     manifest.aiModel.id ?? deterministicUuid("aiModel", modelSlug);
 
-  const revisions: CreateRevisionRequest[] = [
-    buildRevision({
-      entity: "aiModel",
-      recordId: modelId,
-      field: "name",
-      value: modelName,
-      rawValue: modelName,
-      source,
-    }),
-    buildRevision({
-      entity: "aiModel",
-      recordId: modelId,
-      field: "slug",
-      value: modelSlug,
-      rawValue: modelSlug,
-      source,
-    }),
-    buildRevision({
-      entity: "aiModel",
-      recordId: modelId,
-      field: "developer",
-      value: modelDeveloper,
-      rawValue: modelDeveloper,
-      source,
-    }),
-  ];
+  const revisions: CreateRevisionRequest[] = buildDirectRevisions({
+    entity: "aiModel",
+    recordId: modelId,
+    source,
+    values: manifest.aiModel,
+  });
 
   const variantIds: string[] = [];
   for (const variant of manifest.variants) {
@@ -368,29 +232,13 @@ function buildModelBundle(manifest: AiModelManifest): ModelManifestBundle {
     variantIds.push(variantId);
 
     revisions.push(
-      buildRevision({
+      ...buildDirectRevisions({
         entity: "modelVariant",
         recordId: variantId,
-        field: "name",
-        value: variant.name,
-        rawValue: variant.name,
         source,
-      }),
-      buildRevision({
-        entity: "modelVariant",
-        recordId: variantId,
-        field: "slug",
-        value: variantSlug,
-        rawValue: variantSlug,
-        source,
-      }),
-      buildRevision({
-        entity: "modelVariant",
-        recordId: variantId,
-        field: "modelId",
-        value: modelId,
-        rawValue: modelSlug,
-        source,
+        values: { ...variant, modelId },
+        exclude: ["parameters", "precision", "contextTokens"],
+        rawValues: { modelId: modelSlug },
       }),
     );
 
@@ -445,67 +293,6 @@ function buildModelBundle(manifest: AiModelManifest): ModelManifestBundle {
         }),
       );
     }
-
-    if (variant.releasedAt !== undefined) {
-      revisions.push(
-        buildRevision({
-          entity: "modelVariant",
-          recordId: variantId,
-          field: "releasedAt",
-          value: variant.releasedAt,
-          rawValue: variant.releasedAt,
-          source,
-        }),
-      );
-    }
-    if (variant.openSource !== undefined) {
-      revisions.push(
-        buildRevision({
-          entity: "modelVariant",
-          recordId: variantId,
-          field: "openSource",
-          value: variant.openSource,
-          rawValue: variant.openSource ? "true" : "false",
-          source,
-        }),
-      );
-    }
-    if (variant.architecture !== undefined) {
-      revisions.push(
-        buildRevision({
-          entity: "modelVariant",
-          recordId: variantId,
-          field: "architecture",
-          value: variant.architecture,
-          rawValue: variant.architecture,
-          source,
-        }),
-      );
-    }
-    if (variant.inputModalities !== undefined) {
-      revisions.push(
-        buildRevision({
-          entity: "modelVariant",
-          recordId: variantId,
-          field: "inputModalities",
-          value: variant.inputModalities,
-          rawValue: variant.inputModalities.join(", "),
-          source,
-        }),
-      );
-    }
-    if (variant.outputModalities !== undefined) {
-      revisions.push(
-        buildRevision({
-          entity: "modelVariant",
-          recordId: variantId,
-          field: "outputModalities",
-          value: variant.outputModalities,
-          rawValue: variant.outputModalities.join(", "),
-          source,
-        }),
-      );
-    }
   }
 
   return {
@@ -528,64 +315,16 @@ function buildBenchmarkBundle(
 ): BenchmarkManifestBundle {
   const source = buildSource(manifest.source);
   const benchmarkSlug = manifest.benchmark.slug;
-  const benchmarkName = manifest.benchmark.name;
-  const benchmarkVersion = manifest.benchmark.version;
-  const benchmarkMetric = manifest.benchmark.metric;
   const benchmarkUnit = manifest.benchmark.unit;
-  const higherIsBetter = manifest.benchmark.higherIsBetter;
   const benchmarkId =
     manifest.benchmark.id ?? deterministicUuid("benchmark", benchmarkSlug);
 
-  const revisions: CreateRevisionRequest[] = [
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "name",
-      value: benchmarkName,
-      rawValue: benchmarkName,
-      source,
-    }),
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "slug",
-      value: benchmarkSlug,
-      rawValue: benchmarkSlug,
-      source,
-    }),
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "version",
-      value: benchmarkVersion,
-      rawValue: benchmarkVersion,
-      source,
-    }),
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "metric",
-      value: benchmarkMetric,
-      rawValue: benchmarkMetric,
-      source,
-    }),
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "unit",
-      value: benchmarkUnit,
-      rawValue: benchmarkUnit,
-      source,
-    }),
-    buildRevision({
-      entity: "benchmark",
-      recordId: benchmarkId,
-      field: "higherIsBetter",
-      value: higherIsBetter,
-      rawValue: higherIsBetter ? "true" : "false",
-      source,
-    }),
-  ];
+  const revisions: CreateRevisionRequest[] = buildDirectRevisions({
+    entity: "benchmark",
+    recordId: benchmarkId,
+    source,
+    values: manifest.benchmark,
+  });
 
   const resultIds: string[] = [];
   for (const result of manifest.results) {

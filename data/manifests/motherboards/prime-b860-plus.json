@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME B860-PLUS",
     "slug": "prime-b860-plus",
     "displayName": "PRIME B860-PLUS",

@@ -268,3 +268,18 @@ test("submitRevisions fails closed on non-pending new revisions and network erro
     }),
   ).rejects.toBeInstanceOf(RevisionSubmissionError);
 });
+
+test("archived evidence replay does not enqueue another review", async () => {
+  const [claim] = buildGpuRevisions(gpuManifestFixture).revisions;
+  if (!claim) throw new Error("missing test claim");
+  const created = await submitRevisions([claim], {
+    apiUrl: "http://localhost:3080",
+    token: "fixture",
+    fetchImpl: async () =>
+      jsonResponse(
+        { error: { code: "EVIDENCE_EXISTS", details: { claimId: claim.id } } },
+        409,
+      ),
+  });
+  expect(created).toEqual([]);
+});

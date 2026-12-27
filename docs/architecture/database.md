@@ -5,26 +5,31 @@ Schema and migrations live in `packages/database`.
 
 ## Database layout
 
-| Table                                                                | Purpose                                                                           |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `manufacturers`, `architectures`                                     | Catalog taxonomy                                                                  |
-| `hardware`                                                           | GPU/CPU/NPU/motherboard records with display metadata                             |
-| `gpu_specs`, `cpu_specs`, `motherboard_specs`                        | Type-specific specifications keyed by `hardware_id`                               |
-| `hardware_devices`                                                   | Device/chip relationships with explicit category and order                        |
-| `hardware_partner_variants`                                          | Board partner variants linked to hardware                                         |
-| `ai_models`, `model_variants`                                        | AI model families and variants (architecture/modality/release/open-source fields) |
-| `benchmarks`, `benchmark_results`                                    | Benchmark definitions, environments, results                                      |
-| `technologies`                                                       | Published technology records                                                      |
-| `market_observations`                                                | Published market/news records rendered by `/news`                                 |
-| `data_sources`                                                       | Immutable source snapshots                                                        |
-| `data_revisions`                                                     | Field-level revisions with review status and supersede chain                      |
-| `semantic_documents`                                                 | Derived 768-dimension embeddings for published records                            |
-| `job_runs`                                                           | pg-boss job execution audit with JSONB result                                     |
-| `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications` | Better Auth tables                                                                |
+| Table                                                                | Purpose                                                                             |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `manufacturers`, `architectures`                                     | Catalog taxonomy                                                                    |
+| `hardware`                                                           | GPU/CPU/NPU/motherboard records with display metadata and structured product family |
+| `gpu_specs`, `cpu_specs`, `motherboard_specs`                        | Type-specific specifications keyed by `hardware_id`                                 |
+| `hardware_devices`                                                   | Device/chip relationships with explicit category and order                          |
+| `hardware_partner_variants`                                          | Board partner variants linked to hardware                                           |
+| `ai_models`, `model_variants`                                        | AI model families and variants (architecture/modality/release/open-source fields)   |
+| `benchmarks`, `benchmark_results`                                    | Benchmark definitions, environments, results                                        |
+| `technologies`                                                       | Published technology records                                                        |
+| `market_observations`                                                | Published market/news records rendered by `/news`                                   |
+| `data_sources`                                                       | Immutable source snapshots                                                          |
+| `data_revisions`                                                     | Field-level revisions with review status and supersede chain                        |
+| `revision_evidence`                                                  | Additional source claims linked to verified revisions                               |
+| `semantic_documents`                                                 | Derived 768-dimension embeddings for published records                              |
+| `job_runs`                                                           | pg-boss job execution audit with JSONB result                                       |
+| `auth_users`, `auth_sessions`, `auth_accounts`, `auth_verifications` | Better Auth tables                                                                  |
 
 ## Constraints and invariants
 
 - UUID primary keys; slug formats are enforced with check constraints.
+- `hardware.product_family` stores the structured classification used by hardware topic
+  pages instead of inferring families from product names; publication requires the
+  family for known manufacturer/kind combinations and validates compatibility with
+  manufacturer and hardware kind.
 - `gpu_specs`, `cpu_specs`, and `motherboard_specs` enforce their parent
   `hardware.kind` via composite foreign keys, and the kind cannot be changed while spec
   rows exist. Motherboard specs additionally require `hardware_kind = 'motherboard'`.
@@ -59,10 +64,20 @@ Schema and migrations live in `packages/database`.
 baseline, then inserts fixture rows inside a transaction, checks constraint failures for
 invalid data, and rolls back so no fixture data persists.
 
-The migration history is append-only: `0000`–`0015` are tracked by their SQL hashes and
+The migration history is append-only. Migrations are tracked by their SQL hashes and
 timestamps in `drizzle.__drizzle_migrations`. The `vector` and `pg_trgm` extensions are
-created by migrations, so a fresh empty database does not depend on Compose init SQL. Both an empty database and a backup-restored
-database must upgrade to the same structure; re-running `db:migrate` is a no-op.
+created by migrations, so a fresh empty database does not depend on Compose init SQL.
+Both an empty database and a backup-restored database must upgrade to the same
+structure; re-running `db:migrate` is a no-op.
+
+### Migration baseline decision
+
+Do not squash or delete the existing migration chain (`0000`–`0017`) while local,
+staging, or production databases may contain catalog/revision data or backups whose
+restore path is unverified. A baseline merge is only safe after every deployment
+environment can be rebuilt or has a restore drill proving upgrade compatibility. Treat
+a future squash as a coordinated release operation with a fresh baseline migration,
+archive of the previous chain, and `db:verify` plus backup-drill coverage.
 
 ## Published data integrity
 

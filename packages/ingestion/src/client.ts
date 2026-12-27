@@ -264,6 +264,20 @@ export async function submitRevisions(
     }
 
     if (response.status === 409 && payload.id) {
+      // A previously archived claim has no independent review status.
+      let conflict:
+        | { code?: string; details?: { claimId?: string } }
+        | undefined;
+      try {
+        conflict = JSON.parse(text)?.error;
+      } catch {
+        /* Older servers can return plain text. */
+      }
+      if (
+        conflict?.code === "EVIDENCE_EXISTS" &&
+        conflict.details?.claimId === payload.id
+      )
+        continue;
       const existing = await fetchExistingRevision(
         apiBaseUrl,
         payload.id,

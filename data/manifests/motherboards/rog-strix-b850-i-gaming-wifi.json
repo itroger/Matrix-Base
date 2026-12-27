@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX B850-I GAMING WIFI",
     "slug": "rog-strix-b850-i-gaming-wifi",
     "displayName": "ROG STRIX B850-I GAMING WIFI",

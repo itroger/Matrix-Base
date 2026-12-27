@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "rtx-pro",
     "name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
     "slug": "nvidia-rtx-pro-6000-blackwell-server",
     "releasedOn": "2025-03-18"

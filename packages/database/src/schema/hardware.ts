@@ -81,6 +81,7 @@ export const hardware = pgTable(
     kind: hardwareKindEnum("kind").notNull(),
     releasedOn: date("released_on", { mode: "string" }),
     displayName: text("display_name"),
+    productFamily: text("product_family"),
     officialUrl: text("official_url"),
     launchPrice: text("launch_price"),
     sortOrder: integer("sort_order"),

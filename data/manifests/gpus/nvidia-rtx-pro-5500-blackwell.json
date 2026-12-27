@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "rtx-pro",
     "name": "NVIDIA RTX PRO 5500 Blackwell Workstation Edition",
     "slug": "nvidia-rtx-pro-5500-blackwell",
     "releasedOn": "2026-09-14"

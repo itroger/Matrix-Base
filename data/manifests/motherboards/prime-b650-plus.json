@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME B650-PLUS",
     "slug": "prime-b650-plus",
     "displayName": "PRIME B650-PLUS",

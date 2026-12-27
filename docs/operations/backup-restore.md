@@ -1,7 +1,7 @@
 # Backup and Restore
 
 PostgreSQL is the sole authoritative state store. Valkey, Meilisearch, and the semantic
-embedding index in PostgreSQL are derived from published records and can be rebuilt.
+embedding index in PostgreSQL are optional derived services/state that can be rebuilt.
 
 ## Backup
 
@@ -35,7 +35,7 @@ For managed PostgreSQL, use the provider's automated backups/PITR or an equivale
    bun run db:verify
    ```
 
-4. Rebuild derived indexes:
+4. Rebuild derived indexes (Meilisearch only when configured):
 
    ```sh
    bun run search:reindex

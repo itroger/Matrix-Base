@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME Z890M-PLUS WIFI",
     "slug": "prime-z890m-plus-wifi",
     "displayName": "PRIME Z890M-PLUS WIFI",

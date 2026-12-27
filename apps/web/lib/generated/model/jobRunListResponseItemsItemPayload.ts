@@ -5,5 +5,8 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
+import type { JsonValue } from "./jsonValue";
 
-export type JobRunListResponseItemsItemPayload = { [key: string]: unknown };
+export type JobRunListResponseItemsItemPayload = {
+  [key: string]: JsonValue | null;
+};

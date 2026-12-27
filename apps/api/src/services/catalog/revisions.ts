@@ -5,6 +5,7 @@ import {
   dataSources,
   desc,
   eq,
+  revisionEvidence,
   sql,
 } from "@matrix-base/database";
 import type {
@@ -14,6 +15,7 @@ import type {
 } from "@matrix-base/schemas";
 import type { AuthenticatedActor } from "../../auth";
 import { ServiceError } from "../../errors";
+import { revisionsEquivalent } from "../../import-support";
 import {
   jsonbParam,
   resolveVerifiedHeads,
@@ -22,7 +24,10 @@ import {
   toDomainRevision,
 } from "./shared";
 
-export function createRevisionOperations(db: Database, runTx: TxRunner) {
+export function createRevisionOperations(
+  db: Pick<Database, "select">,
+  runTx: TxRunner,
+) {
   return {
     async submitRevision(input: CreateRevisionRequest) {
       return runTx(async (tx) => {
@@ -70,6 +75,43 @@ export function createRevisionOperations(db: Database, runTx: TxRunner) {
             );
           }
           sourceRow = inserted;
+        }
+
+        if (input.id) {
+          const [linked] = await tx
+            .select({
+              revision: dataRevisions,
+              sourceId: revisionEvidence.sourceId,
+            })
+            .from(revisionEvidence)
+            .innerJoin(
+              dataRevisions,
+              eq(dataRevisions.id, revisionEvidence.revisionId),
+            )
+            .where(eq(revisionEvidence.claimId, input.id));
+          if (linked) {
+            const r = linked.revision;
+            if (
+              !input.supersedesId &&
+              linked.sourceId === input.source.id &&
+              r.entity === input.entity &&
+              r.recordId === input.recordId &&
+              r.field === input.field &&
+              revisionsEquivalent(input, toDomainRevision(r, sourceRow))
+            ) {
+              throw new ServiceError(
+                409,
+                "EVIDENCE_EXISTS",
+                "Source already linked to a verified revision",
+                { claimId: input.id },
+              );
+            }
+            throw new ServiceError(
+              409,
+              "CONFLICT",
+              "Claim ID already used for different evidence",
+            );
+          }
         }
 
         if (input.supersedesId) {

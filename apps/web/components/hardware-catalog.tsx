@@ -1,28 +1,11 @@
 "use client";
 
 import type { CatalogGpuItem } from "@matrix-base/schemas";
-import { Card } from "@matrix-base/ui/components/card";
+
 import { Input } from "@matrix-base/ui/components/input";
 import { Select } from "@matrix-base/ui/components/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@matrix-base/ui/components/table";
-import {
-  type ColumnDef,
-  createColumnHelper,
-  createSortedRowModel,
-  rowSortingFeature,
-  type SortingState,
-  sortFns,
-  tableFeatures,
-  useTable,
-} from "@tanstack/react-table";
-import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { type ColumnDef, createColumnHelper } from "@tanstack/react-table";
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
@@ -32,6 +15,11 @@ import {
   formatDataCenterFp4Tops,
   stripLeadingBrand,
 } from "../lib/hardware-topics";
+import {
+  CatalogTable,
+  type features,
+  useCatalogSorting,
+} from "./catalog-table";
 
 interface HardwareRow {
   id: string;
@@ -56,28 +44,9 @@ interface HardwareRow {
   sortOrder: number | undefined;
 }
 
-const features = tableFeatures({
-  rowSortingFeature,
-  sortFns,
-  sortedRowModel: createSortedRowModel(),
-});
-
 const columnHelper = createColumnHelper<typeof features, HardwareRow>();
 
 const CUSTOM_SORT_PARAM = "custom";
-
-function parseSortParam(param: string): SortingState {
-  if (param === CUSTOM_SORT_PARAM) return [];
-  const [id, dir] = param.split(":");
-  if (!id) return [{ id: "name", desc: true }];
-  return [{ id, desc: dir !== "asc" }];
-}
-
-function serializeSortState(state: SortingState): string {
-  const first = state[0];
-  if (!first) return "name:desc";
-  return `${first.id}:${first.desc ? "desc" : "asc"}`;
-}
 
 function compareHardwareNames(
   rowA: { getValue: (columnId: string) => unknown },
@@ -192,10 +161,8 @@ export function HardwareCatalog({
     "manufacturer",
     parseAsString.withDefault("all"),
   );
-  const [sortParam, setSortParam] = useQueryState(
-    "sort",
-    parseAsString.withDefault(defaultSortParam),
-  );
+  const { sorting, onSortingChange, sortParam } =
+    useCatalogSorting(defaultSortParam);
 
   const manufacturers = useMemo(() => {
     const unique = new Set(items.map((item) => item.manufacturer.name));
@@ -250,8 +217,6 @@ export function HardwareCatalog({
       return aOrder - bOrder;
     });
   }, [items, query, manufacturer, useSortOrder, sortParam]);
-
-  const sorting = useMemo(() => parseSortParam(sortParam), [sortParam]);
 
   const columns = useMemo(
     () =>
@@ -426,17 +391,6 @@ export function HardwareCatalog({
     ],
   );
 
-  const table = useTable({
-    features,
-    data: rows,
-    columns,
-    state: { sorting },
-    onSortingChange: (updater) => {
-      const next = typeof updater === "function" ? updater(sorting) : updater;
-      void setSortParam(serializeSortState(next));
-    },
-  });
-
   return (
     <section aria-label={t("publishedAria")} className="mt-8 space-y-4">
       {showSearch || showManufacturerFilter ? (
@@ -489,84 +443,15 @@ export function HardwareCatalog({
         </div>
       ) : null}
 
-      <Card className="overflow-hidden">
-        <Table>
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="hover:bg-transparent">
-                {headerGroup.headers.map((header) => {
-                  const sorted = header.column.getIsSorted();
-                  return (
-                    <TableHead
-                      key={header.id}
-                      className={
-                        header.column.id === "name"
-                          ? "sticky left-0 z-20 bg-muted shadow-[1px_0_0_var(--border)]"
-                          : undefined
-                      }
-                    >
-                      {header.isPlaceholder ? null : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextDesc = sorted !== "desc";
-                            void setSortParam(
-                              `${header.column.id}:${nextDesc ? "desc" : "asc"}`,
-                            );
-                          }}
-                          className="inline-flex cursor-pointer items-center gap-1.5 hover:text-foreground"
-                        >
-                          <table.FlexRender header={header} />
-                          {sorted === "asc" ? (
-                            <ArrowUp size={14} aria-hidden="true" />
-                          ) : sorted === "desc" ? (
-                            <ArrowDown size={14} aria-hidden="true" />
-                          ) : (
-                            <ArrowUpDown
-                              size={14}
-                              aria-hidden="true"
-                              className="opacity-40"
-                            />
-                          )}
-                        </button>
-                      )}
-                    </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length === 0 ? (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="py-10 text-center text-muted-foreground"
-                >
-                  {t("noMatch")}
-                </TableCell>
-              </TableRow>
-            ) : (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className="group">
-                  {row.getAllCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={
-                        cell.column.id === "name"
-                          ? "sticky left-0 z-10 whitespace-nowrap bg-card tabular-nums shadow-[1px_0_0_var(--border)] transition-colors group-hover:bg-muted"
-                          : "whitespace-nowrap tabular-nums"
-                      }
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Card>
+      <CatalogTable
+        rows={rows}
+        columns={columns}
+        sorting={sorting}
+        onSortingChange={onSortingChange}
+        noMatchLabel={t("noMatch")}
+        stickyColumn="name"
+        descendingFirst
+      />
     </section>
   );
 }

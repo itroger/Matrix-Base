@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA Jetson T4000",
     "slug": "nvidia-jetson-t4000",
     "releasedOn": "2026-01-05"

@@ -5,7 +5,7 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { AssistantQuestionHistoryItem } from "./assistantQuestionHistoryItem";
+import type { AssistantHistoryMessage } from "./assistantHistoryMessage";
 
 export interface AssistantQuestion {
   /**
@@ -14,5 +14,5 @@ export interface AssistantQuestion {
    */
   question: string;
   /** @maxItems 20 */
-  history?: AssistantQuestionHistoryItem[];
+  history?: AssistantHistoryMessage[];
 }

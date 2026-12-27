@@ -57,7 +57,10 @@ bun run verify stream
 
 ### Database, integration, and E2E
 
-These require running local services (Docker Compose) and a migrated database:
+These require PostgreSQL and a migrated database; search/content/jobs verification
+requires Meilisearch, and live AI evaluation/gateway checks require Matrix-Agent and
+configured models. `bun run verify all` skips Meilisearch-dependent targets with a
+clear message when `MEILI_URL` is unset. Valkey is optional for status checks:
 
 ```sh
 bun run db:migrate

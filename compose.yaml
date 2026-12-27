@@ -17,6 +17,7 @@ services:
       retries: 10
   valkey:
     image: valkey/valkey:8-alpine
+    profiles: ["cache"]
     ports: ["127.0.0.1:6379:6379"]
     volumes:
       - valkey-data:/data
@@ -27,6 +28,7 @@ services:
       retries: 10
   meilisearch:
     image: getmeili/meilisearch:v1.16
+    profiles: ["search"]
     environment:
       MEILI_ENV: development
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:-matrix-base-local-development-key}

@@ -5,14 +5,14 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogCpuItemArchitecture } from "./catalogCpuItemArchitecture";
-import type { CatalogCpuItemHardware } from "./catalogCpuItemHardware";
-import type { CatalogCpuItemManufacturer } from "./catalogCpuItemManufacturer";
-import type { CatalogCpuItemSpecs } from "./catalogCpuItemSpecs";
+import type { Architecture } from "./architecture";
+import type { CpuSpecs } from "./cpuSpecs";
+import type { Hardware } from "./hardware";
+import type { Manufacturer } from "./manufacturer";
 
 export interface CatalogCpuItem {
-  hardware: CatalogCpuItemHardware;
-  manufacturer: CatalogCpuItemManufacturer;
-  architecture: CatalogCpuItemArchitecture;
-  specs: CatalogCpuItemSpecs;
+  hardware: Hardware;
+  manufacturer: Manufacturer;
+  architecture: Architecture;
+  specs: CpuSpecs;
 }

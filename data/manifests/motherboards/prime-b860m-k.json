@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME B860M-K",
     "slug": "prime-b860m-k",
     "displayName": "PRIME B860M-K",

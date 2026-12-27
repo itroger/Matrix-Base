@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell-ultra"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA GB300 Grace Blackwell Ultra Superchip",
     "slug": "nvidia-gb300-grace-blackwell-ultra-superchip"
   },

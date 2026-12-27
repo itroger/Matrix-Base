@@ -25,8 +25,99 @@
       }
     },
     "schemas": {
+      "JsonValue": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "null"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JsonValue"
+            }
+          },
+          {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            }
+          }
+        ]
+      },
+      "ProductFamily": {
+        "type": "string",
+        "enum": [
+          "geforce",
+          "rtx-pro",
+          "data-center-gpu",
+          "platform",
+          "ryzen-9000",
+          "radeon-rx-9000",
+          "radeon-ai-pro-r9000",
+          "cpu",
+          "arc-b",
+          "arc-b-pro",
+          "a-series",
+          "m-series",
+          "motherboard"
+        ]
+      },
+      "DataSource": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["official", "independent", "aggregator", "community"]
+          },
+          "publisher": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "retrievedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
+          "locator": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "publisher",
+          "url",
+          "retrievedAt",
+          "locator"
+        ],
+        "additionalProperties": false
+      },
       "HealthResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "status": {
@@ -42,7 +133,6 @@
         "additionalProperties": false
       },
       "ApiErrorResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "error": {
@@ -68,7 +158,6 @@
         "additionalProperties": false
       },
       "AuthActorResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
           {
             "type": "object",
@@ -125,7 +214,6 @@
         ]
       },
       "DataRevision": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "id": {
@@ -162,49 +250,11 @@
             "minLength": 1,
             "maxLength": 2000
           },
-          "value": {},
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
           "source": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["official", "independent", "aggregator", "community"]
-              },
-              "publisher": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "url": {
-                "type": "string",
-                "maxLength": 2048,
-                "format": "uri"
-              },
-              "retrievedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "locator": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "publisher",
-              "url",
-              "retrievedAt",
-              "locator"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/DataSource"
           },
           "rawValue": {
             "type": "string",
@@ -297,7 +347,6 @@
         "additionalProperties": false
       },
       "CreateRevisionRequest": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "id": {
@@ -334,49 +383,11 @@
             "minLength": 1,
             "maxLength": 2000
           },
-          "value": {},
+          "value": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
           "source": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["official", "independent", "aggregator", "community"]
-              },
-              "publisher": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "url": {
-                "type": "string",
-                "maxLength": 2048,
-                "format": "uri"
-              },
-              "retrievedAt": {
-                "type": "string",
-                "format": "date-time",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-              },
-              "locator": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "required": [
-              "id",
-              "kind",
-              "publisher",
-              "url",
-              "retrievedAt",
-              "locator"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/DataSource"
           },
           "rawValue": {
             "type": "string",
@@ -405,7 +416,6 @@
         "additionalProperties": false
       },
       "ReviewDecisionRequest": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
           {
             "type": "object",
@@ -437,7 +447,6 @@
         ]
       },
       "PublishRecordRequest": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "entity": {
@@ -469,7 +478,6 @@
         "additionalProperties": false
       },
       "PublishRecordResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "entity": {
@@ -519,191 +527,12 @@
         "additionalProperties": false
       },
       "RevisionListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "entity": {
-                  "type": "string",
-                  "enum": [
-                    "manufacturer",
-                    "architecture",
-                    "hardware",
-                    "gpuSpecs",
-                    "cpuSpecs",
-                    "hardwarePartnerVariant",
-                    "motherboardSpecs",
-                    "hardwareDevice",
-                    "aiModel",
-                    "modelVariant",
-                    "benchmark",
-                    "benchmarkResult",
-                    "technology",
-                    "marketObservation"
-                  ]
-                },
-                "recordId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "field": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "value": {},
-                "source": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "official",
-                        "independent",
-                        "aggregator",
-                        "community"
-                      ]
-                    },
-                    "publisher": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "url": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri"
-                    },
-                    "retrievedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    },
-                    "locator": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "kind",
-                    "publisher",
-                    "url",
-                    "retrievedAt",
-                    "locator"
-                  ],
-                  "additionalProperties": false
-                },
-                "rawValue": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "rawUnit": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "review": {
-                  "oneOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "status": {
-                          "type": "string",
-                          "const": "pending"
-                        }
-                      },
-                      "required": ["status"],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "status": {
-                          "type": "string",
-                          "const": "verified"
-                        },
-                        "reviewerId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        "verifiedAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        }
-                      },
-                      "required": ["status", "reviewerId", "verifiedAt"],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "status": {
-                          "type": "string",
-                          "const": "rejected"
-                        },
-                        "reviewerId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        "rejectedAt": {
-                          "type": "string",
-                          "format": "date-time",
-                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                        },
-                        "reason": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        }
-                      },
-                      "required": [
-                        "status",
-                        "reviewerId",
-                        "rejectedAt",
-                        "reason"
-                      ],
-                      "additionalProperties": false
-                    }
-                  ]
-                },
-                "supersedesId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                }
-              },
-              "required": [
-                "id",
-                "entity",
-                "recordId",
-                "field",
-                "value",
-                "source",
-                "rawValue",
-                "review"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/DataRevision"
             }
           }
         },
@@ -711,334 +540,30 @@
         "additionalProperties": false
       },
       "CatalogGpuItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "hardware": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "manufacturerId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["gpu", "cpu", "npu", "motherboard"]
-              },
-              "releasedOn": {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "displayName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "officialUrl": {
-                "type": "string",
-                "maxLength": 2048,
-                "format": "uri"
-              },
-              "launchPrice": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "sortOrder": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": ["id", "name", "slug", "manufacturerId", "kind"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Hardware"
           },
           "manufacturer": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              }
-            },
-            "required": ["id", "name", "slug"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Manufacturer"
           },
           "architecture": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "manufacturerId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              }
-            },
-            "required": ["id", "name", "slug", "manufacturerId"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Architecture"
           },
           "specs": {
-            "type": "object",
-            "properties": {
-              "hardwareId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "architectureId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "memoryBytes": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "memoryType": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "busWidthBits": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "bandwidthGBps": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "baseClockMHz": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "boostClockMHz": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "boardPowerW": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "shaderCores": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "aiTops": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "rayTracingCores": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "cpuCores": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "cpuCoreBreakdown": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "fp4DensePflops": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              }
-            },
-            "required": [
-              "hardwareId",
-              "architectureId",
-              "memoryBytes",
-              "memoryType"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/GpuSpecs"
           },
           "partnerVariants": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "hardwareId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "brand": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "slug": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "series": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "chineseName": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "productName": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "dimensions": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "slotWidth": {
-                  "type": "number",
-                  "exclusiveMinimum": 0
-                },
-                "fanCount": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
-                "interfaces": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "url": {
-                  "type": "string",
-                  "maxLength": 2048,
-                  "format": "uri"
-                },
-                "sortOrder": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "id",
-                "hardwareId",
-                "brand",
-                "slug",
-                "series",
-                "productName",
-                "dimensions",
-                "slotWidth",
-                "fanCount",
-                "interfaces",
-                "url",
-                "sortOrder"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/HardwarePartnerVariant"
             }
           },
           "devices": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "hardwareId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "slug": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "category": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "sortOrder": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "id",
-                "hardwareId",
-                "name",
-                "slug",
-                "category",
-                "sortOrder"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/HardwareDevice"
             }
           },
           "provenance": {
@@ -1057,7 +582,6 @@
         "additionalProperties": false
       },
       "CatalogQualityReport": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "generatedAt": {
@@ -1519,355 +1043,12 @@
         "additionalProperties": false
       },
       "CatalogGpuListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "hardware": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": ["gpu", "cpu", "npu", "motherboard"]
-                    },
-                    "releasedOn": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "displayName": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "officialUrl": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri"
-                    },
-                    "launchPrice": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "sortOrder": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId", "kind"],
-                  "additionalProperties": false
-                },
-                "manufacturer": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    }
-                  },
-                  "required": ["id", "name", "slug"],
-                  "additionalProperties": false
-                },
-                "architecture": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId"],
-                  "additionalProperties": false
-                },
-                "specs": {
-                  "type": "object",
-                  "properties": {
-                    "hardwareId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "architectureId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "memoryBytes": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "memoryType": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "busWidthBits": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "bandwidthGBps": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "baseClockMHz": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "boostClockMHz": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "boardPowerW": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "shaderCores": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "aiTops": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "rayTracingCores": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "cpuCores": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "cpuCoreBreakdown": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "fp4DensePflops": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    }
-                  },
-                  "required": [
-                    "hardwareId",
-                    "architectureId",
-                    "memoryBytes",
-                    "memoryType"
-                  ],
-                  "additionalProperties": false
-                },
-                "partnerVariants": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "hardwareId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "brand": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "slug": {
-                        "type": "string",
-                        "maxLength": 200,
-                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                      },
-                      "series": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "chineseName": {
-                        "anyOf": [
-                          {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "productName": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "dimensions": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "slotWidth": {
-                        "type": "number",
-                        "exclusiveMinimum": 0
-                      },
-                      "fanCount": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 9007199254740991
-                      },
-                      "interfaces": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "url": {
-                        "type": "string",
-                        "maxLength": 2048,
-                        "format": "uri"
-                      },
-                      "sortOrder": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "hardwareId",
-                      "brand",
-                      "slug",
-                      "series",
-                      "productName",
-                      "dimensions",
-                      "slotWidth",
-                      "fanCount",
-                      "interfaces",
-                      "url",
-                      "sortOrder"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "devices": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "hardwareId": {
-                        "type": "string",
-                        "format": "uuid",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                      },
-                      "name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "slug": {
-                        "type": "string",
-                        "maxLength": 200,
-                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                      },
-                      "category": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 2000
-                      },
-                      "sortOrder": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "hardwareId",
-                      "name",
-                      "slug",
-                      "category",
-                      "sortOrder"
-                    ],
-                    "additionalProperties": false
-                  }
-                },
-                "provenance": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
-                }
-              },
-              "required": ["hardware", "manufacturer", "architecture", "specs"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/CatalogGpuItem"
             }
           }
         },
@@ -1875,485 +1056,31 @@
         "additionalProperties": false
       },
       "CatalogCpuItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "hardware": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "manufacturerId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["gpu", "cpu", "npu", "motherboard"]
-              },
-              "releasedOn": {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "displayName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "officialUrl": {
-                "type": "string",
-                "maxLength": 2048,
-                "format": "uri"
-              },
-              "launchPrice": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "sortOrder": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": ["id", "name", "slug", "manufacturerId", "kind"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Hardware"
           },
           "manufacturer": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              }
-            },
-            "required": ["id", "name", "slug"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Manufacturer"
           },
           "architecture": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "manufacturerId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              }
-            },
-            "required": ["id", "name", "slug", "manufacturerId"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Architecture"
           },
           "specs": {
-            "type": "object",
-            "properties": {
-              "hardwareId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "architectureId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "series": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "socket": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "processNode": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "memorySupport": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "totalCores": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "pCores": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
-              "eCores": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
-              "threads": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "baseClockGhz": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "maxTurboGhz": {
-                "type": "number",
-                "exclusiveMinimum": 0
-              },
-              "l3CacheMb": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "integratedGpu": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "npuTops": {
-                "type": "number",
-                "minimum": 0
-              },
-              "basePowerW": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "maxTurboPowerW": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "launchPriceUsd": {
-                "anyOf": [
-                  {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
-            "required": [
-              "hardwareId",
-              "architectureId",
-              "series",
-              "socket",
-              "processNode",
-              "memorySupport",
-              "totalCores",
-              "pCores",
-              "eCores",
-              "threads",
-              "baseClockGhz",
-              "maxTurboGhz",
-              "l3CacheMb",
-              "npuTops",
-              "basePowerW",
-              "maxTurboPowerW"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/CpuSpecs"
           }
         },
         "required": ["hardware", "manufacturer", "architecture", "specs"],
         "additionalProperties": false
       },
       "CatalogCpuListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "hardware": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": ["gpu", "cpu", "npu", "motherboard"]
-                    },
-                    "releasedOn": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "displayName": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "officialUrl": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri"
-                    },
-                    "launchPrice": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "sortOrder": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId", "kind"],
-                  "additionalProperties": false
-                },
-                "manufacturer": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    }
-                  },
-                  "required": ["id", "name", "slug"],
-                  "additionalProperties": false
-                },
-                "architecture": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId"],
-                  "additionalProperties": false
-                },
-                "specs": {
-                  "type": "object",
-                  "properties": {
-                    "hardwareId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "architectureId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "series": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "socket": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "processNode": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "memorySupport": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "totalCores": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "pCores": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "eCores": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "threads": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "baseClockGhz": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "maxTurboGhz": {
-                      "type": "number",
-                      "exclusiveMinimum": 0
-                    },
-                    "l3CacheMb": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "integratedGpu": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "npuTops": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "basePowerW": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "maxTurboPowerW": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "launchPriceUsd": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "hardwareId",
-                    "architectureId",
-                    "series",
-                    "socket",
-                    "processNode",
-                    "memorySupport",
-                    "totalCores",
-                    "pCores",
-                    "eCores",
-                    "threads",
-                    "baseClockGhz",
-                    "maxTurboGhz",
-                    "l3CacheMb",
-                    "npuTops",
-                    "basePowerW",
-                    "maxTurboPowerW"
-                  ],
-                  "additionalProperties": false
-                }
-              },
-              "required": ["hardware", "manufacturer", "architecture", "specs"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/CatalogCpuItem"
             }
           }
         },
@@ -2361,147 +1088,16 @@
         "additionalProperties": false
       },
       "CatalogMotherboardItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "hardware": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "manufacturerId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "kind": {
-                "type": "string",
-                "enum": ["gpu", "cpu", "npu", "motherboard"]
-              },
-              "releasedOn": {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              },
-              "displayName": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "officialUrl": {
-                "type": "string",
-                "maxLength": 2048,
-                "format": "uri"
-              },
-              "launchPrice": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "sortOrder": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": ["id", "name", "slug", "manufacturerId", "kind"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Hardware"
           },
           "manufacturer": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              }
-            },
-            "required": ["id", "name", "slug"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Manufacturer"
           },
           "specs": {
-            "type": "object",
-            "properties": {
-              "hardwareId": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "platform": {
-                "type": "string",
-                "enum": ["Intel", "AMD"]
-              },
-              "series": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "chipset": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "socket": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "formFactor": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "memory": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "m2Slots": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "networking": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "required": [
-              "hardwareId",
-              "platform",
-              "series",
-              "chipset",
-              "socket",
-              "formFactor",
-              "memory",
-              "m2Slots",
-              "networking"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/MotherboardSpecs"
           },
           "provenance": {
             "type": "object",
@@ -2519,167 +1115,12 @@
         "additionalProperties": false
       },
       "CatalogMotherboardListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "hardware": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": ["gpu", "cpu", "npu", "motherboard"]
-                    },
-                    "releasedOn": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "displayName": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "officialUrl": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri"
-                    },
-                    "launchPrice": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "sortOrder": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId", "kind"],
-                  "additionalProperties": false
-                },
-                "manufacturer": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    }
-                  },
-                  "required": ["id", "name", "slug"],
-                  "additionalProperties": false
-                },
-                "specs": {
-                  "type": "object",
-                  "properties": {
-                    "hardwareId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "platform": {
-                      "type": "string",
-                      "enum": ["Intel", "AMD"]
-                    },
-                    "series": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "chipset": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "socket": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "formFactor": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "memory": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "m2Slots": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "networking": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    }
-                  },
-                  "required": [
-                    "hardwareId",
-                    "platform",
-                    "series",
-                    "chipset",
-                    "socket",
-                    "formFactor",
-                    "memory",
-                    "m2Slots",
-                    "networking"
-                  ],
-                  "additionalProperties": false
-                },
-                "provenance": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
-                }
-              },
-              "required": ["hardware", "manufacturer", "specs"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/CatalogMotherboardItem"
             }
           }
         },
@@ -2687,35 +1128,10 @@
         "additionalProperties": false
       },
       "CatalogModelItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "model": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "developer": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "required": ["id", "name", "slug", "developer"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/AiModel"
           },
           "variants": {
             "type": "array",
@@ -2723,74 +1139,7 @@
               "type": "object",
               "properties": {
                 "variant": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "modelId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "parameters": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "precision": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "contextTokens": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "releasedAt": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "openSource": {
-                      "type": "boolean"
-                    },
-                    "architecture": {
-                      "type": "string",
-                      "enum": ["MoE", "Dense"]
-                    },
-                    "inputModalities": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": ["text", "image", "audio", "video", "3d"]
-                      }
-                    },
-                    "outputModalities": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": ["text", "image", "audio", "video", "3d"]
-                      }
-                    }
-                  },
-                  "required": ["id", "name", "slug", "modelId"],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/ModelVariant"
                 },
                 "provenance": {
                   "type": "object",
@@ -2824,146 +1173,12 @@
         "additionalProperties": false
       },
       "CatalogModelListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "model": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "developer": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    }
-                  },
-                  "required": ["id", "name", "slug", "developer"],
-                  "additionalProperties": false
-                },
-                "variants": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "variant": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                          },
-                          "modelId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "parameters": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "precision": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "contextTokens": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "releasedAt": {
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                          },
-                          "openSource": {
-                            "type": "boolean"
-                          },
-                          "architecture": {
-                            "type": "string",
-                            "enum": ["MoE", "Dense"]
-                          },
-                          "inputModalities": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": ["text", "image", "audio", "video", "3d"]
-                            }
-                          },
-                          "outputModalities": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": ["text", "image", "audio", "video", "3d"]
-                            }
-                          }
-                        },
-                        "required": ["id", "name", "slug", "modelId"],
-                        "additionalProperties": false
-                      },
-                      "provenance": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        }
-                      }
-                    },
-                    "required": ["variant"],
-                    "additionalProperties": false
-                  }
-                },
-                "provenance": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
-                }
-              },
-              "required": ["model", "variants"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/CatalogModelItem"
             }
           }
         },
@@ -2971,56 +1186,10 @@
         "additionalProperties": false
       },
       "CatalogBenchmarkItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "benchmark": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "version": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "metric": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "unit": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "higherIsBetter": {
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "id",
-              "name",
-              "slug",
-              "version",
-              "metric",
-              "unit",
-              "higherIsBetter"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Benchmark"
           },
           "results": {
             "type": "array",
@@ -3028,254 +1197,19 @@
               "type": "object",
               "properties": {
                 "result": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "benchmarkId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "hardwareId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "variantId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "value": {
-                      "type": "number"
-                    },
-                    "scope": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "environment": {
-                      "type": "object",
-                      "properties": {
-                        "os": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        },
-                        "driver": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        },
-                        "runtime": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        },
-                        "configuration": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 2000
-                        }
-                      },
-                      "required": ["os", "driver", "runtime", "configuration"],
-                      "additionalProperties": false
-                    },
-                    "observedAt": {
-                      "type": "string",
-                      "format": "date-time",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "benchmarkId",
-                    "hardwareId",
-                    "value",
-                    "scope",
-                    "environment",
-                    "observedAt"
-                  ],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/BenchmarkResult"
                 },
                 "hardware": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "manufacturerId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": ["gpu", "cpu", "npu", "motherboard"]
-                    },
-                    "releasedOn": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "displayName": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "officialUrl": {
-                      "type": "string",
-                      "maxLength": 2048,
-                      "format": "uri"
-                    },
-                    "launchPrice": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "sortOrder": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": ["id", "name", "slug", "manufacturerId", "kind"],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/Hardware"
                 },
                 "manufacturer": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    }
-                  },
-                  "required": ["id", "name", "slug"],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/Manufacturer"
                 },
                 "variant": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "modelId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "parameters": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "precision": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "contextTokens": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "releasedAt": {
-                      "type": "string",
-                      "format": "date",
-                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                    },
-                    "openSource": {
-                      "type": "boolean"
-                    },
-                    "architecture": {
-                      "type": "string",
-                      "enum": ["MoE", "Dense"]
-                    },
-                    "inputModalities": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": ["text", "image", "audio", "video", "3d"]
-                      }
-                    },
-                    "outputModalities": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": ["text", "image", "audio", "video", "3d"]
-                      }
-                    }
-                  },
-                  "required": ["id", "name", "slug", "modelId"],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/ModelVariant"
                 },
                 "model": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "developer": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    }
-                  },
-                  "required": ["id", "name", "slug", "developer"],
-                  "additionalProperties": false
+                  "$ref": "#/components/schemas/AiModel"
                 },
                 "provenance": {
                   "type": "object",
@@ -3309,358 +1243,12 @@
         "additionalProperties": false
       },
       "CatalogBenchmarkListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "benchmark": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "name": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "slug": {
-                      "type": "string",
-                      "maxLength": 200,
-                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                    },
-                    "version": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "metric": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "unit": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 2000
-                    },
-                    "higherIsBetter": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "slug",
-                    "version",
-                    "metric",
-                    "unit",
-                    "higherIsBetter"
-                  ],
-                  "additionalProperties": false
-                },
-                "results": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "result": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "benchmarkId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "hardwareId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "variantId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "value": {
-                            "type": "number"
-                          },
-                          "scope": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "environment": {
-                            "type": "object",
-                            "properties": {
-                              "os": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2000
-                              },
-                              "driver": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2000
-                              },
-                              "runtime": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2000
-                              },
-                              "configuration": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 2000
-                              }
-                            },
-                            "required": [
-                              "os",
-                              "driver",
-                              "runtime",
-                              "configuration"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "observedAt": {
-                            "type": "string",
-                            "format": "date-time",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "benchmarkId",
-                          "hardwareId",
-                          "value",
-                          "scope",
-                          "environment",
-                          "observedAt"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "hardware": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                          },
-                          "manufacturerId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "kind": {
-                            "type": "string",
-                            "enum": ["gpu", "cpu", "npu", "motherboard"]
-                          },
-                          "releasedOn": {
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                          },
-                          "displayName": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "officialUrl": {
-                            "type": "string",
-                            "maxLength": 2048,
-                            "format": "uri"
-                          },
-                          "launchPrice": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "sortOrder": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          }
-                        },
-                        "required": [
-                          "id",
-                          "name",
-                          "slug",
-                          "manufacturerId",
-                          "kind"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "manufacturer": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                          }
-                        },
-                        "required": ["id", "name", "slug"],
-                        "additionalProperties": false
-                      },
-                      "variant": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                          },
-                          "modelId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "parameters": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "precision": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "contextTokens": {
-                            "type": "integer",
-                            "exclusiveMinimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "releasedAt": {
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                          },
-                          "openSource": {
-                            "type": "boolean"
-                          },
-                          "architecture": {
-                            "type": "string",
-                            "enum": ["MoE", "Dense"]
-                          },
-                          "inputModalities": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": ["text", "image", "audio", "video", "3d"]
-                            }
-                          },
-                          "outputModalities": {
-                            "minItems": 1,
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": ["text", "image", "audio", "video", "3d"]
-                            }
-                          }
-                        },
-                        "required": ["id", "name", "slug", "modelId"],
-                        "additionalProperties": false
-                      },
-                      "model": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "name": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          },
-                          "slug": {
-                            "type": "string",
-                            "maxLength": 200,
-                            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                          },
-                          "developer": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 2000
-                          }
-                        },
-                        "required": ["id", "name", "slug", "developer"],
-                        "additionalProperties": false
-                      },
-                      "provenance": {
-                        "type": "object",
-                        "propertyNames": {
-                          "type": "string"
-                        },
-                        "additionalProperties": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        }
-                      }
-                    },
-                    "required": ["result", "hardware", "manufacturer"],
-                    "additionalProperties": false
-                  }
-                },
-                "provenance": {
-                  "type": "object",
-                  "propertyNames": {
-                    "type": "string"
-                  },
-                  "additionalProperties": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  }
-                }
-              },
-              "required": ["benchmark", "results"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/CatalogBenchmarkItem"
             }
           }
         },
@@ -3668,40 +1256,10 @@
         "additionalProperties": false
       },
       "CatalogTechnologyItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "technology": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "category": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "summary": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              }
-            },
-            "required": ["id", "name", "slug", "category", "summary"],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/Technology"
           },
           "provenance": {
             "type": "object",
@@ -3719,42 +1277,12 @@
         "additionalProperties": false
       },
       "CatalogTechnologyListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "slug": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "category": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "summary": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                }
-              },
-              "required": ["id", "name", "slug", "category", "summary"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/Technology"
             }
           }
         },
@@ -3762,64 +1290,10 @@
         "additionalProperties": false
       },
       "CatalogMarketObservationItem": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "observation": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-              },
-              "title": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "slug": {
-                "type": "string",
-                "maxLength": 200,
-                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-              },
-              "topic": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "summary": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "body": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 50000
-              },
-              "analyst": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 2000
-              },
-              "observedOn": {
-                "type": "string",
-                "format": "date",
-                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-              }
-            },
-            "required": [
-              "id",
-              "title",
-              "slug",
-              "topic",
-              "summary",
-              "body",
-              "analyst",
-              "observedOn"
-            ],
-            "additionalProperties": false
+            "$ref": "#/components/schemas/MarketObservation"
           },
           "provenance": {
             "type": "object",
@@ -3837,66 +1311,12 @@
         "additionalProperties": false
       },
       "CatalogMarketObservationListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "slug": {
-                  "type": "string",
-                  "maxLength": 200,
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "topic": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "summary": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "body": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 50000
-                },
-                "analyst": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 2000
-                },
-                "observedOn": {
-                  "type": "string",
-                  "format": "date",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                }
-              },
-              "required": [
-                "id",
-                "title",
-                "slug",
-                "topic",
-                "summary",
-                "body",
-                "analyst",
-                "observedOn"
-              ],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/MarketObservation"
             }
           }
         },
@@ -3904,7 +1324,6 @@
         "additionalProperties": false
       },
       "SearchResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "query": {
@@ -3994,7 +1413,6 @@
         "additionalProperties": false
       },
       "JobRunListResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "items": {
@@ -4031,9 +1449,13 @@
                   "propertyNames": {
                     "type": "string"
                   },
-                  "additionalProperties": {}
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/JsonValue"
+                  }
                 },
-                "result": {},
+                "result": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
                 "error": {
                   "type": "string",
                   "minLength": 1,
@@ -4067,7 +1489,6 @@
         "additionalProperties": false
       },
       "SemanticSearchResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "query": {
@@ -4159,7 +1580,6 @@
         "additionalProperties": false
       },
       "AssistantHistoryMessage": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "role": {
@@ -4176,7 +1596,6 @@
         "additionalProperties": false
       },
       "AssistantQuestion": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "question": {
@@ -4188,20 +1607,7 @@
             "maxItems": 20,
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "role": {
-                  "type": "string",
-                  "enum": ["user", "assistant"]
-                },
-                "content": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 4000
-                }
-              },
-              "required": ["role", "content"],
-              "additionalProperties": false
+              "$ref": "#/components/schemas/AssistantHistoryMessage"
             }
           }
         },
@@ -4209,7 +1615,6 @@
         "additionalProperties": false
       },
       "AssistantAnswer": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "answer": {
@@ -4283,7 +1688,6 @@
         "additionalProperties": false
       },
       "SystemStatusResponse": {
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "properties": {
           "status": {
@@ -4328,6 +1732,824 @@
         },
         "required": ["status", "checkedAt", "dependencies"],
         "additionalProperties": false
+      },
+      "Manufacturer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          }
+        },
+        "required": ["id", "name", "slug"],
+        "additionalProperties": false
+      },
+      "Architecture": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "manufacturerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": ["id", "name", "slug", "manufacturerId"],
+        "additionalProperties": false
+      },
+      "Hardware": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "manufacturerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["gpu", "cpu", "npu", "motherboard"]
+          },
+          "releasedOn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "productFamily": {
+            "$ref": "#/components/schemas/ProductFamily"
+          },
+          "officialUrl": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "launchPrice": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["id", "name", "slug", "manufacturerId", "kind"],
+        "additionalProperties": false
+      },
+      "GpuSpecs": {
+        "type": "object",
+        "properties": {
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "architectureId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "memoryBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "memoryType": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "busWidthBits": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "bandwidthGBps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "baseClockMHz": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "boostClockMHz": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "boardPowerW": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "shaderCores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "aiTops": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "rayTracingCores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "cpuCores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "cpuCoreBreakdown": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "fp4DensePflops": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "hardwareId",
+          "architectureId",
+          "memoryBytes",
+          "memoryType"
+        ],
+        "additionalProperties": false
+      },
+      "CpuSpecs": {
+        "type": "object",
+        "properties": {
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "architectureId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "series": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "socket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "processNode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "memorySupport": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "totalCores": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pCores": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "eCores": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "threads": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "baseClockGhz": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "maxTurboGhz": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "l3CacheMb": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "integratedGpu": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "npuTops": {
+            "type": "number",
+            "minimum": 0
+          },
+          "basePowerW": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxTurboPowerW": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "launchPriceUsd": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hardwareId",
+          "architectureId",
+          "series",
+          "socket",
+          "processNode",
+          "memorySupport",
+          "totalCores",
+          "pCores",
+          "eCores",
+          "threads",
+          "baseClockGhz",
+          "maxTurboGhz",
+          "l3CacheMb",
+          "npuTops",
+          "basePowerW",
+          "maxTurboPowerW"
+        ],
+        "additionalProperties": false
+      },
+      "HardwarePartnerVariant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "series": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "chineseName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "productName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "dimensions": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slotWidth": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "fanCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "interfaces": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "format": "uri"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "hardwareId",
+          "brand",
+          "slug",
+          "series",
+          "productName",
+          "dimensions",
+          "slotWidth",
+          "fanCount",
+          "interfaces",
+          "url",
+          "sortOrder"
+        ],
+        "additionalProperties": false
+      },
+      "MotherboardSpecs": {
+        "type": "object",
+        "properties": {
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["Intel", "AMD"]
+          },
+          "series": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "chipset": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "socket": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "formFactor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "memory": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "m2Slots": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "networking": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "hardwareId",
+          "platform",
+          "series",
+          "chipset",
+          "socket",
+          "formFactor",
+          "memory",
+          "m2Slots",
+          "networking"
+        ],
+        "additionalProperties": false
+      },
+      "HardwareDevice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "sortOrder": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "hardwareId",
+          "name",
+          "slug",
+          "category",
+          "sortOrder"
+        ],
+        "additionalProperties": false
+      },
+      "AiModel": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "developer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["id", "name", "slug", "developer"],
+        "additionalProperties": false
+      },
+      "ModelVariant": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "modelId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "parameters": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "precision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "contextTokens": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "releasedAt": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "openSource": {
+            "type": "boolean"
+          },
+          "architecture": {
+            "type": "string",
+            "enum": ["MoE", "Dense"]
+          },
+          "inputModalities": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["text", "image", "audio", "video", "3d"]
+            }
+          },
+          "outputModalities": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["text", "image", "audio", "video", "3d"]
+            }
+          }
+        },
+        "required": ["id", "name", "slug", "modelId"],
+        "additionalProperties": false
+      },
+      "Benchmark": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "metric": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "higherIsBetter": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "version",
+          "metric",
+          "unit",
+          "higherIsBetter"
+        ],
+        "additionalProperties": false
+      },
+      "BenchmarkResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "benchmarkId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "hardwareId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "variantId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "value": {
+            "type": "number"
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "environment": {
+            "type": "object",
+            "properties": {
+              "os": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "driver": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "runtime": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "configuration": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "required": ["os", "driver", "runtime", "configuration"],
+            "additionalProperties": false
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "benchmarkId",
+          "hardwareId",
+          "value",
+          "scope",
+          "environment",
+          "observedAt"
+        ],
+        "additionalProperties": false
+      },
+      "Technology": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": ["id", "name", "slug", "category", "summary"],
+        "additionalProperties": false
+      },
+      "MarketObservation": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "topic": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50000
+          },
+          "analyst": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "observedOn": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "slug",
+          "topic",
+          "summary",
+          "body",
+          "analyst",
+          "observedOn"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -4337,7 +2559,7 @@
         "summary": "Process liveness check",
         "responses": {
           "200": {
-            "description": "Process is alive",
+            "description": "Process liveness check",
             "content": {
               "application/json": {
                 "schema": {
@@ -4354,10 +2576,10 @@
         "summary": "Database and pgvector readiness check",
         "responses": {
           "200": {
-            "description": "PostgreSQL with pgvector is ready"
+            "description": "Database and pgvector readiness check"
           },
           "503": {
-            "description": "Database unavailable"
+            "description": "Service unavailable"
           }
         }
       }
@@ -4367,7 +2589,7 @@
         "summary": "Live dependency status for PostgreSQL, Meilisearch, Valkey and Matrix-Agent",
         "responses": {
           "200": {
-            "description": "Dependency status snapshot (ok, degraded or unavailable)",
+            "description": "Live dependency status for PostgreSQL, Meilisearch, Valkey and Matrix-Agent",
             "content": {
               "application/json": {
                 "schema": {
@@ -4384,7 +2606,7 @@
         "summary": "API version metadata",
         "responses": {
           "200": {
-            "description": "API service and version info"
+            "description": "API version metadata"
           }
         }
       }
@@ -4394,7 +2616,7 @@
         "summary": "OpenAPI 3.1 specification",
         "responses": {
           "200": {
-            "description": "OpenAPI 3.1 JSON document"
+            "description": "OpenAPI 3.1 specification"
           }
         }
       }
@@ -4404,7 +2626,7 @@
         "summary": "Interactive Scalar API reference",
         "responses": {
           "200": {
-            "description": "Scalar HTML API documentation page"
+            "description": "Interactive Scalar API reference"
           }
         }
       }
@@ -4414,7 +2636,7 @@
         "summary": "Inspect current authenticated actor identity and role",
         "responses": {
           "200": {
-            "description": "Resolved session or bearer actor identity",
+            "description": "Inspect current authenticated actor identity and role",
             "content": {
               "application/json": {
                 "schema": {
@@ -4441,28 +2663,51 @@
           {
             "name": "entity",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "manufacturer",
+                "architecture",
+                "hardware",
+                "gpuSpecs",
+                "cpuSpecs",
+                "hardwarePartnerVariant",
+                "motherboardSpecs",
+                "hardwareDevice",
+                "aiModel",
+                "modelVariant",
+                "benchmark",
+                "benchmarkResult",
+                "technology",
+                "marketObservation"
+              ]
             }
           },
           {
             "name": "recordId",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           {
             "name": "field",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
             }
           },
           {
             "name": "status",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": ["pending", "verified", "rejected"]
@@ -4471,27 +2716,29 @@
           {
             "name": "limit",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 100,
               "type": "integer",
               "minimum": 1,
-              "maximum": 200,
-              "default": 100
+              "maximum": 200
             }
           },
           {
             "name": "offset",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 0,
               "type": "integer",
               "minimum": 0,
-              "maximum": 10000,
-              "default": 0
+              "maximum": 10000
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Matching revisions",
+            "description": "List field revisions (reviewer/admin)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4501,7 +2748,7 @@
             }
           },
           "400": {
-            "description": "Invalid query parameters",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4521,7 +2768,7 @@
             }
           },
           "403": {
-            "description": "Reviewer or admin role required",
+            "description": "Permission denied",
             "content": {
               "application/json": {
                 "schema": {
@@ -4554,7 +2801,7 @@
         },
         "responses": {
           "201": {
-            "description": "Pending revision created",
+            "description": "Submit a pending field revision with source provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -4564,7 +2811,7 @@
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4584,7 +2831,7 @@
             }
           },
           "403": {
-            "description": "Submitter, reviewer or admin role required",
+            "description": "Permission denied",
             "content": {
               "application/json": {
                 "schema": {
@@ -4594,7 +2841,7 @@
             }
           },
           "409": {
-            "description": "Source snapshot or revision conflict",
+            "description": "Conflicting submission or review",
             "content": {
               "application/json": {
                 "schema": {
@@ -4624,13 +2871,14 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Revision details with frozen source",
+            "description": "Get a single field revision by UUID (authenticated actor)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4640,16 +2888,44 @@
             }
           },
           "400": {
-            "description": "Invalid revision ID"
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "401": {
-            "description": "Authentication required"
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Submitter, reviewer or admin role required"
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "404": {
-            "description": "Revision not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4672,7 +2948,8 @@
             "required": true,
             "schema": {
               "type": "string",
-              "format": "uuid"
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           }
         ],
@@ -4688,7 +2965,7 @@
         },
         "responses": {
           "200": {
-            "description": "Terminal review decision recorded",
+            "description": "Verify or reject a pending field revision (reviewer/admin)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4698,7 +2975,7 @@
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4718,7 +2995,7 @@
             }
           },
           "403": {
-            "description": "Reviewer or admin role required",
+            "description": "Permission denied",
             "content": {
               "application/json": {
                 "schema": {
@@ -4728,7 +3005,7 @@
             }
           },
           "404": {
-            "description": "Revision not found",
+            "description": "Record not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4738,7 +3015,7 @@
             }
           },
           "409": {
-            "description": "Terminal status, chronology or stale predecessor",
+            "description": "Conflicting submission or review",
             "content": {
               "application/json": {
                 "schema": {
@@ -4773,7 +3050,7 @@
         },
         "responses": {
           "200": {
-            "description": "Record published with field-level provenance",
+            "description": "Atomically publish an entity from verified revision heads (reviewer/admin)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4783,7 +3060,7 @@
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -4803,7 +3080,7 @@
             }
           },
           "403": {
-            "description": "Reviewer or admin role required",
+            "description": "Permission denied",
             "content": {
               "application/json": {
                 "schema": {
@@ -4813,7 +3090,7 @@
             }
           },
           "422": {
-            "description": "Verified evidence is incomplete or invalid",
+            "description": "Incomplete or invalid evidence",
             "content": {
               "application/json": {
                 "schema": {
@@ -4830,7 +3107,7 @@
         "summary": "Published catalog counts, field completeness, provenance coverage, freshness and derived index consistency",
         "responses": {
           "200": {
-            "description": "Catalog data quality and scale report",
+            "description": "Published catalog counts, field completeness, provenance coverage, freshness and derived index consistency",
             "content": {
               "application/json": {
                 "schema": {
@@ -4840,7 +3117,14 @@
             }
           },
           "503": {
-            "description": "Catalog quality storage unavailable"
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4850,7 +3134,7 @@
         "summary": "List published GPUs",
         "responses": {
           "200": {
-            "description": "Published GPU catalog items",
+            "description": "List published GPUs",
             "content": {
               "application/json": {
                 "schema": {
@@ -4871,13 +3155,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published GPU record",
+            "description": "Get a published GPU by slug with verified field provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -4886,8 +3172,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "GPU not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4897,7 +3200,7 @@
         "summary": "List published CPUs",
         "responses": {
           "200": {
-            "description": "Published CPU catalog items",
+            "description": "List published CPUs",
             "content": {
               "application/json": {
                 "schema": {
@@ -4914,7 +3217,7 @@
         "summary": "List published motherboards",
         "responses": {
           "200": {
-            "description": "Published motherboard catalog items",
+            "description": "List published motherboards",
             "content": {
               "application/json": {
                 "schema": {
@@ -4935,13 +3238,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published motherboard record",
+            "description": "Get a published motherboard by slug with verified field provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -4950,8 +3255,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Motherboard not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -4961,7 +3283,7 @@
         "summary": "List published AI models and their variants",
         "responses": {
           "200": {
-            "description": "Published AI model catalog items",
+            "description": "List published AI models and their variants",
             "content": {
               "application/json": {
                 "schema": {
@@ -4982,13 +3304,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published AI model record",
+            "description": "Get a published AI model by slug with variants and verified provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -4997,8 +3321,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "AI model not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5008,7 +3349,7 @@
         "summary": "List published benchmarks and their results",
         "responses": {
           "200": {
-            "description": "Published benchmark catalog items",
+            "description": "List published benchmarks and their results",
             "content": {
               "application/json": {
                 "schema": {
@@ -5029,13 +3370,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published benchmark record",
+            "description": "Get a published benchmark by slug with results and verified provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -5044,8 +3387,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Benchmark not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5067,6 +3427,7 @@
           {
             "name": "type",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": ["hardware", "aiModel", "technology", "marketObservation"]
@@ -5075,27 +3436,29 @@
           {
             "name": "limit",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 20,
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "default": 20
+              "maximum": 50
             }
           },
           {
             "name": "offset",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 0,
               "type": "integer",
               "minimum": 0,
-              "maximum": 1000,
-              "default": 0
+              "maximum": 1000
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Search hits ordered by relevance",
+            "description": "Full-text search across published hardware, AI models, technologies and news",
             "content": {
               "application/json": {
                 "schema": {
@@ -5105,7 +3468,7 @@
             }
           },
           "400": {
-            "description": "Invalid query parameters",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5115,7 +3478,7 @@
             }
           },
           "503": {
-            "description": "Search service or index unavailable",
+            "description": "Service unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -5142,13 +3505,17 @@
           {
             "name": "queue",
             "in": "query",
+            "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
             }
           },
           {
             "name": "status",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": ["running", "succeeded", "failed"]
@@ -5157,17 +3524,18 @@
           {
             "name": "limit",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 20,
               "type": "integer",
               "minimum": 1,
-              "maximum": 100,
-              "default": 20
+              "maximum": 100
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Recent job runs ordered newest first",
+            "description": "List recent background job run records (admin)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5177,7 +3545,7 @@
             }
           },
           "400": {
-            "description": "Invalid job run query parameters",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5187,10 +3555,24 @@
             }
           },
           "401": {
-            "description": "Authentication required"
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "403": {
-            "description": "Admin role required"
+            "description": "Permission denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5212,6 +3594,7 @@
           {
             "name": "type",
             "in": "query",
+            "required": false,
             "schema": {
               "type": "string",
               "enum": ["hardware", "aiModel", "technology", "marketObservation"]
@@ -5220,27 +3603,29 @@
           {
             "name": "limit",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 20,
               "type": "integer",
               "minimum": 1,
-              "maximum": 50,
-              "default": 20
+              "maximum": 50
             }
           },
           {
             "name": "offset",
             "in": "query",
+            "required": false,
             "schema": {
+              "default": 0,
               "type": "integer",
               "minimum": 0,
-              "maximum": 1000,
-              "default": 0
+              "maximum": 1000
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Semantically similar published records",
+            "description": "Semantic vector search across published records using pgvector embeddings",
             "content": {
               "application/json": {
                 "schema": {
@@ -5250,10 +3635,24 @@
             }
           },
           "400": {
-            "description": "Invalid query parameters"
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "503": {
-            "description": "Semantic search unavailable"
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5273,7 +3672,7 @@
         },
         "responses": {
           "200": {
-            "description": "Grounded answer with citations",
+            "description": "Ask a grounded question answered only from published verified records",
             "content": {
               "application/json": {
                 "schema": {
@@ -5283,13 +3682,34 @@
             }
           },
           "400": {
-            "description": "Validation error"
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "503": {
-            "description": "AI assistant unavailable"
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           },
           "504": {
-            "description": "AI assistant request timed out"
+            "description": "Request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5310,7 +3730,7 @@
         },
         "responses": {
           "200": {
-            "description": "SSE stream emitting response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
+            "description": "Streams response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -5320,7 +3740,7 @@
             }
           },
           "400": {
-            "description": "Validation error",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -5340,7 +3760,7 @@
             }
           },
           "503": {
-            "description": "AI assistant unavailable",
+            "description": "Service unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -5357,7 +3777,7 @@
         "summary": "List published technologies",
         "responses": {
           "200": {
-            "description": "Published technology records",
+            "description": "List published technologies",
             "content": {
               "application/json": {
                 "schema": {
@@ -5378,13 +3798,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published technology record",
+            "description": "Get a published technology by slug with verified field provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -5393,8 +3815,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Technology not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -5404,7 +3843,7 @@
         "summary": "List published market observations",
         "responses": {
           "200": {
-            "description": "Published market observation records",
+            "description": "List published market observations",
             "content": {
               "application/json": {
                 "schema": {
@@ -5425,13 +3864,15 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Published market observation record",
+            "description": "Get a published market observation by slug with provenance",
             "content": {
               "application/json": {
                 "schema": {
@@ -5440,8 +3881,25 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
-            "description": "Market observation not found"
+            "description": "Record not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }

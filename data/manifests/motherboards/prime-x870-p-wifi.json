@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME X870-P WIFI",
     "slug": "prime-x870-p-wifi",
     "displayName": "PRIME X870-P WIFI",

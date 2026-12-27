@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX X670E-I GAMING WIFI",
     "slug": "rog-strix-x670e-i-gaming-wifi",
     "displayName": "ROG STRIX X670E-I GAMING WIFI",

@@ -24,6 +24,7 @@ import {
   modelVariants,
   motherboardSpecs,
   reviewStatusEnum,
+  revisionEvidence,
   SEMANTIC_EMBEDDING_DIMENSIONS,
   schema,
   semanticDocuments,
@@ -46,6 +47,7 @@ test("exports all domain tables and enums with expected SQL names", () => {
     marketObservations,
     dataSources,
     dataRevisions,
+    revisionEvidence,
   ].map((table) => getTableName(table));
 
   expect(tableNames).toEqual([
@@ -63,6 +65,7 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "market_observations",
     "data_sources",
     "data_revisions",
+    "revision_evidence",
   ]);
 
   expect(hardwareKindEnum.enumValues).toEqual([
@@ -109,7 +112,7 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "auth_accounts",
     "auth_verifications",
   ]);
-  expect(Object.keys(schema)).toHaveLength(27);
+  expect(Object.keys(schema)).toHaveLength(28);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

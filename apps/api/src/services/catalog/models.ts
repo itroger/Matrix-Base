@@ -9,11 +9,7 @@ import {
 } from "@matrix-base/database";
 import type { CatalogModelItem } from "@matrix-base/schemas";
 import { ServiceError } from "../../errors";
-import {
-  type RevisionRow,
-  resolveVerifiedHeads,
-  toModelVariant,
-} from "./shared";
+import { project, type RevisionRow, resolveVerifiedHeads } from "./shared";
 
 export function createModelCatalog(db: Database) {
   return {
@@ -36,18 +32,13 @@ export function createModelCatalog(db: Database) {
       for (const variant of variantRows) {
         const list = variantsByModel.get(variant.modelId) ?? [];
         list.push({
-          variant: toModelVariant(variant),
+          variant: project("modelVariant", variant),
         });
         variantsByModel.set(variant.modelId, list);
       }
 
       return modelRows.map((model) => ({
-        model: {
-          id: model.id,
-          name: model.name,
-          slug: model.slug,
-          developer: model.developer,
-        },
+        model: project("aiModel", model),
         variants: variantsByModel.get(model.id) ?? [],
       }));
     },
@@ -118,14 +109,9 @@ export function createModelCatalog(db: Database) {
       }
 
       return {
-        model: {
-          id: model.id,
-          name: model.name,
-          slug: model.slug,
-          developer: model.developer,
-        },
+        model: project("aiModel", model),
         variants: variantRows.map((variant) => ({
-          variant: toModelVariant(variant),
+          variant: project("modelVariant", variant),
           provenance: variantProvenanceMap.get(variant.id) ?? {},
         })),
         provenance,

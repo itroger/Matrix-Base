@@ -5,10 +5,11 @@
 - `GET /health` — process liveness; does not depend on the database.
 - `GET /ready` — PostgreSQL with pgvector readiness; returns `503` during startup
   failure or graceful shutdown draining.
-- `GET /api/v1/status` — dependency snapshot (`postgresql` required; `meilisearch`,
-  `valkey`, `matrix-agent` optional) with per-dependency status and latency. Overall
-  status is `ok`, `degraded` (optional dependency unavailable), or `unavailable`
-  (required dependency unavailable). Probe errors are masked.
+- `GET /api/v1/status` — dependency snapshot (`postgresql` required; configured
+  `meilisearch`, `valkey`, and `matrix-agent` optional) with per-dependency status and
+  latency. Unconfigured optional services are omitted rather than reported as failures.
+  Overall status is `ok`, `degraded` (configured optional dependency unavailable), or
+  `unavailable` (required dependency unavailable). Probe errors are masked.
 
 ## Structured logs
 
@@ -38,8 +39,9 @@ telemetry as `matrix-base-worker`; the API defaults to `matrix-base-api`
 - Fixed-window limits: global, auth, write, and assistant scopes.
 - Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`;
   rejections return `429 RATE_LIMITED` with `Retry-After`.
-- Distributed counting uses Valkey with key TTLs; local fallback activates for a short
-  cooldown if Valkey is unreachable.
+- Without `VALKEY_URL`, limits use the in-process memory store. When Valkey is
+  configured, distributed counting uses key TTLs and local fallback activates for a
+  short cooldown if Valkey is unreachable.
 - General API requests timeout with `504 REQUEST_TIMEOUT`.
 - Assistant streams have per-stream timeouts, heartbeats, and cancellation metrics.
 

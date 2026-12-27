@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "X870 AYW GAMING WIFI W",
     "slug": "x870-ayw-gaming-wifi-w",
     "displayName": "X870 AYW GAMING WIFI W",

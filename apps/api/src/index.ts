@@ -28,8 +28,10 @@ import {
   resolveMatrixAgentConfig,
 } from "./services/matrix-agent-client";
 import {
+  createCatalogSearchService,
   createMeilisearchClient,
   createSearchIndex,
+  withSearchFallback,
 } from "./services/search-service";
 import {
   createSemanticService,
@@ -73,7 +75,7 @@ const meiliClient = Bun.env.MEILI_URL
       ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
     })
   : undefined;
-const search =
+const meiliSearch =
   rawCatalog && meiliClient
     ? createSearchIndex({ catalog: rawCatalog, meili: meiliClient })
     : undefined;
@@ -93,20 +95,6 @@ const semanticSearch =
         provider: embeddingProvider,
       })
     : undefined;
-const retrieval =
-  search && semanticSearch
-    ? withSemanticFallback(
-        search,
-        semanticSearch,
-        embeddingProvider.fallbackMinSimilarity,
-      )
-    : search;
-const assistant = retrieval
-  ? createAssistantServiceFromEnv({
-      search: retrieval,
-      ...(matrixAgentClient ? { client: matrixAgentClient } : {}),
-    })
-  : undefined;
 const cacheStore = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
@@ -122,20 +110,37 @@ const rateLimitStore =
   rateLimitMode === "valkey" && Bun.env.VALKEY_URL
     ? createValkeyRateLimitStore(Bun.env.VALKEY_URL)
     : undefined;
+let fallbackSearch: ReturnType<typeof createCatalogSearchService> | undefined;
 const catalog = rawCatalog
   ? createCachedCatalogService(rawCatalog, {
       cache: cacheStore,
-      onPublished:
-        search || semanticSearch
-          ? async (event) => {
-              if (search) {
-                await search.syncPublishedRecord(event.entity, event.recordId);
-              }
-              if (semanticSearch) {
-                await semanticSearch.reindex();
-              }
-            }
-          : undefined,
+      onPublished: async (event) => {
+        fallbackSearch?.invalidate();
+        if (meiliSearch) {
+          await meiliSearch.syncPublishedRecord(event.entity, event.recordId);
+        }
+        if (semanticSearch) {
+          await semanticSearch.reindex();
+        }
+      },
+    })
+  : undefined;
+fallbackSearch = catalog ? createCatalogSearchService({ catalog }) : undefined;
+const keywordSearch = meiliSearch
+  ? withSearchFallback(meiliSearch, fallbackSearch)
+  : fallbackSearch;
+const retrieval =
+  keywordSearch && semanticSearch
+    ? withSemanticFallback(
+        keywordSearch,
+        semanticSearch,
+        embeddingProvider.fallbackMinSimilarity,
+      )
+    : keywordSearch;
+const assistant = retrieval
+  ? createAssistantServiceFromEnv({
+      search: retrieval,
+      ...(matrixAgentClient ? { client: matrixAgentClient } : {}),
     })
   : undefined;
 

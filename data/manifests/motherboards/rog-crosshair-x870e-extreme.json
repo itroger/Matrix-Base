@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG CROSSHAIR X870E EXTREME",
     "slug": "rog-crosshair-x870e-extreme",
     "displayName": "ROG CROSSHAIR X870E EXTREME",

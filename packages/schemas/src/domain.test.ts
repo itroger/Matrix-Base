@@ -2,8 +2,15 @@ import { expect, test } from "bun:test";
 import {
   BenchmarkResult,
   DataRevision,
+  domainFields,
   GpuSpecs,
+  Hardware,
+  isMutableDomainField,
   MarketObservation,
+  matchesFamily,
+  ProductFamily,
+  productFamilyKind,
+  requiresProductFamily,
   Technology,
 } from "./domain";
 
@@ -100,6 +107,38 @@ test("content domains require non-empty summaries, slugs, and ISO dates", () => 
   expect(
     DataRevision.safeParse({ ...summaryRevision, field: "unknown" }).success,
   ).toBe(false);
+});
+
+test("domain fields have one mutable-field source used by revisions", () => {
+  expect(domainFields("hardware").map(([field]) => field)).toContain(
+    "productFamily",
+  );
+  expect(isMutableDomainField("hardware", "productFamily")).toBe(true);
+  expect(isMutableDomainField("hardware", "id")).toBe(false);
+  expect(isMutableDomainField("gpuSpecs", "hardwareId")).toBe(false);
+  expect(ProductFamily.safeParse("geforce").success).toBe(true);
+  expect(ProductFamily.safeParse("unknown-family").success).toBe(false);
+  expect(matchesFamily("nvidia", "gpu", "geforce")).toBe(true);
+  expect(matchesFamily("amd", "cpu", "ryzen-9000")).toBe(true);
+  expect(matchesFamily("nvidia", "gpu", "ryzen-9000")).toBe(false);
+  expect(matchesFamily("asus", "motherboard", "motherboard")).toBe(true);
+  expect(productFamilyKind("ryzen-9000")).toBe("cpu");
+  expect(productFamilyKind("geforce")).toBe("gpu");
+  expect(productFamilyKind("motherboard")).toBe("motherboard");
+  expect(requiresProductFamily("nvidia", "gpu")).toBe(true);
+  expect(requiresProductFamily("intel", "cpu")).toBe(true);
+  expect(requiresProductFamily("amd", "gpu")).toBe(true);
+  expect(requiresProductFamily("fixture-vendor", "gpu")).toBe(false);
+  expect(
+    Hardware.safeParse({
+      id: id(),
+      name: "Fixture GPU",
+      slug: "fixture-gpu",
+      manufacturerId: id(),
+      kind: "gpu",
+      productFamily: "geforce",
+    }).success,
+  ).toBe(true);
 });
 
 test("GPU capacity is integral and benchmark environment is mandatory", () => {

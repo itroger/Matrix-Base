@@ -1,23 +1,21 @@
+import {
+  Hardware,
+  ModelArchitecture,
+  ModelModality,
+  matchesFamily,
+  primitives,
+  requiresProductFamily,
+} from "@matrix-base/schemas";
 import { z } from "zod";
 import { canonicalJsonDumps } from "./canonical";
 import { type ManifestIssue, ManifestValidationError } from "./errors";
-import { deterministicUuid, SLUG_PATTERN } from "./normalize";
+import { deterministicUuid } from "./normalize";
 
-const nonEmpty = z.string().trim().min(1).max(2000);
-const slug = z
-  .string()
-  .trim()
-  .max(200)
-  .refine((value) => SLUG_PATTERN.test(value), {
-    message: "Invalid slug format",
-  });
-const httpUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .pipe(z.url({ protocol: /^https?$/ }));
-const instant = z.string().trim().pipe(z.iso.datetime());
-const isoDate = z.string().trim().pipe(z.iso.date());
+const { name: nonEmpty, longText } = primitives;
+const slug = z.string().trim().pipe(primitives.slug);
+const httpUrl = z.string().trim().pipe(primitives.httpUrl);
+const instant = z.string().trim().pipe(primitives.instant);
+const isoDate = z.string().trim().pipe(primitives.isoDate);
 const uuid = z.uuid();
 const optionalId = uuid.optional();
 
@@ -68,32 +66,46 @@ export const GpuSpecsManifestSchema = z.strictObject({
   fp4DensePflops: rawClaim.optional(),
 });
 
-export const GpuManifestSchema = z.strictObject({
-  source: ManifestSourceSchema,
-  manufacturer: z.strictObject({
-    id: optionalId,
-    name: nonEmpty,
-    slug,
-  }),
-  architecture: z.strictObject({
-    id: optionalId,
-    name: nonEmpty,
-    slug,
-  }),
-  hardware: z.strictObject({
-    id: optionalId,
-    name: nonEmpty,
-    slug,
-    releasedOn: isoDate.optional(),
-    displayName: nonEmpty.optional(),
-    officialUrl: httpUrl.optional(),
-    launchPrice: nonEmpty.optional(),
-    sortOrder: z.int().optional(),
-  }),
-  gpuSpecs: GpuSpecsManifestSchema,
+const hardwareReference = Hardware.omit({
+  kind: true,
+  manufacturerId: true,
+}).extend({
+  id: optionalId,
+  slug,
+  releasedOn: isoDate.optional(),
+  officialUrl: httpUrl.optional(),
 });
-
-const modality = z.enum(["text", "image", "audio", "video", "3d"]);
+const manufacturerReference = z.strictObject({
+  id: optionalId,
+  name: nonEmpty,
+  slug,
+});
+const architectureReference = manufacturerReference;
+function familyCheck(kind: string) {
+  return (manifest: {
+    hardware: z.infer<typeof hardwareReference>;
+    manufacturer: { slug: string };
+  }) => {
+    const family = manifest.hardware.productFamily;
+    if (!family)
+      return !requiresProductFamily(manifest.manufacturer.slug, kind);
+    return matchesFamily(manifest.manufacturer.slug, kind, family);
+  };
+}
+const familyError = {
+  message: "Product family does not match manufacturer and kind",
+  path: ["hardware", "productFamily"],
+};
+export const GpuManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    manufacturer: manufacturerReference,
+    architecture: architectureReference,
+    hardware: hardwareReference,
+    gpuSpecs: GpuSpecsManifestSchema,
+  })
+  .refine(familyCheck("gpu"), familyError);
+const modality = ModelModality;
 
 export const ModelVariantManifestSchema = z.strictObject({
   id: optionalId,
@@ -104,7 +116,7 @@ export const ModelVariantManifestSchema = z.strictObject({
   contextTokens: normalizedClaim.optional(),
   releasedAt: isoDate.optional(),
   openSource: z.boolean().optional(),
-  architecture: z.enum(["MoE", "Dense"]).optional(),
+  architecture: ModelArchitecture.optional(),
   inputModalities: z.array(modality).min(1).optional(),
   outputModalities: z.array(modality).min(1).optional(),
 });
@@ -243,29 +255,6 @@ export const BenchmarkManifestSchema = z
     });
   });
 
-const hardwareReference = z.strictObject({
-  id: optionalId,
-  name: nonEmpty,
-  slug,
-  releasedOn: isoDate.optional(),
-  displayName: nonEmpty.optional(),
-  officialUrl: httpUrl.optional(),
-  launchPrice: nonEmpty.optional(),
-  sortOrder: z.int().optional(),
-});
-
-const manufacturerReference = z.strictObject({
-  id: optionalId,
-  name: nonEmpty,
-  slug,
-});
-
-const architectureReference = z.strictObject({
-  id: optionalId,
-  name: nonEmpty,
-  slug,
-});
-
 export const ManufacturerManifestSchema = z.strictObject({
   source: ManifestSourceSchema,
   manufacturer: manufacturerReference,
@@ -297,13 +286,15 @@ export const CpuSpecsManifestSchema = z.strictObject({
   launchPriceUsd: rawClaim.optional(),
 });
 
-export const CpuManifestSchema = z.strictObject({
-  source: ManifestSourceSchema,
-  manufacturer: manufacturerReference,
-  architecture: architectureReference,
-  hardware: hardwareReference,
-  cpuSpecs: CpuSpecsManifestSchema,
-});
+export const CpuManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    manufacturer: manufacturerReference,
+    architecture: architectureReference,
+    hardware: hardwareReference,
+    cpuSpecs: CpuSpecsManifestSchema,
+  })
+  .refine(familyCheck("cpu"), familyError);
 
 export const HardwarePartnerVariantManifestSchema = z
   .strictObject({
@@ -362,27 +353,29 @@ export const MarketObservationManifestSchema = z.strictObject({
     slug,
     topic: nonEmpty,
     summary: nonEmpty,
-    body: z.string().trim().min(1).max(50_000),
+    body: longText,
     analyst: nonEmpty,
     observedOn: isoDate,
   }),
 });
 
-export const MotherboardManifestSchema = z.strictObject({
-  source: ManifestSourceSchema,
-  manufacturer: manufacturerReference,
-  hardware: hardwareReference,
-  motherboardSpecs: z.strictObject({
-    platform: z.enum(["Intel", "AMD"]),
-    series: nonEmpty,
-    chipset: nonEmpty,
-    socket: nonEmpty,
-    formFactor: nonEmpty,
-    memory: nonEmpty,
-    m2Slots: z.int().positive(),
-    networking: nonEmpty,
-  }),
-});
+export const MotherboardManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    manufacturer: manufacturerReference,
+    hardware: hardwareReference,
+    motherboardSpecs: z.strictObject({
+      platform: z.enum(["Intel", "AMD"]),
+      series: nonEmpty,
+      chipset: nonEmpty,
+      socket: nonEmpty,
+      formFactor: nonEmpty,
+      memory: nonEmpty,
+      m2Slots: z.int().positive(),
+      networking: nonEmpty,
+    }),
+  })
+  .refine(familyCheck("motherboard"), familyError);
 
 export const HardwareDeviceManifestSchema = z
   .strictObject({

@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5060",
     "slug": "nvidia-geforce-rtx-5060",
     "releasedOn": "2025-05-19"

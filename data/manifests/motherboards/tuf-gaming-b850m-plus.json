@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING B850M-PLUS",
     "slug": "tuf-gaming-b850m-plus",
     "displayName": "TUF GAMING B850M-PLUS",

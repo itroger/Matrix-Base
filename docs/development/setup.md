@@ -16,13 +16,26 @@ bun run db:up
 bun run db:migrate
 ```
 
-Then import the verified catalog data and build derived indexes:
+Then import the verified catalog data and build the semantic index:
 
 ```sh
 bun run catalog:import
-bun run search:reindex
 bun run semantic:reindex
 ```
+
+PostgreSQL is the only mandatory service. Meilisearch and Valkey are optional derived
+services; enable them in `.env` and start them when needed:
+
+```sh
+bun run cache:up    # optional Valkey cache and distributed rate limits
+bun run search:up   # optional Meilisearch keyword index
+bun run services:up # both optional services
+bun run search:reindex # only when Meilisearch is configured
+```
+
+Without Meilisearch, `GET /api/v1/search` uses PostgreSQL-backed catalog search over the
+same published search documents. Without Valkey, catalog reads use PostgreSQL directly
+and rate limits use the in-process memory store.
 
 ## Running locally
 
@@ -63,8 +76,8 @@ bun run worker
 | API         | `http://127.0.0.1:3080`                           |
 | Web         | `http://localhost:3000`                           |
 | PostgreSQL  | `127.0.0.1:5432` (Compose host port configurable) |
-| Valkey      | `127.0.0.1:6379`                                  |
-| Meilisearch | `127.0.0.1:7700`                                  |
+| Valkey      | `127.0.0.1:6379` (optional, `cache` profile)      |
+| Meilisearch | `127.0.0.1:7700` (optional, `search` profile)     |
 
 If port 5432 is occupied, change both `POSTGRES_HOST_PORT` and the port in
 `DATABASE_URL` in `.env`.
@@ -74,11 +87,13 @@ If port 5432 is occupied, change both `POSTGRES_HOST_PORT` and the port in
 To enable grounded assistant answers, set `MATRIX_AGENT_URL`, `MATRIX_AGENT_TOKEN`, and
 `AI_MODEL` in `.env`. For neural semantic search set `EMBEDDING_PROVIDER=matrix-agent`
 and `AI_EMBEDDING_MODEL`, then reindex semantic documents and restart the API/worker.
-Without these settings, keyword search works and AI endpoints fail closed with `503`.
+Without these settings, keyword search works (Meilisearch when configured, otherwise
+the PostgreSQL-backed catalog fallback) and AI endpoints fail closed with `503`.
 
 ## Troubleshooting
 
-- Check service readiness with `bun run db:check`.
+- Check required PostgreSQL readiness and configured optional services with
+  `bun run db:check`; unset `VALKEY_URL`/`MEILI_URL` is valid and uses local fallbacks.
 - Inspect `.matrix-base/*.log` for managed dev servers.
 - After changing routes or contracts, run `bun run api:generate` and
   `bun run api:check`.

@@ -6,17 +6,14 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogGpus } from "../lib/api";
-import {
-  type AppleTopic,
-  filterGpusByAppleTopic,
-} from "../lib/hardware-topics";
+import { type AppleTopic, filterGpusByTopic } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
 export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
   const items =
-    result.status === "ok" ? filterGpusByAppleTopic(result.data, topic) : [];
+    result.status === "ok" ? filterGpusByTopic(result.data, topic) : [];
 
   return (
     <div className="apple-theme min-h-screen bg-[#1D1D1F] text-[#F5F5F7]">

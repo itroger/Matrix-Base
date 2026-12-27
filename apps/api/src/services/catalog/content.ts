@@ -8,11 +8,7 @@ import {
   technologies,
 } from "@matrix-base/database";
 import { ServiceError } from "../../errors";
-import {
-  resolveVerifiedHeads,
-  toMarketObservation,
-  toTechnology,
-} from "./shared";
+import { project, resolveVerifiedHeads } from "./shared";
 
 export function createContentCatalog(db: Database) {
   return {
@@ -21,7 +17,7 @@ export function createContentCatalog(db: Database) {
         .select()
         .from(technologies)
         .orderBy(technologies.category, technologies.name);
-      return rows.map(toTechnology);
+      return rows.map((row) => project("technology", row));
     },
 
     async getCatalogTechnologyBySlug(slug: string) {
@@ -51,7 +47,7 @@ export function createContentCatalog(db: Database) {
         provenance[field] = rev.id;
       }
       return {
-        technology: toTechnology(row),
+        technology: project("technology", row),
         provenance,
       };
     },
@@ -61,7 +57,7 @@ export function createContentCatalog(db: Database) {
         .select()
         .from(marketObservations)
         .orderBy(desc(marketObservations.observedOn), marketObservations.slug);
-      return rows.map(toMarketObservation);
+      return rows.map((row) => project("marketObservation", row));
     },
 
     async getCatalogMarketObservationBySlug(slug: string) {
@@ -91,7 +87,7 @@ export function createContentCatalog(db: Database) {
         provenance[field] = rev.id;
       }
       return {
-        observation: toMarketObservation(row),
+        observation: project("marketObservation", row),
         provenance,
       };
     },

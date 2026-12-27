@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG CROSSHAIR X670E GENE",
     "slug": "rog-crosshair-x670e-gene",
     "displayName": "ROG CROSSHAIR X670E GENE",

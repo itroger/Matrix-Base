@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX B860-G GAMING WIFI",
     "slug": "rog-strix-b860-g-gaming-wifi",
     "displayName": "ROG STRIX B860-G GAMING WIFI",

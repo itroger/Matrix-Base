@@ -73,6 +73,7 @@ jobs:
       - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:7700/health
       - run: bun run db:migrate
       - run: bun run verify db
+      - run: bun run verify catalog
       - run: bun run verify api
       - run: bun run verify auth
       - run: bun run search:reindex

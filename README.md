@@ -3,8 +3,9 @@
 Matrix-Base is a data-driven technology platform for computing hardware, AI models,
 performance benchmarks, emerging technology, and market observations. It combines a
 bilingual Next.js web application, a Bun/Hono API, PostgreSQL with field-level
-provenance, Meilisearch full-text search, pgvector semantic search, and a grounded AI
-assistant routed through the Matrix-Agent gateway.
+provenance, optional Meilisearch full-text search with a PostgreSQL-backed catalog
+fallback, pgvector semantic search, and a grounded AI assistant routed through the
+Matrix-Agent gateway.
 
 ## Requirements
 
@@ -29,13 +30,15 @@ bun run start
 - API status: <http://localhost:3080/api/v1/status>
 - API reference: <http://localhost:3080/api/v1/docs>
 
-`bun run start` starts the local Compose data services, waits for readiness, runs the
-API and Web development servers in the background, and stores logs and PID files in
-`.matrix-base/`. Use `bun run stop` to stop the managed servers and Compose stack.
-On macOS, `start.command` and `stop.command` wrap the same lifecycle.
+`bun run start` starts PostgreSQL plus any optional Valkey/Meilisearch services enabled
+in `.env`, waits for readiness, runs the API and Web development servers in the
+background, and stores logs and PID files in `.matrix-base/`. Use `bun run stop` to stop
+the managed servers and Compose stack. On macOS, `start.command` and `stop.command` wrap
+the same lifecycle.
 
-For foreground development run `bun run dev` from the repository root. Start the data
-services separately with `bun run db:up` when needed.
+For foreground development run `bun run dev` from the repository root. Start PostgreSQL
+with `bun run db:up`; enable optional services with `bun run cache:up`,
+`bun run search:up`, or `bun run services:up`.
 
 ## Features
 
@@ -58,13 +61,14 @@ services separately with `bun run db:up` when needed.
 - **Single source of truth**: the Web app contains no static business database; model
   topics, hardware pages, ASUS motherboards, and Apple device relations are rendered
   only from published API records.
-- **Search**: Meilisearch keyword search, pgvector semantic search, and a grounded
-  assistant with citation validation.
+- **Search**: optional Meilisearch keyword search with cached PostgreSQL-backed catalog
+  search fallback (GPUs, CPUs, motherboards, models, technologies, news), pgvector
+  semantic search, and a grounded assistant with citation validation.
 - **Matrix-Agent AI integration**: native `fetch`, Zod, and SSE clients; no direct
   model-provider SDKs in this repository.
 - **Operations**: Better Auth sessions, bearer tokens for service actors, RBAC,
-  distributed Valkey rate limiting, graceful shutdown, OpenTelemetry tracing, pg-boss
-  background jobs, and a backup/restore drill.
+  optional distributed Valkey rate limiting with in-memory fallback, graceful shutdown,
+  OpenTelemetry tracing, pg-boss background jobs, and a backup/restore drill.
 
 ## Repository layout
 
@@ -124,7 +128,7 @@ bun run size:check
 
 Unified verification CLI (`bun run verify <target>`): `db`, `api`, `auth`, `search`,
 `semantic`, `content`, `jobs`, `status`, `observability`, `stream`, `gateway`, `data`,
-or `all`. Database, index, and end-to-end verification require the local services (and
-a running Matrix-Agent gateway for live AI verification). See
+or `all`. Database verification requires PostgreSQL; search/content/jobs verification
+requires configured Meilisearch, and live AI verification requires Matrix-Agent. See
 [docs/development/testing.md](docs/development/testing.md) for the complete command
 reference and environment requirements.

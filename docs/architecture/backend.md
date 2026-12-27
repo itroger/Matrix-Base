@@ -26,7 +26,8 @@ verification/import scripts.
   transaction mapper).
 - `CachedCatalogService` — read-through cache with generation-based invalidation and
   post-publish hooks.
-- `SearchService` — Meilisearch indexing and keyword search.
+- `SearchService` — optional Meilisearch indexing/keyword search with PostgreSQL-backed
+  catalog search fallback when Meilisearch is not configured or unavailable.
 - `SemanticService` — pgvector indexing, semantic search, and keyword-to-semantic
   fallback.
 - `EmbeddingService` — local deterministic hashing provider (offline/development) and

@@ -20,12 +20,53 @@ function parsePort(value: string | undefined, fallback: number): number {
   return trimmed && /^\d+$/.test(trimmed) ? Number(trimmed) : fallback;
 }
 
+function readDotEnv(): Record<string, string> {
+  const path = join(ROOT, ".env");
+  if (!existsSync(path)) return {};
+  const values: Record<string, string> = {};
+  for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const index = trimmed.indexOf("=");
+    if (index <= 0) continue;
+    const key = trimmed.slice(0, index).trim();
+    let value = trimmed.slice(index + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values[key] = value;
+  }
+  return values;
+}
+
+const DOTENV = readDotEnv();
+const CONFIG_ENV = { ...DOTENV, ...process.env };
+
 const SERVICES = {
-  api: parsePort(process.env.API_PORT, 3080),
-  web: parsePort(process.env.WEB_PORT, 3000),
+  api: parsePort(CONFIG_ENV.API_PORT, 3080),
+  web: parsePort(CONFIG_ENV.WEB_PORT, 3000),
 } as const;
 
 type ServiceName = keyof typeof SERVICES;
+
+function isLocalServiceUrl(value: string | undefined): boolean {
+  const trimmed = value?.trim();
+  if (!trimmed) return false;
+  try {
+    const hostname = new URL(trimmed).hostname.toLowerCase();
+    return (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      hostname === "[::1]"
+    );
+  } catch {
+    return false;
+  }
+}
 
 process.env.API_BASE_URL ??= `http://127.0.0.1:${SERVICES.api}`;
 process.env.NO_PROXY = process.env.NO_PROXY
@@ -162,6 +203,14 @@ async function start(): Promise<void> {
     run("orb", "start");
   }
   run("bun", "run", "db:up");
+  if (isLocalServiceUrl(CONFIG_ENV.VALKEY_URL)) run("bun", "run", "cache:up");
+  else if (CONFIG_ENV.VALKEY_URL?.trim())
+    console.log("Valkey URL is not local; skipping local cache container");
+  if (isLocalServiceUrl(CONFIG_ENV.MEILI_URL)) run("bun", "run", "search:up");
+  else if (CONFIG_ENV.MEILI_URL?.trim())
+    console.log(
+      "Meilisearch URL is not local; skipping local search container",
+    );
   run("bun", "run", "db:check");
 
   const children: Partial<Record<ServiceName, ChildProcess>> = {};

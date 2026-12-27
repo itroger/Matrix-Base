@@ -1,14 +1,9 @@
 import {
-  AssistantQuestion,
   buildOpenApiDocument,
   CatalogQualityReport,
-  CreateRevisionRequest,
+  contractSchemas,
   HealthResponse,
-  JobRunQuery,
-  PublishRecordRequest,
-  ReviewDecisionRequest,
-  RevisionQuery,
-  SearchQuery,
+  routes,
   SlugParam,
   SystemStatusResponse,
   UuidParam,
@@ -70,6 +65,22 @@ interface SafeParser<T> {
         success: false;
         error: { issues: { path: PropertyKey[]; message: string }[] };
       };
+}
+
+function queryParams(c: Context, shape: Record<string, unknown>) {
+  return Object.fromEntries(
+    Object.keys(shape).flatMap((key) => {
+      const value = c.req.query(key);
+      return value === undefined ? [] : [[key, value]];
+    }),
+  );
+}
+
+function parseSlug(c: Context) {
+  const slug = SlugParam.safeParse(c.req.param("slug"));
+  if (!slug.success)
+    throw new ServiceError(400, "VALIDATION_ERROR", "Invalid slug format");
+  return slug.data;
 }
 
 async function parseJsonBody<T>(c: Context, schema: SafeParser<T>): Promise<T> {
@@ -208,10 +219,14 @@ export function createApp(
     c.header("permissions-policy", "camera=(), microphone=(), geolocation=()");
     c.header("cross-origin-resource-policy", "same-site");
 
-    if (rateLimitEnabled && path !== "/health" && path !== "/ready") {
+    if (
+      rateLimitEnabled &&
+      path !== routes.health.path &&
+      path !== routes.ready.path
+    ) {
       const clientKey = resolveClientIp?.(c)?.trim() || "local";
       const limiter =
-        path === "/api/v1/assistant" || path === "/api/v1/assistant/stream"
+        path === routes.assistant.path || path === routes.stream.path
           ? assistantLimiter
           : path.startsWith("/api/auth/")
             ? authLimiter
@@ -240,14 +255,14 @@ export function createApp(
     }
 
     const timeoutMs =
-      path === "/api/v1/assistant" && options.requestTimeoutMs === undefined
+      path === routes.assistant.path && options.requestTimeoutMs === undefined
         ? envNonNegativeInt("AI_ASSISTANT_TIMEOUT_MS", requestTimeoutMs)
         : requestTimeoutMs;
     const timeoutApplies =
       timeoutMs > 0 &&
-      path !== "/health" &&
-      path !== "/ready" &&
-      path !== "/api/v1/assistant/stream";
+      path !== routes.health.path &&
+      path !== routes.ready.path &&
+      path !== routes.stream.path;
     const invokeNext = async () => {
       if (!timeoutApplies) {
         try {
@@ -357,7 +372,7 @@ export function createApp(
   );
 
   app
-    .get("/ready", async (c) => {
+    .on(routes.ready.method, routes.ready.path, async (c) => {
       try {
         if (await probe()) return c.json({ status: "ready" } as const, 200);
       } catch {
@@ -365,24 +380,29 @@ export function createApp(
       }
       return c.json({ status: "unavailable" } as const, 503);
     })
-    .get("/health", (c) =>
+    .on(routes.health.method, routes.health.path, (c) =>
       c.json(
         HealthResponse.parse({ status: "ok", service: "matrix-base-api" }),
       ),
     )
-    .get("/api/v1/status", async (c) => {
+    .on(routes.status.method, routes.status.path, async (c) => {
       const status = await collectSystemStatus(dependencies, {
         timeoutMs:
           options.statusTimeoutMs ?? envInt("STATUS_PROBE_TIMEOUT_MS", 2_000),
       });
       return c.json(SystemStatusResponse.parse(status), 200);
     })
-    .get("/api/v1", (c) => c.json({ service: "Matrix-Base", version: "v1" }))
-    .get("/api/v1/openapi.json", (c) => c.json(openApiDocument))
-    .get(
-      "/api/v1/docs",
+    .on(routes.version.method, routes.version.path, (c) =>
+      c.json({ service: "Matrix-Base", version: "v1" }),
+    )
+    .on(routes.specification.method, routes.specification.path, (c) =>
+      c.json(openApiDocument),
+    )
+    .on(
+      routes.docs.method,
+      routes.docs.path,
       Scalar({
-        url: "/api/v1/openapi.json",
+        url: routes.specification.path,
         pageTitle: "Matrix-Base API Reference",
       }),
     )
@@ -396,7 +416,7 @@ export function createApp(
       }
       return options.authHandler(c.req.raw);
     })
-    .get("/api/v1/auth/me", async (c) => {
+    .on(routes.me.method, routes.me.path, async (c) => {
       const actor = await resolveActor(c);
       if (!actor) {
         return c.json({ authenticated: false } as const, 200);
@@ -415,20 +435,12 @@ export function createApp(
         200,
       );
     })
-    .get("/api/v1/revisions", async (c) => {
+    .on(routes.revisions.method, routes.revisions.path, async (c) => {
       await requireRole(c, resolveActor, ["reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
-      const rawQuery = {
-        ...(c.req.query("entity") ? { entity: c.req.query("entity") } : {}),
-        ...(c.req.query("recordId")
-          ? { recordId: c.req.query("recordId") }
-          : {}),
-        ...(c.req.query("field") ? { field: c.req.query("field") } : {}),
-        ...(c.req.query("status") ? { status: c.req.query("status") } : {}),
-        ...(c.req.query("limit") ? { limit: c.req.query("limit") } : {}),
-        ...(c.req.query("offset") ? { offset: c.req.query("offset") } : {}),
-      };
-      const parsed = RevisionQuery.safeParse(rawQuery);
+      const parsed = routes.revisions.query.safeParse(
+        queryParams(c, routes.revisions.query.shape),
+      );
       if (!parsed.success) {
         throw new ServiceError(
           400,
@@ -439,14 +451,17 @@ export function createApp(
       const items = await catalog.listRevisions(parsed.data);
       return c.json({ items }, 200);
     })
-    .post("/api/v1/revisions", async (c) => {
+    .on(routes.submitRevision.method, routes.submitRevision.path, async (c) => {
       await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
-      const body = await parseJsonBody(c, CreateRevisionRequest);
+      const body = await parseJsonBody(
+        c,
+        contractSchemas[routes.submitRevision.body],
+      );
       const created = await catalog.submitRevision(body);
-      return c.json(created, 201);
+      return c.json(created, routes.submitRevision.status ?? 200);
     })
-    .post("/api/v1/revisions/:id/review", async (c) => {
+    .on(routes.review.method, routes.review.path, async (c) => {
       const actor = await requireRole(c, resolveActor, ["reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
       const parsedId = UuidParam.safeParse(c.req.param("id"));
@@ -457,18 +472,18 @@ export function createApp(
           "Revision ID must be a valid UUID",
         );
       }
-      const body = await parseJsonBody(c, ReviewDecisionRequest);
+      const body = await parseJsonBody(c, contractSchemas[routes.review.body]);
       const updated = await catalog.reviewRevision(parsedId.data, body, actor);
       return c.json(updated, 200);
     })
-    .post("/api/v1/publish", async (c) => {
+    .on(routes.publish.method, routes.publish.path, async (c) => {
       await requireRole(c, resolveActor, ["reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
-      const body = await parseJsonBody(c, PublishRecordRequest);
+      const body = await parseJsonBody(c, contractSchemas[routes.publish.body]);
       const published = await catalog.publishRecord(body.entity, body.recordId);
       return c.json(published, 200);
     })
-    .get("/api/v1/jobs/runs", async (c) => {
+    .on(routes.jobs.method, routes.jobs.path, async (c) => {
       await requireRole(c, resolveActor, ["admin"]);
       if (!options.jobRuns) {
         throw new ServiceError(
@@ -477,12 +492,9 @@ export function createApp(
           "Job run history storage is not configured",
         );
       }
-      const rawQuery = {
-        ...(c.req.query("queue") ? { queue: c.req.query("queue") } : {}),
-        ...(c.req.query("status") ? { status: c.req.query("status") } : {}),
-        ...(c.req.query("limit") ? { limit: c.req.query("limit") } : {}),
-      };
-      const parsed = JobRunQuery.safeParse(rawQuery);
+      const parsed = routes.jobs.query.safeParse(
+        queryParams(c, routes.jobs.query.shape),
+      );
       if (!parsed.success) {
         throw new ServiceError(
           400,
@@ -493,7 +505,7 @@ export function createApp(
       const items = await options.jobRuns.list(parsed.data);
       return c.json({ items }, 200);
     })
-    .get("/api/v1/revisions/:id", async (c) => {
+    .on(routes.revision.method, routes.revision.path, async (c) => {
       await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
       const parsedId = UuidParam.safeParse(c.req.param("id"));
@@ -507,7 +519,7 @@ export function createApp(
       const revision = await catalog.getRevision(parsedId.data);
       return c.json(revision, 200);
     })
-    .get("/api/v1/catalog/quality", async (c) => {
+    .on(routes.quality.method, routes.quality.path, async (c) => {
       if (!options.quality) {
         throw new ServiceError(
           503,
@@ -518,135 +530,77 @@ export function createApp(
       const report = await options.quality.getReport();
       return c.json(CatalogQualityReport.parse(report), 200);
     })
-    .get("/api/v1/catalog/gpus", async (c) => {
+    .on(routes.gpus.method, routes.gpus.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogGpus();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/gpus/:slug", async (c) => {
+    .on(routes.gpu.method, routes.gpu.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid GPU slug format",
-        );
-      }
-      const item = await catalog.getCatalogGpuBySlug(parsedSlug.data);
+      const item = await catalog.getCatalogGpuBySlug(parseSlug(c));
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/cpus", async (c) => {
+    .on(routes.cpus.method, routes.cpus.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogCpus();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/motherboards", async (c) => {
+    .on(routes.motherboards.method, routes.motherboards.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogMotherboards();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/motherboards/:slug", async (c) => {
+    .on(routes.motherboard.method, routes.motherboard.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid motherboard slug format",
-        );
-      }
-      const item = await catalog.getCatalogMotherboardBySlug(parsedSlug.data);
+      const item = await catalog.getCatalogMotherboardBySlug(parseSlug(c));
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/models", async (c) => {
+    .on(routes.models.method, routes.models.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogModels();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/models/:slug", async (c) => {
+    .on(routes.model.method, routes.model.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid AI model slug format",
-        );
-      }
-      const item = await catalog.getCatalogModelBySlug(parsedSlug.data);
+      const item = await catalog.getCatalogModelBySlug(parseSlug(c));
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/benchmarks", async (c) => {
+    .on(routes.benchmarks.method, routes.benchmarks.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogBenchmarks();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/benchmarks/:slug", async (c) => {
+    .on(routes.benchmark.method, routes.benchmark.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid benchmark slug format",
-        );
-      }
-      const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
+      const item = await catalog.getCatalogBenchmarkBySlug(parseSlug(c));
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/technologies", async (c) => {
+    .on(routes.technologies.method, routes.technologies.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogTechnologies();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/technologies/:slug", async (c) => {
+    .on(routes.technology.method, routes.technology.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid technology slug format",
-        );
-      }
-      const item = await catalog.getCatalogTechnologyBySlug(parsedSlug.data);
+      const item = await catalog.getCatalogTechnologyBySlug(parseSlug(c));
       return c.json(item, 200);
     })
-    .get("/api/v1/catalog/market-observations", async (c) => {
+    .on(routes.observations.method, routes.observations.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogMarketObservations();
       return c.json({ items }, 200);
     })
-    .get("/api/v1/catalog/market-observations/:slug", async (c) => {
+    .on(routes.observation.method, routes.observation.path, async (c) => {
       const catalog = requireCatalog(options.catalog);
-      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
-      if (!parsedSlug.success) {
-        throw new ServiceError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid market observation slug format",
-        );
-      }
       const item = await catalog.getCatalogMarketObservationBySlug(
-        parsedSlug.data,
+        parseSlug(c),
       );
       return c.json(item, 200);
     })
-    .get("/api/v1/search/semantic", async (c) => {
-      const rawQuery = {
-        ...(c.req.query("q") !== undefined ? { q: c.req.query("q") } : {}),
-        ...(c.req.query("type") !== undefined
-          ? { type: c.req.query("type") }
-          : {}),
-        ...(c.req.query("limit") !== undefined
-          ? { limit: c.req.query("limit") }
-          : {}),
-        ...(c.req.query("offset") !== undefined
-          ? { offset: c.req.query("offset") }
-          : {}),
-      };
-      const parsed = SearchQuery.safeParse(rawQuery);
+    .on(routes.semantic.method, routes.semantic.path, async (c) => {
+      const parsed = routes.semantic.query.safeParse(
+        queryParams(c, routes.semantic.query.shape),
+      );
       if (!parsed.success) {
         throw new ServiceError(
           400,
@@ -671,8 +625,11 @@ export function createApp(
       );
       return c.json(result, 200);
     })
-    .post("/api/v1/assistant", async (c) => {
-      const body = await parseJsonBody(c, AssistantQuestion);
+    .on(routes.assistant.method, routes.assistant.path, async (c) => {
+      const body = await parseJsonBody(
+        c,
+        contractSchemas[routes.assistant.body],
+      );
       if (!options.assistant?.configured) {
         throw new ServiceError(
           503,
@@ -687,8 +644,8 @@ export function createApp(
       });
       return c.json(answer, 200);
     })
-    .post("/api/v1/assistant/stream", async (c) => {
-      const body = await parseJsonBody(c, AssistantQuestion);
+    .on(routes.stream.method, routes.stream.path, async (c) => {
+      const body = await parseJsonBody(c, contractSchemas[routes.stream.body]);
       if (!options.assistant?.configured) {
         throw new ServiceError(
           503,
@@ -952,20 +909,10 @@ export function createApp(
       response.headers.set("X-Request-Id", requestId);
       return response;
     })
-    .get("/api/v1/search", async (c) => {
-      const rawQuery = {
-        ...(c.req.query("q") !== undefined ? { q: c.req.query("q") } : {}),
-        ...(c.req.query("type") !== undefined
-          ? { type: c.req.query("type") }
-          : {}),
-        ...(c.req.query("limit") !== undefined
-          ? { limit: c.req.query("limit") }
-          : {}),
-        ...(c.req.query("offset") !== undefined
-          ? { offset: c.req.query("offset") }
-          : {}),
-      };
-      const parsed = SearchQuery.safeParse(rawQuery);
+    .on(routes.search.method, routes.search.path, async (c) => {
+      const parsed = routes.search.query.safeParse(
+        queryParams(c, routes.search.query.shape),
+      );
       if (!parsed.success) {
         throw new ServiceError(
           400,

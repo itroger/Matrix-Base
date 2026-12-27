@@ -2,24 +2,14 @@ import {
   type Database,
   type dataRevisions,
   type dataSources,
-  type marketObservations,
-  type modelVariants,
   sql,
-  type technologies,
 } from "@matrix-base/database";
-import type {
-  DataRevision,
-  MarketObservation,
-  ModelVariant,
-  Technology,
-} from "@matrix-base/schemas";
+import type { DataRevision } from "@matrix-base/schemas";
+import { type DomainEntityName, domainEntities } from "@matrix-base/schemas";
 import { mapDatabaseError, ServiceError } from "../../errors";
 
 export type RevisionRow = typeof dataRevisions.$inferSelect;
 export type SourceRow = typeof dataSources.$inferSelect;
-type TechnologyRow = typeof technologies.$inferSelect;
-type MarketObservationRow = typeof marketObservations.$inferSelect;
-type ModelVariantRow = typeof modelVariants.$inferSelect;
 
 export type TxRunner = <T>(
   fn: (tx: Parameters<Parameters<Database["transaction"]>[0]>[0]) => Promise<T>,
@@ -40,60 +30,6 @@ export function createTxRunner(db: Database): TxRunner {
 
 export function jsonbParam(value: unknown) {
   return sql`${JSON.stringify(value)}::text::jsonb`;
-}
-
-export function toTechnology(row: TechnologyRow): Technology {
-  return {
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    category: row.category,
-    summary: row.summary,
-  };
-}
-
-export function toMarketObservation(
-  row: MarketObservationRow,
-): MarketObservation {
-  return {
-    id: row.id,
-    title: row.title,
-    slug: row.slug,
-    topic: row.topic,
-    summary: row.summary,
-    body: row.body,
-    analyst: row.analyst,
-    observedOn: row.observedOn,
-  };
-}
-
-export function toModelVariant(row: ModelVariantRow) {
-  return {
-    id: row.id,
-    name: row.name,
-    slug: row.slug,
-    modelId: row.modelId,
-    ...(row.parameters !== null ? { parameters: row.parameters } : {}),
-    ...(row.precision !== null ? { precision: row.precision } : {}),
-    ...(row.contextTokens !== null ? { contextTokens: row.contextTokens } : {}),
-    ...(row.releasedAt !== null ? { releasedAt: row.releasedAt } : {}),
-    ...(row.openSource !== null ? { openSource: row.openSource } : {}),
-    ...(row.architecture !== null
-      ? { architecture: row.architecture as ModelVariant["architecture"] }
-      : {}),
-    ...(row.inputModalities !== null
-      ? {
-          inputModalities:
-            row.inputModalities as ModelVariant["inputModalities"],
-        }
-      : {}),
-    ...(row.outputModalities !== null
-      ? {
-          outputModalities:
-            row.outputModalities as ModelVariant["outputModalities"],
-        }
-      : {}),
-  };
 }
 
 export function toDomainRevision(
@@ -154,4 +90,19 @@ export function resolveVerifiedHeads(
     }
   }
   return heads;
+}
+
+// Keep nullable values but omit SQL NULL for absent optional fields.
+export function project<E extends DomainEntityName>(
+  entity: E,
+  row: Record<string, unknown>,
+) {
+  const schema = domainEntities[entity];
+  return schema.parse(
+    Object.fromEntries(
+      Object.entries(schema.shape)
+        .filter(([field, type]) => row[field] !== null || type.isNullable())
+        .map(([field]) => [field, row[field]]),
+    ),
+  ) as (typeof domainEntities)[E]["_output"];
 }

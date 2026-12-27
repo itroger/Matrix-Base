@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING X870-PLUS WIFI",
     "slug": "tuf-gaming-x870-plus-wifi",
     "displayName": "TUF GAMING X870-PLUS WIFI",

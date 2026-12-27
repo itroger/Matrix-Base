@@ -6,9 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CatalogTechnologyItemProvenance } from "./catalogTechnologyItemProvenance";
-import type { CatalogTechnologyItemTechnology } from "./catalogTechnologyItemTechnology";
+import type { Technology } from "./technology";
 
 export interface CatalogTechnologyItem {
-  technology: CatalogTechnologyItemTechnology;
+  technology: Technology;
   provenance?: CatalogTechnologyItemProvenance;
 }

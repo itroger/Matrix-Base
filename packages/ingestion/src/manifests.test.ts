@@ -43,6 +43,28 @@ test("manifest parsing validates GPU, AI model, and benchmark documents", () => 
   ).toThrow(ManifestValidationError);
 });
 
+test("hardware product families are structured and validated against brand and kind", () => {
+  const manifest = structuredClone(gpuManifestFixture) as unknown as {
+    manufacturer: { name: string; slug: string };
+    hardware: { productFamily?: string };
+  };
+  manifest.manufacturer = { name: "NVIDIA", slug: "nvidia" };
+  manifest.hardware.productFamily = "geforce";
+  const bundle = buildGpuRevisions(manifest);
+  expect(
+    bundle.revisions.find(
+      (revision) =>
+        revision.entity === "hardware" && revision.field === "productFamily",
+    )?.value,
+  ).toBe("geforce");
+
+  manifest.hardware.productFamily = "motherboard";
+  expect(() => parseManifest(manifest)).toThrow(ManifestValidationError);
+
+  manifest.hardware.productFamily = undefined;
+  expect(() => parseManifest(manifest)).toThrow(ManifestValidationError);
+});
+
 test("schema validation rejects missing fields, invalid formats, and incomplete benchmark environments", () => {
   const missingMemoryType = structuredClone(gpuManifestFixture) as Record<
     string,
@@ -368,6 +390,7 @@ test("repository manifests in data/manifests validate and normalize cleanly", as
         );
         expect(fields.has("gpuSpecs.memoryBytes")).toBe(true);
         expect(fields.has("gpuSpecs.memoryType")).toBe(true);
+        expect(fields.has("hardware.productFamily")).toBe(true);
         expect(bundle.revisions[0]?.source.kind).toBe("official");
       } else if (bundle.kind === "model") {
         expect(group.dir).toBe("models");
@@ -391,6 +414,7 @@ test("repository manifests in data/manifests validate and normalize cleanly", as
           ),
         );
         expect(fields.has("hardware.kind")).toBe(true);
+        expect(fields.has("hardware.productFamily")).toBe(true);
         expect(fields.has("motherboardSpecs.chipset")).toBe(true);
         expect(fields.has("motherboardSpecs.networking")).toBe(true);
         const kindRevision = bundle.revisions.find(

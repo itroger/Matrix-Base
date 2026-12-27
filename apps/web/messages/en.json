@@ -243,7 +243,6 @@
     "noMatch": "No published hardware matches your filter.",
     "topicsTitle": "Hardware Topics",
     "topicsDescription": "Browse published graphics cards and hardware models by manufacturer topic.",
-    "topicCount": "{count, plural, one {# published GPU} other {# published GPUs}}",
     "topicEmptyTitle": "No published hardware yet",
     "topicEmptyBody": "No published {topic} hardware records yet.",
     "backToTopics": "Hardware topics",

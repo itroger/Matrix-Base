@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING B860-PLUS WIFI",
     "slug": "tuf-gaming-b860-plus-wifi",
     "displayName": "TUF GAMING B860-PLUS WIFI",

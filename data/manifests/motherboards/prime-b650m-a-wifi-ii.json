@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME B650M-A WIFI II",
     "slug": "prime-b650m-a-wifi-ii",
     "displayName": "PRIME B650M-A WIFI II",

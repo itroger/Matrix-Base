@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG CROSSHAIR X870E APEX",
     "slug": "rog-crosshair-x870e-apex",
     "displayName": "ROG CROSSHAIR X870E APEX",

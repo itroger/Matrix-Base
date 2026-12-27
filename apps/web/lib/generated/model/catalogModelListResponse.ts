@@ -5,8 +5,8 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogModelListResponseItemsItem } from "./catalogModelListResponseItemsItem";
+import type { CatalogModelItem } from "./catalogModelItem";
 
 export interface CatalogModelListResponse {
-  items: CatalogModelListResponseItemsItem[];
+  items: CatalogModelItem[];
 }

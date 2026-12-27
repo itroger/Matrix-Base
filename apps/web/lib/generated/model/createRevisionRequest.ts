@@ -6,7 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CreateRevisionRequestEntity } from "./createRevisionRequestEntity";
-import type { CreateRevisionRequestSource } from "./createRevisionRequestSource";
+import type { DataSource } from "./dataSource";
+import type { JsonValue } from "./jsonValue";
 
 export interface CreateRevisionRequest {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -19,8 +20,8 @@ export interface CreateRevisionRequest {
    * @maxLength 2000
    */
   field: string;
-  value: unknown;
-  source: CreateRevisionRequestSource;
+  value: JsonValue | null;
+  source: DataSource;
   /**
    * @minLength 1
    * @maxLength 2000

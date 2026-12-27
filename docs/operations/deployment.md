@@ -1,8 +1,8 @@
 # Deployment
 
 Matrix-Base deploys as a stateless API container, a stateless Web container, a separate
-worker process, and managed PostgreSQL (with pgvector), Valkey, Meilisearch, and
-Matrix-Agent.
+worker process, and managed PostgreSQL (with pgvector), optionally Valkey and
+Meilisearch, and Matrix-Agent.
 
 ## Container images
 
@@ -23,8 +23,10 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrix-base-web:local .
 ## Required services
 
 - PostgreSQL 18 with the `vector` extension (authoritative data).
-- Valkey 8 (cache and distributed rate limits).
-- Meilisearch 1.16 (derived keyword index).
+- Optional Valkey 8 (shared cache and distributed rate limits; unset uses in-process
+  memory rate limits).
+- Optional Meilisearch 1.16 (derived keyword index; unset uses PostgreSQL-backed catalog
+  search).
 - Matrix-Agent gateway (assistant and production neural embeddings).
 - Optional OpenTelemetry OTLP collector.
 
@@ -37,7 +39,8 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrix-base-web:local .
    (dry-run first with `bun run catalog:diff`), or submit pending revisions from
    `@matrix-base/ingestion` for separate review.
 5. Rebuild derived indexes after restore or embedding model changes:
-   `bun run search:reindex`, `bun run semantic:reindex`.
+   `bun run search:reindex` (when Meilisearch is configured) and
+   `bun run semantic:reindex`.
 6. Start API, Web, and worker processes with the same configuration.
 
 Run the worker as a separate long-lived process:

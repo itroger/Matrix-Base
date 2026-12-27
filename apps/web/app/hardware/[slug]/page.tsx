@@ -20,16 +20,8 @@ import {
   formatOptional,
 } from "../../../lib/api";
 import {
-  classifyAmdGpu,
-  classifyAmdName,
-  classifyAppleGpu,
-  classifyAppleName,
-  classifyIntelGpu,
-  classifyIntelName,
-  classifyNvidiaGpu,
-  classifyNvidiaName,
   formatDataCenterFp4Tops,
-  isHardwareTopic,
+  hardwareBackHref,
   stripLeadingBrand,
 } from "../../../lib/hardware-topics";
 
@@ -49,110 +41,25 @@ export default async function HardwareDetailPage({
     notFound();
   }
 
-  const manufacturerSlug =
-    result.status === "ok"
-      ? result.data.manufacturer.slug.trim().toLowerCase()
-      : slug.toLowerCase().startsWith("nvidia-")
-        ? "nvidia"
-        : slug.toLowerCase().startsWith("amd-")
-          ? "amd"
-          : slug.toLowerCase().startsWith("intel-")
-            ? "intel"
-            : slug.toLowerCase().startsWith("apple-")
-              ? "apple"
-              : "";
-  const backHref =
-    result.status === "ok" && manufacturerSlug === "nvidia"
-      ? `/hardware/nvidia/${classifyNvidiaGpu(result.data)}`
-      : result.status === "ok" && manufacturerSlug === "amd"
-        ? `/hardware/amd/${classifyAmdGpu(result.data)}`
-        : result.status === "ok" && manufacturerSlug === "intel"
-          ? `/hardware/intel/${classifyIntelGpu(result.data)}`
-          : result.status === "ok" && manufacturerSlug === "apple"
-            ? `/hardware/apple/${classifyAppleGpu(result.data)}`
-            : isHardwareTopic(manufacturerSlug)
-              ? `/hardware/${manufacturerSlug}`
-              : slug.toLowerCase().startsWith("nvidia-")
-                ? `/hardware/nvidia/${classifyNvidiaName(slug)}`
-                : slug.toLowerCase().startsWith("amd-")
-                  ? `/hardware/amd/${classifyAmdName(slug)}`
-                  : slug.toLowerCase().startsWith("intel-")
-                    ? `/hardware/intel/${classifyIntelName(slug)}`
-                    : slug.toLowerCase().startsWith("apple-")
-                      ? `/hardware/apple/${classifyAppleName(slug)}`
-                      : "/hardware";
-
-  if (result.status === "unavailable") {
-    const isUnavailableAmd = manufacturerSlug === "amd";
-    const isUnavailableIntel = manufacturerSlug === "intel";
-    const isUnavailableApple = manufacturerSlug === "apple";
+  if (result.status === "unavailable")
     return (
-      <div
-        className={
-          isUnavailableApple
-            ? "apple-theme min-h-screen bg-[#1D1D1F] text-[#F5F5F7]"
-            : isUnavailableIntel
-              ? "intel-theme min-h-screen bg-[#040C18] text-white"
-              : isUnavailableAmd
-                ? "amd-theme min-h-screen bg-black text-white"
-                : "nvidia-theme min-h-screen bg-black text-white"
-        }
-      >
-        <main
-          id="main-content"
-          className={
-            isUnavailableApple
-              ? "relative isolate overflow-hidden bg-[#1D1D1F]"
-              : isUnavailableIntel
-                ? "relative isolate overflow-hidden bg-[#040C18]"
-                : "relative isolate overflow-hidden bg-black"
-          }
+      <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
+        <Link
+          href="/hardware"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
         >
-          <div className="mx-auto max-w-6xl px-6 py-10 sm:py-14">
-            <Link
-              href={backHref}
-              className={buttonVariants({
-                variant: "ghost",
-                size: "sm",
-                className: isUnavailableApple
-                  ? "-ml-2.5 text-[#A1A1A6] hover:bg-white/10 hover:text-[#F5F5F7]"
-                  : isUnavailableIntel
-                    ? "-ml-2.5 text-slate-400 hover:bg-white/5 hover:text-[#00C7FD]"
-                    : isUnavailableAmd
-                      ? "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#ED1C24]"
-                      : "-ml-2.5 text-neutral-400 hover:bg-white/5 hover:text-[#76B900]",
-              })}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              {t("backToHardware")}
-            </Link>
-            <Card
-              className={
-                isUnavailableApple
-                  ? "mt-8 rounded-sm border-black/10 bg-white p-8 text-[#1D1D1F]"
-                  : isUnavailableIntel
-                    ? "mt-8 rounded-sm border-[#1D3557] bg-[#0A192F]/90 p-8 text-white"
-                    : "mt-8 rounded-sm border-white/10 bg-[#1a1a1a] p-8 text-white"
-              }
-            >
-              <h1 className="text-xl font-bold">
-                {t("detailUnavailableTitle")}
-              </h1>
-              <p
-                className={
-                  isUnavailableApple
-                    ? "mt-2 text-sm text-[#6E6E73]"
-                    : "mt-2 text-sm text-neutral-400"
-                }
-              >
-                {t("detailUnavailableBody")}
-              </p>
-            </Card>
-          </div>
-        </main>
-      </div>
+          <ArrowLeft size={14} aria-hidden="true" />
+          {t("backToHardware")}
+        </Link>
+        <Card className="mt-8 p-8">
+          <h1 className="text-xl font-bold">{t("detailUnavailableTitle")}</h1>
+          <p className="mt-2 text-muted-foreground">
+            {t("detailUnavailableBody")}
+          </p>
+        </Card>
+      </main>
     );
-  }
+  const backHref = hardwareBackHref(result.data);
 
   const {
     hardware,
@@ -162,18 +69,10 @@ export default async function HardwareDetailPage({
     partnerVariants = [],
     devices = [],
   } = result.data;
-  const isNvidia =
-    manufacturer.slug.toLowerCase() === "nvidia" ||
-    manufacturer.name.toLowerCase().includes("nvidia");
-  const isAmd =
-    manufacturer.slug.toLowerCase() === "amd" ||
-    manufacturer.name.toLowerCase().includes("amd");
-  const isIntel =
-    manufacturer.slug.toLowerCase() === "intel" ||
-    manufacturer.name.toLowerCase().includes("intel");
-  const isApple =
-    manufacturer.slug.toLowerCase() === "apple" ||
-    manufacturer.name.toLowerCase().includes("apple");
+  const isNvidia = manufacturer.slug === "nvidia";
+  const isAmd = manufacturer.slug === "amd";
+  const isIntel = manufacturer.slug === "intel";
+  const isApple = manufacturer.slug === "apple";
   const rawDisplayHardwareName = isNvidia
     ? stripLeadingBrand(hardware.displayName ?? hardware.name, "NVIDIA")
     : isAmd
@@ -192,9 +91,7 @@ export default async function HardwareDetailPage({
   );
   const appleDevices = isApple ? devices : [];
   const launchPrice = hardware.launchPrice;
-  const showLaunchPrice =
-    !isApple &&
-    classifyNvidiaName(`${hardware.name} ${hardware.slug}`) !== "rtx-pro";
+  const showLaunchPrice = !isApple && hardware.productFamily !== "rtx-pro";
   const officialUrl = hardware.officialUrl;
   const isDataCenterFp4 = specs.fp4DensePflops !== undefined;
   const aiTopsLabel = isDataCenterFp4 ? t("fp4TensorCores") : t("aiTops");

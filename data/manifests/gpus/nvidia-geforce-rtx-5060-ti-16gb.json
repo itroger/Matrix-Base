@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5060 Ti 16GB",
     "slug": "nvidia-geforce-rtx-5060-ti-16gb",
     "releasedOn": "2025-04-16"

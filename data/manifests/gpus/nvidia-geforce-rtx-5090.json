@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5090",
     "slug": "nvidia-geforce-rtx-5090",
     "releasedOn": "2025-01-30"

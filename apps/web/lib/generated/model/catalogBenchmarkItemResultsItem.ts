@@ -5,18 +5,18 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogBenchmarkItemResultsItemHardware } from "./catalogBenchmarkItemResultsItemHardware";
-import type { CatalogBenchmarkItemResultsItemManufacturer } from "./catalogBenchmarkItemResultsItemManufacturer";
-import type { CatalogBenchmarkItemResultsItemModel } from "./catalogBenchmarkItemResultsItemModel";
+import type { AiModel } from "./aiModel";
+import type { BenchmarkResult } from "./benchmarkResult";
 import type { CatalogBenchmarkItemResultsItemProvenance } from "./catalogBenchmarkItemResultsItemProvenance";
-import type { CatalogBenchmarkItemResultsItemResult } from "./catalogBenchmarkItemResultsItemResult";
-import type { CatalogBenchmarkItemResultsItemVariant } from "./catalogBenchmarkItemResultsItemVariant";
+import type { Hardware } from "./hardware";
+import type { Manufacturer } from "./manufacturer";
+import type { ModelVariant } from "./modelVariant";
 
 export type CatalogBenchmarkItemResultsItem = {
-  result: CatalogBenchmarkItemResultsItemResult;
-  hardware: CatalogBenchmarkItemResultsItemHardware;
-  manufacturer: CatalogBenchmarkItemResultsItemManufacturer;
-  variant?: CatalogBenchmarkItemResultsItemVariant;
-  model?: CatalogBenchmarkItemResultsItemModel;
+  result: BenchmarkResult;
+  hardware: Hardware;
+  manufacturer: Manufacturer;
+  variant?: ModelVariant;
+  model?: AiModel;
   provenance?: CatalogBenchmarkItemResultsItemProvenance;
 };

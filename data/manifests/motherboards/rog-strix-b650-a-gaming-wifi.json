@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX B650-A GAMING WIFI",
     "slug": "rog-strix-b650-a-gaming-wifi",
     "displayName": "ROG STRIX B650-A GAMING WIFI",

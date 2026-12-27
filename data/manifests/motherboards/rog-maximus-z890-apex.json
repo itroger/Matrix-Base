@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG MAXIMUS Z890 APEX",
     "slug": "rog-maximus-z890-apex",
     "displayName": "ROG MAXIMUS Z890 APEX",

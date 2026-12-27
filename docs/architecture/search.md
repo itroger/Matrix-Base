@@ -4,17 +4,28 @@ Matrix-Base provides keyword search, semantic search, and grounded RAG retrieval
 
 ## Keyword search
 
-- Engine: Meilisearch (`MEILI_URL`, `MEILI_MASTER_KEY`, optional `MEILI_INDEX`).
+- Engine: optional Meilisearch (`MEILI_URL`, `MEILI_MASTER_KEY`, optional
+  `MEILI_INDEX`). When `MEILI_URL` is unset the API builds the same search documents
+  from PostgreSQL-backed catalog reads (`createCatalogSearchService`), so local catalog
+  development does not require Meilisearch. The fallback keeps a short-lived normalized
+  snapshot (5 seconds, single-flight) that is invalidated on publication, and uses the
+  cached catalog service when configured. If a configured Meilisearch instance is
+  unavailable or its index is not ready, `withSearchFallback` serves catalog results
+  until it recovers. Caller abort signals propagate as `499 REQUEST_ABORTED` and do not
+  trigger fallback.
 - Source: `buildSearchDocuments` in `apps/api/src/services/search-service.ts` derives
   searchable documents from published records:
-  - `hardware` — GPUs/motherboards: title, manufacturer/architecture or
+  - `hardware` — GPUs, motherboards, and CPUs: title, manufacturer/architecture or
     series/chipset subtitle, memory/bandwidth/power or platform/spec summary, keywords;
   - `aiModel` — model title/developer and variant metadata;
   - `technology` — name, category, summary;
   - `marketObservation` — title, topic, summary, body.
-- Index rebuild: `bun run search:reindex` (or the `search-reindex` pg-boss queue).
-- Publication sync: `SearchIndexer.syncPublishedRecord` updates the affected document
-  or removes it when unpublished.
+- Scope: benchmark definitions/results are not indexed because the Web app has no
+  public benchmark detail route; add a route and `SearchType` entry before indexing them.
+- Index rebuild: `bun run search:reindex` (or the `search-reindex` pg-boss queue) when
+  Meilisearch is configured.
+- Publication sync: `SearchIndexer.syncPublishedRecord` updates the affected Meilisearch
+  document or removes it when unpublished; the catalog fallback reads live records.
 - API: `GET /api/v1/search?q=&type=&limit=&offset=`, response validated by
   `SearchResponse`.
 
@@ -49,10 +60,12 @@ missing citations produce `AI_CITATIONS_INVALID` and no answer is published.
 
 ## Verification
 
-- `bun run verify search` — Meilisearch index sync, cache integration, publication sync.
+- `bun run verify search` — Meilisearch index sync, cache integration, publication sync
+  (requires `MEILI_URL`).
 - `bun run verify semantic` — pgvector indexing, semantic search, assistant citation
   validation, fail-closed behavior, and provider mismatch protection.
-- `bun run verify data -- --strict` — verifies Meilisearch and pgvector indexes are in
-  sync with published records and the configured embedding provider.
+- `bun run verify data -- --strict` — verifies configured Meilisearch and pgvector
+  indexes are in sync with published records and the configured embedding provider;
+  Meilisearch checks are skipped when `MEILI_URL` is unset.
 - `bun run ai:evaluate` — evaluates bilingual keyword/semantic recall and live assistant
-  accuracy against `apps/api/src/fixtures/ai-golden.json`.
+  accuracy against `apps/api/src/fixtures/ai-golden.json` (requires Meilisearch).

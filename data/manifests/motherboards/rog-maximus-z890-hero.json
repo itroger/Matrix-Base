@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG MAXIMUS Z890 HERO",
     "slug": "rog-maximus-z890-hero",
     "displayName": "ROG MAXIMUS Z890 HERO",

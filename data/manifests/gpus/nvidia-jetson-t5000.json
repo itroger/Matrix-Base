@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "platform",
     "name": "NVIDIA Jetson T5000",
     "slug": "nvidia-jetson-t5000",
     "releasedOn": "2025-08-25"

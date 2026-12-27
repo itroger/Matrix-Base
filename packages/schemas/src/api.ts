@@ -7,26 +7,22 @@ import {
   CpuSpecs,
   DataRevision,
   DataSource,
+  DomainEntityNameSchema,
   GpuSpecs,
   Hardware,
   HardwareDevice,
   HardwarePartnerVariant,
+  JsonValue,
   Manufacturer,
   MarketObservation,
   ModelVariant,
   MotherboardSpecs,
+  primitives,
   Technology,
+  validateRevision,
 } from "./domain";
 
-const id = z.uuid();
-const name = z.string().trim().min(1).max(2000);
-const longText = z.string().trim().min(1).max(50_000);
-const slug = z
-  .string()
-  .max(200)
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-const instant = z.iso.datetime();
-
+const { id, name, longText, slug, instant } = primitives;
 export const UuidParam = id;
 export const SlugParam = slug;
 export const BearerTokenMap = z.record(
@@ -57,29 +53,6 @@ export const AuthActorResponse = z.discriminatedUnion("authenticated", [
 ]);
 export type AuthActorResponse = z.infer<typeof AuthActorResponse>;
 
-export const domainEntities = {
-  manufacturer: Manufacturer,
-  architecture: Architecture,
-  hardware: Hardware,
-  gpuSpecs: GpuSpecs,
-  cpuSpecs: CpuSpecs,
-  hardwarePartnerVariant: HardwarePartnerVariant,
-  motherboardSpecs: MotherboardSpecs,
-  hardwareDevice: HardwareDevice,
-  aiModel: AiModel,
-  modelVariant: ModelVariant,
-  benchmark: Benchmark,
-  benchmarkResult: BenchmarkResult,
-  technology: Technology,
-  marketObservation: MarketObservation,
-} as const;
-
-export type DomainEntityName = keyof typeof domainEntities;
-
-export const DomainEntityNameSchema = z.enum(
-  Object.keys(domainEntities) as [DomainEntityName, ...DomainEntityName[]],
-);
-
 export const ReviewStatusSchema = z.enum(["pending", "verified", "rejected"]);
 export type ReviewStatus = z.infer<typeof ReviewStatusSchema>;
 
@@ -89,32 +62,13 @@ export const CreateRevisionRequest = z
     entity: DomainEntityNameSchema,
     recordId: id,
     field: name,
-    value: z.json(),
+    value: JsonValue,
     source: DataSource,
     rawValue: name,
     rawUnit: name.optional(),
     supersedesId: id.optional(),
   })
-  .superRefine((r, ctx) => {
-    const fields: Record<string, z.ZodType> = domainEntities[r.entity].shape;
-    const invalid = (path: string, message: string) =>
-      ctx.addIssue({ code: "custom", path: [path], message });
-
-    if (
-      !Object.hasOwn(fields, r.field) ||
-      r.field === "id" ||
-      (["gpuSpecs", "cpuSpecs", "motherboardSpecs"].includes(r.entity) &&
-        r.field === "hardwareId")
-    ) {
-      invalid("field", "Expected a mutable domain field");
-    } else if (!fields[r.field]?.safeParse(r.value).success) {
-      invalid("value", "Value must match the domain field");
-    }
-
-    if (r.id && r.supersedesId === r.id) {
-      invalid("supersedesId", "Cannot supersede itself");
-    }
-  });
+  .superRefine(validateRevision);
 export type CreateRevisionRequest = z.infer<typeof CreateRevisionRequest>;
 
 export const ReviewDecisionRequest = z.discriminatedUnion("decision", [
@@ -440,8 +394,8 @@ export const JobRun = z.strictObject({
   jobId: name,
   status: JobRunStatusSchema,
   attempt: z.int().positive(),
-  payload: z.record(z.string(), z.json()),
-  result: z.json().optional(),
+  payload: z.record(z.string(), JsonValue),
+  result: JsonValue.optional(),
   error: name.optional(),
   startedAt: instant,
   finishedAt: instant.optional(),
@@ -468,12 +422,6 @@ export const ApiErrorResponse = z.strictObject({
   }),
 });
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponse>;
-
-export const ApiVersionResponse = z.strictObject({
-  service: z.literal("Matrix-Base"),
-  version: z.literal("v1"),
-  timestamp: instant.optional(),
-});
 
 export const DependencyNameSchema = z.enum([
   "postgresql",
@@ -604,3 +552,12 @@ export const CatalogQualityReport = z.strictObject({
   semanticIndex: CatalogQualitySemanticIndex.optional(),
 });
 export type CatalogQualityReport = z.infer<typeof CatalogQualityReport>;
+
+export const HealthResponse = z.object({
+  status: z.literal("ok"),
+  service: z.literal("matrix-base-api"),
+});
+
+export const ApiVersion = z.literal("v1");
+
+export type HealthResponse = z.infer<typeof HealthResponse>;

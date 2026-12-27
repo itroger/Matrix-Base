@@ -14,7 +14,9 @@ export default async function HardwareIntelCpuPage() {
   const intelCpus =
     result.status === "ok"
       ? result.data.filter(
-          (item) => item.manufacturer.slug.toLowerCase() === "intel",
+          (item) =>
+            item.manufacturer.slug === "intel" &&
+            item.hardware.productFamily === "cpu",
         )
       : [];
   const leadCpu = intelCpus[0];

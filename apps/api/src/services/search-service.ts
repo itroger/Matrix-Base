@@ -1,9 +1,12 @@
 import {
+  type CatalogCpuItem,
   type CatalogGpuItem,
   type CatalogModelItem,
   type CatalogMotherboardItem,
   type DomainEntityName,
   type MarketObservation,
+  matchesFamily,
+  productFamilies,
   SearchHit,
   type SearchQuery,
   SearchResponse,
@@ -73,6 +76,7 @@ function uniqueKeywords(values: (string | undefined | null)[]): string[] {
 
 export function buildSearchDocuments(input: {
   gpus: CatalogGpuItem[];
+  cpus?: CatalogCpuItem[];
   motherboards?: CatalogMotherboardItem[];
   models: CatalogModelItem[];
   technologies?: Technology[];
@@ -108,6 +112,45 @@ export function buildSearchDocuments(input: {
         architecture.slug,
         specs.memoryType,
         hardware.releasedOn,
+      ]),
+    });
+  }
+
+  for (const { hardware, manufacturer, architecture, specs } of input.cpus ??
+    []) {
+    const brand = manufacturer.slug;
+    const family = hardware.productFamily;
+    const href =
+      family &&
+      matchesFamily(brand, "cpu", family) &&
+      Object.hasOwn(productFamilies, brand)
+        ? `/hardware/${brand}/${family}`
+        : Object.hasOwn(productFamilies, brand)
+          ? `/hardware/${brand}`
+          : "/hardware";
+    documents.push({
+      id: `hardware_${hardware.id}`,
+      type: "hardware",
+      recordId: hardware.id,
+      slug: hardware.slug,
+      title: hardware.name,
+      subtitle: `${manufacturer.name} · ${architecture.name}`,
+      summary: `${specs.series} · ${specs.totalCores}C / ${specs.threads}T · ${specs.maxTurboGhz} GHz · ${specs.socket} · ${specs.basePowerW} W`,
+      href,
+      keywords: uniqueKeywords([
+        hardware.name,
+        hardware.displayName,
+        hardware.slug,
+        manufacturer.name,
+        manufacturer.slug,
+        architecture.name,
+        architecture.slug,
+        specs.series,
+        specs.socket,
+        specs.processNode,
+        specs.memorySupport,
+        specs.integratedGpu,
+        hardware.productFamily,
       ]),
     });
   }
@@ -235,9 +278,10 @@ export type SearchFetch = (url: string, init: RequestInit) => Promise<Response>;
 export async function collectPublishedSearchDocuments(
   catalog: CatalogService,
 ): Promise<SearchDocument[]> {
-  const [gpus, motherboards, models, technologies, marketObservations] =
+  const [gpus, cpus, motherboards, models, technologies, marketObservations] =
     await Promise.all([
       catalog.listCatalogGpus(),
+      catalog.listCatalogCpus(),
       catalog.listCatalogMotherboards(),
       catalog.listCatalogModels(),
       catalog.listCatalogTechnologies(),
@@ -245,11 +289,200 @@ export async function collectPublishedSearchDocuments(
     ]);
   return buildSearchDocuments({
     gpus,
+    cpus,
     motherboards,
     models,
     technologies,
     marketObservations,
   });
+}
+
+function normalizeSearchText(value: string): string {
+  return value.normalize("NFKC").toLowerCase();
+}
+
+interface IndexedSearchDocument {
+  document: SearchDocument;
+  title: string;
+  subtitle: string;
+  summary: string;
+  slug: string;
+  keywords: string;
+  haystack: string;
+}
+
+function indexSearchDocument(document: SearchDocument): IndexedSearchDocument {
+  const title = normalizeSearchText(document.title);
+  const subtitle = normalizeSearchText(document.subtitle);
+  const summary = normalizeSearchText(document.summary);
+  const slug = normalizeSearchText(document.slug);
+  const keywords = normalizeSearchText(document.keywords.join(" "));
+  return {
+    document,
+    title,
+    subtitle,
+    summary,
+    slug,
+    keywords,
+    haystack: [title, subtitle, summary, slug, keywords].join(" "),
+  };
+}
+
+function scoreSearchDocument(
+  document: IndexedSearchDocument,
+  normalizedQuery: string,
+  terms: readonly string[],
+): number {
+  const { title, subtitle, summary, slug, keywords, haystack } = document;
+  if (!terms.every((term) => haystack.includes(term))) return -1;
+
+  let score = 0;
+  if (title === normalizedQuery) score += 1000;
+  else if (title.includes(normalizedQuery)) score += 300;
+  if (subtitle.includes(normalizedQuery)) score += 100;
+  if (summary.includes(normalizedQuery)) score += 50;
+  for (const term of terms) {
+    if (title.startsWith(term)) score += 40;
+    else if (title.includes(term)) score += 25;
+    if (subtitle.includes(term)) score += 10;
+    if (summary.includes(term)) score += 5;
+    if (slug.includes(term)) score += 3;
+    if (keywords.includes(term)) score += 2;
+  }
+  return score;
+}
+
+export interface CatalogSearchService extends SearchService {
+  invalidate(): void;
+}
+
+function searchAbortError(signal: AbortSignal): ServiceError {
+  const message =
+    signal.reason instanceof Error && signal.reason.message
+      ? signal.reason.message
+      : "Search request was aborted";
+  return new ServiceError(499, "REQUEST_ABORTED", message);
+}
+
+function assertSearchNotAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw searchAbortError(signal);
+}
+
+/**
+ * PostgreSQL-backed keyword search used when Meilisearch is not configured
+ * or unavailable. It ranks the same search documents derived from published
+ * catalog records, so results remain consistent across both engines. The
+ * normalized document snapshot is cached and invalidated on publication.
+ */
+export function createCatalogSearchService(options: {
+  catalog: CatalogService;
+  cacheTtlMs?: number;
+  now?: () => number;
+}): CatalogSearchService {
+  const { catalog } = options;
+  const cacheTtlMs = options.cacheTtlMs ?? 5_000;
+  const now = options.now ?? (() => Date.now());
+  let cached:
+    | { expiresAt: number; documents: IndexedSearchDocument[] }
+    | undefined;
+  let pending: Promise<IndexedSearchDocument[]> | undefined;
+
+  async function loadDocuments(): Promise<IndexedSearchDocument[]> {
+    const documents = await collectPublishedSearchDocuments(catalog);
+    return documents.map(indexSearchDocument);
+  }
+
+  async function getDocuments(): Promise<IndexedSearchDocument[]> {
+    const currentTime = now();
+    if (cached && cached.expiresAt > currentTime) return cached.documents;
+    if (cacheTtlMs <= 0) return loadDocuments();
+    if (!pending) {
+      pending = loadDocuments()
+        .then((documents) => {
+          cached = { expiresAt: now() + cacheTtlMs, documents };
+          return documents;
+        })
+        .finally(() => {
+          pending = undefined;
+        });
+    }
+    return pending;
+  }
+
+  return {
+    invalidate() {
+      cached = undefined;
+      pending = undefined;
+    },
+
+    async search(query, callOptions) {
+      assertSearchNotAborted(callOptions?.signal);
+      const startedAt = performance.now();
+      const documents = await getDocuments();
+      assertSearchNotAborted(callOptions?.signal);
+      const normalizedQuery = normalizeSearchText(query.q.trim());
+      const terms = normalizedQuery.split(/\s+/).filter(Boolean);
+      const ranked = documents
+        .map((document, index) => ({
+          document,
+          index,
+          score: scoreSearchDocument(document, normalizedQuery, terms),
+        }))
+        .filter(
+          ({ document, score }) =>
+            score >= 0 &&
+            (!query.type || document.document.type === query.type),
+        )
+        .sort(
+          (left, right) => right.score - left.score || left.index - right.index,
+        );
+      const hits = ranked
+        .slice(query.offset, query.offset + query.limit)
+        .map(({ document }) => ({
+          type: document.document.type,
+          recordId: document.document.recordId,
+          slug: document.document.slug,
+          title: document.document.title,
+          subtitle: document.document.subtitle,
+          summary: document.document.summary,
+          href: document.document.href,
+        }));
+      return toSearchResponse(query, {
+        hits,
+        total: ranked.length,
+        processingTimeMs: Math.round(performance.now() - startedAt),
+      });
+    },
+  };
+}
+
+export function withSearchFallback(
+  primary: SearchService,
+  fallback: SearchService | undefined,
+): SearchService {
+  if (!fallback) return primary;
+  return {
+    async search(query, options) {
+      try {
+        return await primary.search(query, options);
+      } catch (error) {
+        if (
+          options?.signal?.aborted ||
+          (error instanceof ServiceError && error.status === 499)
+        ) {
+          throw error;
+        }
+        if (
+          error instanceof ServiceError &&
+          (error.code === "SEARCH_UNAVAILABLE" ||
+            error.code === "SEARCH_INDEX_NOT_READY")
+        ) {
+          return fallback.search(query, options);
+        }
+        throw error;
+      }
+    },
+  };
 }
 
 export interface MeilisearchOptions {
@@ -268,7 +501,10 @@ export interface MeilisearchIndexSnapshot {
 
 export interface MeilisearchClient {
   readonly indexUid: string;
-  search(query: SearchQuery): Promise<{
+  search(
+    query: SearchQuery,
+    options?: EmbeddingCallOptions,
+  ): Promise<{
     hits: unknown[];
     total: number;
     processingTimeMs?: number;
@@ -311,13 +547,26 @@ export function createMeilisearchClient(
       headers.set("authorization", `Bearer ${options.apiKey}`);
     }
     let response: Response;
+    const { signal: callerSignal, ...requestInit } = init;
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = callerSignal
+      ? AbortSignal.any([timeoutSignal, callerSignal])
+      : timeoutSignal;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
-        ...init,
+        ...requestInit,
         headers,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
       });
-    } catch {
+    } catch (error) {
+      if (callerSignal?.aborted) throw searchAbortError(callerSignal);
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new ServiceError(
+          503,
+          "SEARCH_UNAVAILABLE",
+          "Search service request timed out",
+        );
+      }
       throw new ServiceError(
         503,
         "SEARCH_UNAVAILABLE",
@@ -383,7 +632,7 @@ export function createMeilisearchClient(
   return {
     indexUid,
 
-    async search(query) {
+    async search(query, callOptions) {
       const body: Record<string, unknown> = {
         q: query.q,
         limit: query.limit,
@@ -403,7 +652,11 @@ export function createMeilisearchClient(
       }
       const response = await request(
         `/indexes/${indexUid}/search`,
-        { method: "POST", body: JSON.stringify(body) },
+        {
+          method: "POST",
+          body: JSON.stringify(body),
+          ...(callOptions?.signal ? { signal: callOptions.signal } : {}),
+        },
         true,
       );
       if (!response) {
@@ -584,12 +837,14 @@ export function createSearchIndex(options: {
 
   async function documentsFor(kind: SearchType) {
     if (kind === "hardware") {
-      const [gpus, motherboards] = await Promise.all([
+      const [gpus, cpus, motherboards] = await Promise.all([
         catalog.listCatalogGpus(),
+        catalog.listCatalogCpus(),
         catalog.listCatalogMotherboards(),
       ]);
       return buildSearchDocuments({
         gpus,
+        cpus,
         motherboards,
         models: [],
       });
@@ -615,8 +870,8 @@ export function createSearchIndex(options: {
   }
 
   return {
-    async search(query) {
-      const payload = await meili.search(query);
+    async search(query, options) {
+      const payload = await meili.search(query, options);
       return toSearchResponse(query, payload);
     },
 
@@ -656,6 +911,7 @@ export function createSearchIndex(options: {
       if (
         entity === "hardware" ||
         entity === "gpuSpecs" ||
+        entity === "cpuSpecs" ||
         entity === "motherboardSpecs"
       ) {
         const documents = await documentsFor("hardware");

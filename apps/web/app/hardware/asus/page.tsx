@@ -15,7 +15,9 @@ export default async function HardwareAsusPage() {
   const items =
     result.status === "ok"
       ? result.data.filter(
-          (item) => item.manufacturer.slug.trim().toLowerCase() === "asus",
+          (item) =>
+            item.manufacturer.slug === "asus" &&
+            item.hardware.productFamily === "motherboard",
         )
       : [];
 

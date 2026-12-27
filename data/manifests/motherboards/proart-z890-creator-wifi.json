@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ProArt Z890-CREATOR WIFI",
     "slug": "proart-z890-creator-wifi",
     "displayName": "ProArt Z890-CREATOR WIFI",

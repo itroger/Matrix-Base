@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "ROG STRIX Z890-A GAMING WIFI",
     "slug": "rog-strix-z890-a-gaming-wifi",
     "displayName": "ROG STRIX Z890-A GAMING WIFI",

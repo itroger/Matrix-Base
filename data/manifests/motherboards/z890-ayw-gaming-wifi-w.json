@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "Z890 AYW GAMING WIFI W",
     "slug": "z890-ayw-gaming-wifi-w",
     "displayName": "Z890 AYW GAMING WIFI W",

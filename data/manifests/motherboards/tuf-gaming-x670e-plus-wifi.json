@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING X670E-PLUS WIFI",
     "slug": "tuf-gaming-x670e-plus-wifi",
     "displayName": "TUF GAMING X670E-PLUS WIFI",

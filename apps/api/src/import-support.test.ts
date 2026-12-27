@@ -1,11 +1,7 @@
 import { expect, test } from "bun:test";
 import type { DataRevision } from "@matrix-base/schemas";
-import { CreateRevisionRequest } from "@matrix-base/schemas";
-import {
-  buildSupersedingRevision,
-  findVerifiedHead,
-  revisionsEquivalent,
-} from "./import-support";
+
+import { findVerifiedHead, revisionsEquivalent } from "./import-support";
 
 const source = {
   id: "00000000-0000-4000-8000-000000000901",
@@ -84,30 +80,4 @@ test("revisionsEquivalent uses canonical JSON and raw claim metadata", () => {
   expect(revisionsEquivalent({ ...left, rawValue: "Linux 6" }, right)).toBe(
     false,
   );
-});
-
-test("buildSupersedingRevision creates a deterministic valid supersede payload", () => {
-  const pending = revision({
-    id: "00000000-0000-4000-8000-000000000931",
-    value: 460,
-    rawValue: "460",
-    rawUnit: "W",
-    review: { status: "pending" },
-  });
-  const head = revision({
-    id: "00000000-0000-4000-8000-000000000932",
-    value: 450,
-    rawValue: "450",
-    rawUnit: "W",
-    review: {
-      status: "verified",
-      reviewerId: "00000000-0000-4000-8000-000000000999",
-      verifiedAt: "2026-01-11T00:00:00.000Z",
-    },
-  });
-  const payload = buildSupersedingRevision(pending, head);
-  expect(payload.supersedesId).toBe(head.id);
-  expect(payload.id).toBe(buildSupersedingRevision(pending, head).id);
-  expect(payload.id).not.toBe(pending.id);
-  expect(CreateRevisionRequest.safeParse(payload).success).toBe(true);
 });

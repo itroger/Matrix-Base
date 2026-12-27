@@ -8,6 +8,10 @@
 import type { GetApiV1JobsRunsStatus } from "./getApiV1JobsRunsStatus";
 
 export type GetApiV1JobsRunsParams = {
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
   queue?: string;
   status?: GetApiV1JobsRunsStatus;
   /**

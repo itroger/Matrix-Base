@@ -1,4 +1,4 @@
-import { canonicalJsonDumps, deterministicUuid } from "@matrix-base/ingestion";
+import { canonicalJsonDumps } from "@matrix-base/ingestion";
 import type { CreateRevisionRequest, DataRevision } from "@matrix-base/schemas";
 
 export function findVerifiedHead(
@@ -15,29 +15,12 @@ export function findVerifiedHead(
 }
 
 export function revisionsEquivalent(
-  pending: DataRevision,
-  head: DataRevision,
+  pending: CreateRevisionRequest,
+  head: CreateRevisionRequest,
 ): boolean {
   return (
     canonicalJsonDumps(pending.value) === canonicalJsonDumps(head.value) &&
     pending.rawValue === head.rawValue &&
     (pending.rawUnit ?? null) === (head.rawUnit ?? null)
   );
-}
-
-export function buildSupersedingRevision(
-  pending: DataRevision,
-  head: DataRevision,
-): CreateRevisionRequest {
-  return {
-    id: deterministicUuid("revision", `${pending.id}|supersedes|${head.id}`),
-    entity: pending.entity,
-    recordId: pending.recordId,
-    field: pending.field,
-    value: pending.value,
-    source: pending.source,
-    rawValue: pending.rawValue,
-    ...(pending.rawUnit !== undefined ? { rawUnit: pending.rawUnit } : {}),
-    supersedesId: head.id,
-  };
 }

@@ -1,6 +1,5 @@
 import {
   type Database,
-  eq,
   notInArray,
   semanticDocuments,
   sql,
@@ -310,13 +309,4 @@ export function createSemanticService(options: {
       };
     },
   };
-}
-
-export async function deleteSemanticDocument(
-  db: Database,
-  documentId: string,
-): Promise<void> {
-  await db
-    .delete(semanticDocuments)
-    .where(eq(semanticDocuments.id, documentId));
 }

@@ -5,10 +5,10 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
-import type { CatalogMarketObservationItemObservation } from "./catalogMarketObservationItemObservation";
 import type { CatalogMarketObservationItemProvenance } from "./catalogMarketObservationItemProvenance";
+import type { MarketObservation } from "./marketObservation";
 
 export interface CatalogMarketObservationItem {
-  observation: CatalogMarketObservationItemObservation;
+  observation: MarketObservation;
   provenance?: CatalogMarketObservationItemProvenance;
 }

@@ -6,9 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CatalogModelItemVariantsItemProvenance } from "./catalogModelItemVariantsItemProvenance";
-import type { CatalogModelItemVariantsItemVariant } from "./catalogModelItemVariantsItemVariant";
+import type { ModelVariant } from "./modelVariant";
 
 export type CatalogModelItemVariantsItem = {
-  variant: CatalogModelItemVariantsItemVariant;
+  variant: ModelVariant;
   provenance?: CatalogModelItemVariantsItemProvenance;
 };

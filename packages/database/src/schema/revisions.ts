@@ -230,3 +230,21 @@ export const semanticDocuments = pgTable(
     ),
   ],
 );
+
+// Supplemental claims keep their deterministic submission IDs and original timestamps.
+export const revisionEvidence = pgTable(
+  "revision_evidence",
+  {
+    claimId: uuid("claim_id").primaryKey(),
+    revisionId: uuid("revision_id")
+      .notNull()
+      .references(() => dataRevisions.id, { onDelete: "restrict" }),
+    sourceId: uuid("source_id")
+      .notNull()
+      .references(() => dataSources.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("revision_evidence_revision_idx").on(table.revisionId)],
+);

@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "geforce",
     "name": "NVIDIA GeForce RTX 5090 D V2",
     "slug": "nvidia-geforce-rtx-5090-d-v2",
     "releasedOn": "2025-08-12"

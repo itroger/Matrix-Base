@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "PRIME H810M-A WIFI",
     "slug": "prime-h810m-a-wifi",
     "displayName": "PRIME H810M-A WIFI",

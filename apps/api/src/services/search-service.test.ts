@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type {
   CatalogBenchmarkItem,
+  CatalogCpuItem,
   CatalogGpuItem,
   CatalogModelItem,
   CatalogMotherboardItem,
@@ -10,9 +11,11 @@ import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
 import {
   buildSearchDocuments,
+  createCatalogSearchService,
   createMeilisearchClient,
   createSearchIndex,
   type MeilisearchClient,
+  withSearchFallback,
 } from "./search-service";
 
 const manufacturerId = crypto.randomUUID();
@@ -291,6 +294,210 @@ test("buildSearchDocuments indexes motherboards with brand or generic detail rou
     (doc) => doc.recordId === genericMotherboard.hardware.id,
   );
   expect(genericDoc?.href).toBe("/hardware/motherboards/generic-board-x1");
+});
+
+test("catalog search fallback supports keyword ranking, type filters and pagination", async () => {
+  const amdId = crypto.randomUUID();
+  const cpuArchitectureId = crypto.randomUUID();
+  const cpuId = crypto.randomUUID();
+  const cpu: CatalogCpuItem = {
+    hardware: {
+      id: cpuId,
+      name: "AMD Ryzen 9 9950X",
+      slug: "ryzen-9-9950x",
+      manufacturerId: amdId,
+      kind: "cpu",
+      productFamily: "ryzen-9000",
+    },
+    manufacturer: { id: amdId, name: "AMD", slug: "amd" },
+    architecture: {
+      id: cpuArchitectureId,
+      name: "Zen 5",
+      slug: "zen-5",
+      manufacturerId: amdId,
+    },
+    specs: {
+      hardwareId: cpuId,
+      architectureId: cpuArchitectureId,
+      series: "Ryzen 9000",
+      socket: "AM5",
+      processNode: "4nm",
+      memorySupport: "DDR5",
+      totalCores: 16,
+      pCores: 16,
+      eCores: 0,
+      threads: 32,
+      baseClockGhz: 4.3,
+      maxTurboGhz: 5.7,
+      l3CacheMb: 64,
+      npuTops: 0,
+      basePowerW: 170,
+      maxTurboPowerW: 230,
+    },
+  };
+  const catalog = makeCatalog({
+    listCatalogCpus: async () => [cpu],
+    listCatalogMotherboards: async () => [motherboard],
+  });
+  const search = createCatalogSearchService({ catalog });
+
+  const board = await search.search({
+    q: "ROG MAXIMUS",
+    limit: 5,
+    offset: 0,
+  });
+  expect(board.total).toBe(1);
+  expect(board.items[0]).toMatchObject({
+    type: "hardware",
+    recordId: motherboard.hardware.id,
+    href: "/hardware/asus/rog-maximus-z890-extreme",
+  });
+
+  const modelsOnly = await search.search({
+    q: "Fixture",
+    type: "aiModel",
+    limit: 5,
+    offset: 0,
+  });
+  expect(modelsOnly.items.map((item) => item.type)).toEqual(["aiModel"]);
+
+  const firstPage = await search.search({
+    q: "Fixture",
+    limit: 1,
+    offset: 0,
+  });
+  const secondPage = await search.search({
+    q: "Fixture",
+    limit: 1,
+    offset: 1,
+  });
+  expect(firstPage.total).toBe(2);
+  expect(firstPage.items).toHaveLength(1);
+  expect(secondPage.items).toHaveLength(1);
+  expect(secondPage.items[0]?.recordId).not.toBe(firstPage.items[0]?.recordId);
+
+  const cpuHit = await search.search({
+    q: "Ryzen 9 9950X",
+    type: "hardware",
+    limit: 5,
+    offset: 0,
+  });
+  expect(cpuHit.items[0]).toMatchObject({
+    recordId: cpuId,
+    href: "/hardware/amd/ryzen-9000",
+    title: "AMD Ryzen 9 9950X",
+  });
+
+  const missing = await search.search({
+    q: "does-not-exist",
+    limit: 5,
+    offset: 0,
+  });
+  expect(missing.total).toBe(0);
+});
+
+test("catalog search snapshot caches and invalidates on publication", async () => {
+  let name = "Fixture RTX 9090";
+  const catalog = makeCatalog({
+    listCatalogGpus: async () => [
+      { ...gpu, hardware: { ...gpu.hardware, name } },
+    ],
+  });
+  const search = createCatalogSearchService({
+    catalog,
+    cacheTtlMs: 60_000,
+  });
+  expect(
+    (await search.search({ q: "Fixture RTX 9090", limit: 5, offset: 0 }))
+      .items[0]?.title,
+  ).toBe("Fixture RTX 9090");
+  name = "Fixture RTX 9090 Ti";
+  expect(
+    (await search.search({ q: "Fixture RTX 9090 Ti", limit: 5, offset: 0 }))
+      .total,
+  ).toBe(0);
+  search.invalidate();
+  expect(
+    (await search.search({ q: "Fixture RTX 9090 Ti", limit: 5, offset: 0 }))
+      .items[0]?.title,
+  ).toBe("Fixture RTX 9090 Ti");
+});
+
+test("search cancellation propagates as 499 and does not trigger fallback", async () => {
+  const controller = new AbortController();
+  const fallback = createCatalogSearchService({
+    catalog: makeCatalog(),
+  });
+  let fallbackCalls = 0;
+  const meili = createMeilisearchClient({
+    baseUrl: "http://meili.test",
+    timeoutMs: 5_000,
+    fetchImpl: async (_url, init) => {
+      if (init.signal?.aborted) throw init.signal.reason;
+      return await new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => {
+          reject(init.signal?.reason ?? new Error("aborted"));
+        });
+      });
+    },
+  });
+  const wrapped = withSearchFallback(
+    createSearchIndex({ catalog: makeCatalog(), meili }),
+    {
+      async search(query, options) {
+        fallbackCalls++;
+        return fallback.search(query, options);
+      },
+    },
+  );
+  const pending = wrapped.search(
+    { q: "Fixture", limit: 5, offset: 0 },
+    { signal: controller.signal },
+  );
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({
+    status: 499,
+    code: "REQUEST_ABORTED",
+  });
+  expect(fallbackCalls).toBe(0);
+});
+
+test("withSearchFallback switches to catalog search only when Meilisearch is unavailable", async () => {
+  const fallback = {
+    async search(query: SearchQuery) {
+      return {
+        query: query.q,
+        items: [],
+        total: 0,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+  };
+  const query: SearchQuery = { q: "RTX", limit: 10, offset: 0 };
+  for (const code of ["SEARCH_UNAVAILABLE", "SEARCH_INDEX_NOT_READY"]) {
+    const wrapped = withSearchFallback(
+      {
+        async search() {
+          throw new ServiceError(503, code, "offline");
+        },
+      },
+      fallback,
+    );
+    expect((await wrapped.search(query)).total).toBe(0);
+  }
+
+  const original = new ServiceError(409, "OTHER", "unexpected");
+  const wrapped = withSearchFallback(
+    {
+      async search() {
+        throw original;
+      },
+    },
+    fallback,
+  );
+  await expect(wrapped.search(query)).rejects.toBe(original);
+  expect(withSearchFallback(fallback, undefined)).toBe(fallback);
 });
 
 test("search sends filter, pagination and retrieves hit fields from Meilisearch", async () => {

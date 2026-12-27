@@ -11,6 +11,7 @@
     "slug": "asus"
   },
   "hardware": {
+    "productFamily": "motherboard",
     "name": "TUF GAMING B650-PLUS WIFI",
     "slug": "tuf-gaming-b650-plus-wifi",
     "displayName": "TUF GAMING B650-PLUS WIFI",

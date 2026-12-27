@@ -15,6 +15,7 @@
     "slug": "nvidia-blackwell"
   },
   "hardware": {
+    "productFamily": "rtx-pro",
     "name": "NVIDIA RTX PRO 4000 Blackwell",
     "slug": "nvidia-rtx-pro-4000-blackwell",
     "releasedOn": "2025-03-18"

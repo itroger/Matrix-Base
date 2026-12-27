@@ -6,10 +6,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogGpus } from "../lib/api";
-import {
-  filterGpusByNvidiaTopic,
-  type NvidiaTopic,
-} from "../lib/hardware-topics";
+import { filterGpusByTopic, type NvidiaTopic } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
 export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
@@ -19,7 +16,7 @@ export async function NvidiaTopicPage({ topic }: { topic: NvidiaTopic }) {
   const isPlatform = topic === "platform";
   const isSystemTopic = isDataCenterGpu || isPlatform;
   const items =
-    result.status === "ok" ? filterGpusByNvidiaTopic(result.data, topic) : [];
+    result.status === "ok" ? filterGpusByTopic(result.data, topic) : [];
 
   return (
     <div className="nvidia-theme min-h-screen bg-black text-white">

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   CatalogQualityReport,
   HealthResponse,
+  routes,
   type SearchQuery,
   SystemStatusResponse,
 } from "@matrix-base/schemas";
@@ -78,6 +79,14 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.components.schemas.JobRunListResponse).toBeDefined();
   expect(spec.components.schemas.SemanticSearchResponse).toBeDefined();
   expect(spec.components.schemas.AssistantAnswer).toBeDefined();
+});
+
+test("every declared API route is registered on the app", async () => {
+  for (const route of Object.values(routes)) {
+    const path = route.path.replace(/:(\w+)/g, crypto.randomUUID());
+    const response = await app.request(path, { method: route.method });
+    expect(response.status).not.toBe(404);
+  }
 });
 
 test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () => {
