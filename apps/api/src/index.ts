@@ -23,6 +23,7 @@ import {
 import { createCatalogQualityService } from "./services/catalog-quality-service";
 import { createCatalogService } from "./services/catalog-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
+import { createMatrixAgentHealthProbe } from "./services/health-service";
 import { createJobRunReader } from "./services/job-queue";
 import {
   createMatrixAgentClient,
@@ -184,20 +185,9 @@ const statusDependencies = [
       : []),
   ...(matrixAgentClient
     ? [
-        {
-          name: "matrix-agent" as const,
-          required: false,
-          check: async () => {
-            const status = await matrixAgentClient.health({
-              timeoutMs:
-                Number.isFinite(statusProbeTimeoutMs) &&
-                statusProbeTimeoutMs > 0
-                  ? statusProbeTimeoutMs
-                  : 2_000,
-            });
-            return status.ok && status.gatewayEnabled;
-          },
-        },
+        createMatrixAgentHealthProbe(matrixAgentClient, {
+          timeoutMs: statusProbeTimeoutMs,
+        }),
       ]
     : []),
 ];

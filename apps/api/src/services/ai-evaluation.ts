@@ -179,6 +179,10 @@ export interface StrictGateInput {
   assistantRan: boolean;
   assistant: AssistantMetrics;
   runtimeConfig: AiRuntimeConfig;
+  deprecatedEnvVars?: string[];
+  gatewayHealthy?: boolean;
+  chatModelCheck?: { available: boolean; reason?: string };
+  embeddingModelCheck?: { available: boolean; reason?: string };
 }
 
 export function collectStrictFailures(input: StrictGateInput): string[] {
@@ -269,6 +273,26 @@ export function collectStrictFailures(input: StrictGateInput): string[] {
   }
   if (input.runtimeConfig.assistantRateLimitPerMinute <= 0) {
     failures.push("RATE_LIMIT_ASSISTANT_MAX must be positive");
+  }
+  if (input.deprecatedEnvVars && input.deprecatedEnvVars.length > 0) {
+    failures.push(
+      `Deprecated AI environment variables are set: ${input.deprecatedEnvVars.join(", ")}`,
+    );
+  }
+  if (input.gatewayHealthy === false) {
+    failures.push("Matrix-Agent gateway health check did not report ok");
+  }
+  if (input.embeddingModelCheck && !input.embeddingModelCheck.available) {
+    failures.push(
+      input.embeddingModelCheck.reason ??
+        "Configured embedding model is unavailable on Matrix-Agent",
+    );
+  }
+  if (input.chatModelCheck && !input.chatModelCheck.available) {
+    failures.push(
+      input.chatModelCheck.reason ??
+        "Configured chat model is unavailable on Matrix-Agent",
+    );
   }
   return failures;
 }

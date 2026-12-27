@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { SystemStatusResponse } from "@matrixbase/schemas";
-import { collectSystemStatus, deriveSystemStatus } from "./health-service";
+import {
+  collectSystemStatus,
+  createMatrixAgentHealthProbe,
+  deriveSystemStatus,
+} from "./health-service";
 
 test("system status derives ok, degraded and unavailable states", () => {
   expect(
@@ -94,4 +98,41 @@ test("collectSystemStatus probes dependencies in parallel and times out hung pro
   for (const dependency of result.dependencies) {
     expect(dependency.latencyMs).toBeGreaterThanOrEqual(0);
   }
+});
+
+test("createMatrixAgentHealthProbe maps ok, disabled, and unavailable gateway states", async () => {
+  const okProbe = createMatrixAgentHealthProbe({
+    checkHealth: async () => ({
+      reachable: true,
+      ok: true,
+      gatewayEnabled: true,
+      status: "ok",
+      latencyMs: 2,
+    }),
+  });
+  expect(await okProbe.check()).toBe(true);
+
+  const disabledProbe = createMatrixAgentHealthProbe({
+    checkHealth: async () => ({
+      reachable: true,
+      ok: true,
+      gatewayEnabled: false,
+      status: "disabled",
+      reason: "gateway_disabled",
+      latencyMs: 2,
+    }),
+  });
+  expect(await disabledProbe.check()).toBe(false);
+
+  const downProbe = createMatrixAgentHealthProbe({
+    checkHealth: async () => ({
+      reachable: false,
+      ok: false,
+      gatewayEnabled: false,
+      status: "unavailable",
+      reason: "GATEWAY_UNAVAILABLE",
+      latencyMs: 2,
+    }),
+  });
+  expect(await downProbe.check()).toBe(false);
 });

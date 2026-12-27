@@ -4,11 +4,32 @@ import type {
   SystemStatus,
   SystemStatusResponse,
 } from "@matrixbase/schemas";
+import type { MatrixAgentClient } from "./matrix-agent-client";
 
 export interface DependencyProbe {
   name: DependencyName;
   required: boolean;
   check(): Promise<boolean>;
+}
+
+export function createMatrixAgentHealthProbe(
+  client: Pick<MatrixAgentClient, "checkHealth">,
+  options: { timeoutMs?: number } = {},
+): DependencyProbe {
+  const timeoutMs =
+    options.timeoutMs !== undefined &&
+    Number.isFinite(options.timeoutMs) &&
+    options.timeoutMs > 0
+      ? options.timeoutMs
+      : 2_000;
+  return {
+    name: "matrix-agent",
+    required: false,
+    check: async () => {
+      const health = await client.checkHealth({ timeoutMs });
+      return health.status === "ok";
+    },
+  };
 }
 
 export interface CollectStatusOptions {

@@ -1,5 +1,11 @@
 import { expect, test } from "bun:test";
-import { estimateAiCostUsd, resolveAiRuntimeConfig } from "./ai-config";
+import {
+  DEPRECATED_AI_ENV_VARS,
+  estimateAiCostUsd,
+  findDeprecatedAiEnvVars,
+  MATRIX_BASE_DEPRECATED_ENV_VARS,
+  resolveAiRuntimeConfig,
+} from "./ai-config";
 
 test("AI runtime config resolves cost, output cap and rate limit settings", () => {
   expect(resolveAiRuntimeConfig({})).toEqual({
@@ -46,5 +52,30 @@ test("assistant cost estimation uses configured per-million token prices", () =>
   ).toBe(0.004);
   expect(estimateAiCostUsd({}, { inputCostPer1M: 1, outputCostPer1M: 2 })).toBe(
     0,
+  );
+});
+
+test("findDeprecatedAiEnvVars reports Matrix-Base and optional vendor legacy keys", () => {
+  expect(findDeprecatedAiEnvVars({})).toEqual([]);
+  expect(
+    findDeprecatedAiEnvVars({
+      AI_API_KEY: "legacy-key",
+      AI_PROVIDER: "openai",
+      OPENAI_API_KEY: "sk-vendor",
+      AI_BASE_URL: "   ",
+    }),
+  ).toEqual(["AI_API_KEY", "AI_PROVIDER"]);
+  expect(
+    findDeprecatedAiEnvVars(
+      {
+        AI_API_KEY: "legacy-key",
+        OPENAI_API_KEY: "sk-vendor",
+        GEMINI_API_KEY: "gm-vendor",
+      },
+      { includeVendorKeys: true },
+    ),
+  ).toEqual(["AI_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY"]);
+  expect(DEPRECATED_AI_ENV_VARS.length).toBeGreaterThan(
+    MATRIX_BASE_DEPRECATED_ENV_VARS.length,
   );
 });

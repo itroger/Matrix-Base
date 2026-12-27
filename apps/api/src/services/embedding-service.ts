@@ -8,13 +8,18 @@ import {
 
 export const EMBEDDING_DIMENSIONS = SEMANTIC_EMBEDDING_DIMENSIONS;
 
+export interface EmbeddingCallOptions {
+  signal?: AbortSignal;
+  requestId?: string;
+}
+
 export interface EmbeddingProvider {
   readonly name: string;
   readonly dimensions: number;
   /** False for the offline hashing fallback; production gates require true. */
   readonly productionReady: boolean;
   readonly fallbackMinSimilarity?: number;
-  embed(texts: string[]): Promise<number[][]>;
+  embed(texts: string[], options?: EmbeddingCallOptions): Promise<number[][]>;
 }
 
 function fnv1a(text: string): number {
@@ -94,7 +99,7 @@ export function createMatrixAgentEmbeddingProvider(options: {
     ...(options.fallbackMinSimilarity !== undefined
       ? { fallbackMinSimilarity: options.fallbackMinSimilarity }
       : {}),
-    async embed(texts) {
+    async embed(texts, callOptions) {
       if (texts.length === 0) return [];
       const vectors: number[][] = [];
       for (let start = 0; start < texts.length; start += MAX_EMBEDDING_BATCH) {
@@ -105,6 +110,10 @@ export function createMatrixAgentEmbeddingProvider(options: {
           input: chunk,
           dimensions,
           timeoutMs: chunk.length === 1 ? 10_000 : 120_000,
+          ...(callOptions?.signal ? { signal: callOptions.signal } : {}),
+          ...(callOptions?.requestId
+            ? { requestId: callOptions.requestId }
+            : {}),
         });
         vectors.push(...result.data);
       }

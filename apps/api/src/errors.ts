@@ -1,5 +1,5 @@
 export type HttpErrorStatus =
-  400 | 401 | 403 | 404 | 409 | 413 | 422 | 503 | 504;
+  400 | 401 | 403 | 404 | 409 | 413 | 422 | 499 | 503 | 504;
 
 export class ServiceError extends Error {
   readonly status: HttpErrorStatus;

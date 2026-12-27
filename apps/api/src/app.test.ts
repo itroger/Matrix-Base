@@ -705,6 +705,37 @@ test("requests exceeding the configured timeout fail with 504", async () => {
   });
 });
 
+test("request timeout aborts downstream signal cleanly without unhandled rejections", async () => {
+  let downstreamAborted = false;
+  let unhandledCount = 0;
+  const onUnhandled = () => {
+    unhandledCount += 1;
+  };
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    const timedApp = createApp(async () => true, {
+      search: {
+        search: (_query, opts) =>
+          new Promise((_, reject) => {
+            opts?.signal?.addEventListener("abort", () => {
+              downstreamAborted = true;
+              reject(new Error("aborted downstream"));
+            });
+          }),
+      },
+      requestTimeoutMs: 25,
+      rateLimit: { enabled: false },
+    });
+    const response = await timedApp.request("/api/v1/search?q=abort-test");
+    expect(response.status).toBe(504);
+    await Bun.sleep(25);
+    expect(downstreamAborted).toBe(true);
+    expect(unhandledCount).toBe(0);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+  }
+});
+
 test("async rate limiters injected through createLimiter enforce shared quotas", async () => {
   let count = 0;
   const asyncApp = createApp(async () => true, {

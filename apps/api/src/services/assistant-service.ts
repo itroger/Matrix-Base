@@ -5,10 +5,16 @@ import { estimateAiCostUsd, resolveAiRuntimeConfig } from "./ai-config";
 import {
   createMatrixAgentClient,
   type MatrixAgentClient,
+  mapMatrixAgentErrorToServiceError,
   parseExplicitModel,
   resolveMatrixAgentConfig,
 } from "./matrix-agent-client";
 import type { SearchService } from "./search-service";
+
+export interface AssistantCallOptions {
+  signal?: AbortSignal;
+  requestId?: string;
+}
 
 export interface AssistantTokenUsage {
   inputTokens?: number;
@@ -19,21 +25,28 @@ export interface AssistantTokenUsage {
 export interface AssistantGeneration {
   text: string;
   usage?: AssistantTokenUsage;
+  requestId?: string;
 }
 
 export type AssistantGenerator = (input: {
   system: string;
   prompt: string;
+  signal?: AbortSignal;
+  requestId?: string;
 }) => Promise<string | AssistantGeneration>;
 
 export interface AssistantUsage extends AssistantTokenUsage {
   model?: string;
+  requestId?: string;
   estimatedCostUsd?: number;
   citationValid?: boolean;
 }
 
 export interface AssistantService {
-  ask(question: string): Promise<AssistantAnswer>;
+  ask(
+    question: string,
+    options?: AssistantCallOptions,
+  ): Promise<AssistantAnswer>;
 }
 
 interface AssistantServiceOptions {
@@ -160,20 +173,69 @@ function lookupGpuSpec(
   };
 }
 
+function raceWithAbort<T>(
+  promise: Promise<T>,
+  signal: AbortSignal | undefined,
+  onAbort: () => void,
+): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    onAbort();
+    promise.catch(() => undefined);
+    return Promise.reject(
+      new ServiceError(
+        499,
+        "REQUEST_ABORTED",
+        "AI assistant request was cancelled",
+      ),
+    );
+  }
+  return new Promise<T>((resolve, reject) => {
+    const handleAbort = () => {
+      onAbort();
+      reject(
+        new ServiceError(
+          499,
+          "REQUEST_ABORTED",
+          "AI assistant request was cancelled",
+        ),
+      );
+    };
+    signal.addEventListener("abort", handleAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", handleAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", handleAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 export function createAssistantService(
   options: AssistantServiceOptions,
 ): AssistantService {
   const { search, generate } = options;
   const cache = new Map<string, { text: string; expires: number }>();
-  const pending = new Map<string, Promise<string | AssistantGeneration>>();
+  const pending = new Map<
+    string,
+    {
+      promise: Promise<string | AssistantGeneration>;
+      controller: AbortController;
+      waiters: number;
+    }
+  >();
   const maxSources = options.maxSources ?? 8;
   return {
-    async ask(question) {
+    async ask(question, callOptions) {
       if (!generate) {
         throw new ServiceError(
           503,
           "AI_UNAVAILABLE",
-          "AI assistant is not configured; check the API key for the selected provider",
+          "AI assistant is not configured; configure MATRIX_AGENT_URL, MATRIX_AGENT_TOKEN, and AI_MODEL",
         );
       }
       const trimmed = question.trim();
@@ -212,32 +274,74 @@ export function createAssistantService(
       }
       let text: string;
       let tokenUsage: AssistantTokenUsage | undefined;
-      const existing = pending.get(key);
+      let responseRequestId = callOptions?.requestId;
+      const existing = key ? pending.get(key) : undefined;
+      let entry:
+        | {
+            promise: Promise<string | AssistantGeneration>;
+            controller: AbortController;
+            waiters: number;
+          }
+        | undefined = existing;
+      if (!entry) {
+        const controller = new AbortController();
+        const request = generate({
+          system: ASSISTANT_SYSTEM_PROMPT,
+          prompt,
+          signal: controller.signal,
+          ...(callOptions?.requestId
+            ? { requestId: callOptions.requestId }
+            : {}),
+        });
+        entry = { promise: request, controller, waiters: 0 };
+        if (key) {
+          pending.set(key, entry);
+          const createdEntry = entry;
+          request.then(
+            () => {
+              if (pending.get(key) === createdEntry) pending.delete(key);
+            },
+            () => {
+              if (pending.get(key) === createdEntry) pending.delete(key);
+            },
+          );
+        }
+      }
+      entry.waiters += 1;
+      let released = false;
+      const releaseWaiter = (aborted: boolean) => {
+        if (released || !entry) return;
+        released = true;
+        entry.waiters = Math.max(0, entry.waiters - 1);
+        if (aborted && entry.waiters === 0) {
+          if (key && pending.get(key) === entry) pending.delete(key);
+          entry.controller.abort();
+        }
+      };
       try {
-        const request =
-          existing ?? generate({ system: ASSISTANT_SYSTEM_PROMPT, prompt });
-        if (key && !existing) pending.set(key, request);
-        const generated = await request;
+        const generated = await raceWithAbort(
+          entry.promise,
+          callOptions?.signal,
+          () => releaseWaiter(true),
+        );
+        releaseWaiter(false);
         if (typeof generated === "string") {
           text = generated;
         } else {
           text = generated.text;
           tokenUsage = generated.usage;
+          responseRequestId = generated.requestId ?? responseRequestId;
         }
-      } catch {
-        if (key && !existing) pending.delete(key);
-        throw new ServiceError(
-          503,
-          "AI_UNAVAILABLE",
-          "AI assistant failed to generate a response",
-        );
+      } catch (error) {
+        releaseWaiter(callOptions?.signal?.aborted ?? false);
+        throw mapMatrixAgentErrorToServiceError(error, "assistant");
       }
-      if (key && !existing) pending.delete(key);
       const answer = text.trim();
       const citations = validateAssistantCitations(answer, result.items.length);
       if (!existing && options.onUsage) {
         options.onUsage({
           ...(options.model ? { model: options.model } : {}),
+          ...(responseRequestId ? { requestId: responseRequestId } : {}),
           ...(tokenUsage?.inputTokens !== undefined
             ? { inputTokens: tokenUsage.inputTokens }
             : {}),
@@ -304,19 +408,23 @@ export function createMatrixAgentGenerator(options: {
   timeoutMs?: number;
 }): AssistantGenerator {
   const target = parseExplicitModel(options.model);
-  return async ({ system, prompt }) => {
+  return async ({ system, prompt, signal, requestId }) => {
     const result = await options.client.createResponse({
       provider: target.provider,
       model: target.model,
       system,
       input: prompt,
       ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
+      ...(signal ? { signal } : {}),
+      ...(requestId ? { requestId } : {}),
       ...(options.maxOutputTokens !== undefined
         ? { maxOutputTokens: options.maxOutputTokens }
         : {}),
     });
+    const resolvedRequestId = result.requestId ?? requestId;
     return {
       text: result.text,
+      ...(resolvedRequestId ? { requestId: resolvedRequestId } : {}),
       usage: {
         inputTokens: result.usage.inputTokens,
         outputTokens: result.usage.outputTokens,

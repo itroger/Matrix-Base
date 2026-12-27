@@ -810,6 +810,7 @@ export function buildOpenApiDocument() {
             },
             "400": { description: "Validation error" },
             "503": { description: "AI assistant unavailable" },
+            "504": { description: "AI assistant request timed out" },
           },
         },
       },

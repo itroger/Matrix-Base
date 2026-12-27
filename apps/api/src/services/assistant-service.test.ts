@@ -8,6 +8,7 @@ import {
   createAssistantServiceFromEnv,
   validateAssistantCitations,
 } from "./assistant-service";
+import { MatrixAgentError } from "./matrix-agent-client";
 import type { SearchService } from "./search-service";
 
 const hit = {
@@ -417,4 +418,127 @@ test("cloud AI_MODEL disables local GPU shortcut and invalid AI_MODEL fails fast
   } finally {
     server.stop(true);
   }
+});
+
+test("assistant maps gateway timeout, context limit, and abort errors and propagates requestId", async () => {
+  const search: SearchService = {
+    async search({ q, limit, offset }) {
+      return { query: q, items: [hit], total: 1, limit, offset };
+    },
+  };
+  const timeoutAssistant = createAssistantService({
+    search,
+    generate: async () => {
+      throw new MatrixAgentError(504, "GATEWAY_TIMEOUT", "timed out");
+    },
+  });
+  await expect(timeoutAssistant.ask("HBM")).rejects.toMatchObject({
+    status: 504,
+    code: "AI_TIMEOUT",
+  });
+
+  const contextAssistant = createAssistantService({
+    search,
+    generate: async () => {
+      throw new MatrixAgentError(400, "CONTEXT_LIMIT", "overflow");
+    },
+  });
+  await expect(contextAssistant.ask("HBM")).rejects.toMatchObject({
+    status: 400,
+    code: "AI_CONTEXT_LIMIT",
+  });
+
+  const abortAssistant = createAssistantService({
+    search,
+    generate: async () => {
+      throw new MatrixAgentError(499, "REQUEST_ABORTED", "aborted");
+    },
+  });
+  await expect(abortAssistant.ask("HBM")).rejects.toMatchObject({
+    status: 499,
+    code: "REQUEST_ABORTED",
+  });
+
+  const usageEvents: AssistantUsage[] = [];
+  const tracingAssistant = createAssistantService({
+    search,
+    onUsage: (usage) => usageEvents.push(usage),
+    generate: async ({ requestId }) => {
+      expect(requestId).toBe("req-trace-123");
+      return {
+        text: "HBM uses stacked DRAM [1].",
+        requestId: "req-trace-123",
+        usage: { inputTokens: 5, outputTokens: 6, totalTokens: 11 },
+      };
+    },
+  });
+  await tracingAssistant.ask("HBM", { requestId: "req-trace-123" });
+  expect(usageEvents[0]?.requestId).toBe("req-trace-123");
+});
+
+test("local dedupe isolates caller cancellation until all waiters abort", async () => {
+  const search: SearchService = {
+    async search({ q, limit, offset }) {
+      return { query: q, items: [hit], total: 1, limit, offset };
+    },
+  };
+  let upstreamAborted = false;
+  let resolveGen: ((value: string) => void) | undefined;
+  let calls = 0;
+  const assistant = createAssistantService({
+    optimizeLocal: true,
+    search,
+    generate: ({ signal }) => {
+      calls += 1;
+      signal?.addEventListener("abort", () => {
+        upstreamAborted = true;
+      });
+      return new Promise<string>((resolve) => {
+        resolveGen = resolve;
+      });
+    },
+  });
+
+  const controllerA = new AbortController();
+  const controllerB = new AbortController();
+  const askA = assistant.ask("What is HBM?", { signal: controllerA.signal });
+  const askB = assistant.ask("What is HBM?", { signal: controllerB.signal });
+  await Bun.sleep(10);
+  expect(calls).toBe(1);
+
+  controllerA.abort();
+  await expect(askA).rejects.toMatchObject({
+    status: 499,
+    code: "REQUEST_ABORTED",
+  });
+  expect(upstreamAborted).toBe(false);
+
+  resolveGen?.("High bandwidth memory uses stacked DRAM [1].");
+  const answerB = await askB;
+  expect(answerB.grounded).toBe(true);
+  expect(upstreamAborted).toBe(false);
+
+  // When the sole waiter cancels, the upstream signal IS aborted.
+  const assistantSolo = createAssistantService({
+    optimizeLocal: true,
+    search,
+    generate: ({ signal }) =>
+      new Promise<string>((_, reject) => {
+        signal?.addEventListener("abort", () => {
+          upstreamAborted = true;
+          reject(new MatrixAgentError(499, "REQUEST_ABORTED", "aborted"));
+        });
+      }),
+  });
+  const soloController = new AbortController();
+  const soloAsk = assistantSolo.ask("What is HBM?", {
+    signal: soloController.signal,
+  });
+  await Bun.sleep(10);
+  soloController.abort();
+  await expect(soloAsk).rejects.toMatchObject({
+    status: 499,
+    code: "REQUEST_ABORTED",
+  });
+  expect(upstreamAborted).toBe(true);
 });

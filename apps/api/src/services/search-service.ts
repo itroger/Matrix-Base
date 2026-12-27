@@ -11,6 +11,7 @@ import {
 } from "@matrixbase/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
+import type { EmbeddingCallOptions } from "./embedding-service";
 
 export interface SearchDocument {
   id: string;
@@ -25,7 +26,10 @@ export interface SearchDocument {
 }
 
 export interface SearchService {
-  search(query: SearchQuery): Promise<SearchResponse>;
+  search(
+    query: SearchQuery,
+    options?: EmbeddingCallOptions,
+  ): Promise<SearchResponse>;
 }
 
 export interface SearchIndexer extends SearchService {

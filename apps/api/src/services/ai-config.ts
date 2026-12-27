@@ -1,3 +1,32 @@
+export const MATRIX_BASE_DEPRECATED_ENV_VARS = [
+  "AI_API_KEY",
+  "AI_EMBEDDING_API_KEY",
+  "AI_PROVIDER",
+  "AI_BASE_URL",
+] as const;
+
+export const DEPRECATED_AI_ENV_VARS = [
+  ...MATRIX_BASE_DEPRECATED_ENV_VARS,
+  "OPENAI_API_KEY",
+  "OPENAI_BASE_URL",
+  "ANTHROPIC_API_KEY",
+  "GEMINI_API_KEY",
+  "GOOGLE_GENERATIVE_AI_API_KEY",
+] as const;
+
+export function findDeprecatedAiEnvVars(
+  env: Record<string, string | undefined> = Bun.env,
+  options: { includeVendorKeys?: boolean } = {},
+): string[] {
+  const candidates = options.includeVendorKeys
+    ? DEPRECATED_AI_ENV_VARS
+    : MATRIX_BASE_DEPRECATED_ENV_VARS;
+  return candidates.filter((name) => {
+    const value = env[name];
+    return typeof value === "string" && value.trim().length > 0;
+  });
+}
+
 export interface AiRuntimeConfig {
   maxOutputTokens: number;
   inputCostPer1M: number;

@@ -78,6 +78,7 @@ bun run ai:evaluate
 bun run status:verify
 bun run size:check
 bun run data:audit -- --strict
+bun run gateway:verify -- --cross-repo
 bun run api:generate
 bun run api:check
 
@@ -89,7 +90,7 @@ bun run ops:soak
 
 For AI inference and neural embeddings, configure the Matrix-Agent AI Gateway in the root `.env` (`MATRIX_AGENT_URL=http://127.0.0.1:8787` without `/v1` and `MATRIX_AGENT_TOKEN`), plus an explicit `AI_MODEL` in `provider:model` format (for example `mlx-vlm:mlx-community/gemma-4-26b-a4b-it-4bit` or `openai:gpt-4o-mini`). Set `AI_ASSISTANT_TIMEOUT_MS=180000` for slow local models. Restart the API after changes. When unset, the grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE`.
 
-Semantic search defaults to the deterministic offline `local` embedding provider. For neural embeddings through Matrix-Agent, set `EMBEDDING_PROVIDER=matrix-agent` and `AI_EMBEDDING_MODEL` in `provider:model` format (default `local-embedding:mlx-community/embeddinggemma-2-8bit`, which supplements empty keyword searches with cosine similarity ≥ 0.72). Run `bun run semantic:reindex` and restart the API and any running workers when switching providers; this replaces the derived index after all vectors validate. If Matrix-Agent is offline, keyword search stays available and system status reports `degraded`. Before production traffic, run `bun run ai:evaluate -- --strict` to verify the embedding model, English/Chinese search relevance, assistant citation/answer accuracy, no-record honesty, token cost pricing and rate-limit configuration; see [docs/operations.md](docs/operations.md#ai-production-readiness-cost-and-rate-limit-verification).
+Semantic search defaults to the deterministic offline `local` embedding provider. For neural embeddings through Matrix-Agent, set `EMBEDDING_PROVIDER=matrix-agent` and `AI_EMBEDDING_MODEL` in `provider:model` format (default `local-embedding:mlx-community/embeddinggemma-2-8bit`, which supplements empty keyword searches with cosine similarity ≥ 0.72). Run `bun run semantic:reindex` and restart the API and any running workers when switching providers; this replaces the derived index after all vectors validate. If Matrix-Agent is offline, keyword search stays available and system status reports `degraded`. To verify the cross-repo gateway contract against a sibling `../Matrix-Agent` checkout, run `bun run gateway:verify -- --cross-repo` (or pass `--url` and `--token` with `--chat-model` / `--embedding-model` to test a live gateway). Before production traffic, run `bun run ai:evaluate -- --strict` to verify the embedding model, English/Chinese search relevance, assistant citation/answer accuracy, no-record honesty, token cost pricing and rate-limit configuration; see [docs/operations.md](docs/operations.md#ai-production-readiness-cost-and-rate-limit-verification).
 
 End-to-end browser tests use Playwright (start from a built Web app with imported catalog data and a running local data stack):
 

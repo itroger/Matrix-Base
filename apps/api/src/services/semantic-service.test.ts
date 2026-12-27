@@ -58,3 +58,29 @@ test("fallback preserves keyword hits, pagination and the search response schema
   );
   expect((await offline.search(query)).total).toBe(0);
 });
+
+test("fallback forwards requestId and signal to both keyword and semantic search", async () => {
+  const query = { q: "显存", limit: 1, offset: 0 };
+  const controller = new AbortController();
+  const callOptions = { requestId: "req-search-1", signal: controller.signal };
+  let seenKeywordOptions: unknown;
+  let seenSemanticOptions: unknown;
+  const fallback = withSemanticFallback(
+    {
+      async search(_input, options) {
+        seenKeywordOptions = options;
+        return { query: query.q, items: [], total: 0, limit: 1, offset: 0 };
+      },
+    },
+    {
+      async search(_input, _minSimilarity, options) {
+        seenSemanticOptions = options;
+        return { query: query.q, items: [], total: 0, limit: 1, offset: 0 };
+      },
+    },
+    0.72,
+  );
+  await fallback.search(query, callOptions);
+  expect(seenKeywordOptions).toBe(callOptions);
+  expect(seenSemanticOptions).toBe(callOptions);
+});

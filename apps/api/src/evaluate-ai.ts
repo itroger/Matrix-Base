@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createDatabase, semanticDocuments } from "@matrixbase/database";
 import { ServiceError } from "./errors";
-import { resolveAiRuntimeConfig } from "./services/ai-config";
+import {
+  findDeprecatedAiEnvVars,
+  resolveAiRuntimeConfig,
+} from "./services/ai-config";
 import {
   type AssistantEvalResult,
   collectStrictFailures,
@@ -18,7 +21,10 @@ import {
 } from "./services/assistant-service";
 import { createCatalogService } from "./services/catalog-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
-import { resolveMatrixAgentConfig } from "./services/matrix-agent-client";
+import {
+  createMatrixAgentClient,
+  resolveMatrixAgentConfig,
+} from "./services/matrix-agent-client";
 import {
   collectPublishedSearchDocuments,
   createMeilisearchClient,
@@ -57,8 +63,79 @@ try {
     ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
   });
   const searchIndex = createSearchIndex({ catalog, meili });
-  const provider = createEmbeddingProviderFromEnv();
   const runtimeConfig = resolveAiRuntimeConfig();
+  const deprecatedEnvVars = findDeprecatedAiEnvVars(Bun.env);
+  if (deprecatedEnvVars.length > 0) {
+    console.warn(
+      `Warning: deprecated AI env vars configured: ${deprecatedEnvVars.join(", ")}`,
+    );
+  }
+  const agentConfig = resolveMatrixAgentConfig(Bun.env);
+  const agentClient = agentConfig
+    ? createMatrixAgentClient(agentConfig)
+    : undefined;
+  const provider = createEmbeddingProviderFromEnv(
+    Bun.env,
+    agentClient ? { client: agentClient } : undefined,
+  );
+  let gatewayHealthy: boolean | undefined;
+  let embeddingModelCheck: { available: boolean; reason?: string } | undefined;
+  let chatModelCheck: { available: boolean; reason?: string } | undefined;
+  if (agentClient) {
+    const gwHealth = await agentClient.checkHealth();
+    gatewayHealthy = gwHealth.status === "ok";
+    console.log(
+      `Matrix-Agent gateway health: status=${gwHealth.status}, reachable=${gwHealth.reachable}, gatewayEnabled=${gwHealth.gatewayEnabled}, latencyMs=${gwHealth.latencyMs}${gwHealth.reason ? `, reason=${gwHealth.reason}` : ""}`,
+    );
+    if (gatewayHealthy) {
+      if (
+        (Bun.env.EMBEDDING_PROVIDER ?? "local").trim().toLowerCase() ===
+        "matrix-agent"
+      ) {
+        const embModel =
+          Bun.env.AI_EMBEDDING_MODEL?.trim() ||
+          "local-embedding:mlx-community/embeddinggemma-2-8bit";
+        const check = await agentClient
+          .checkModel({
+            model: embModel,
+            type: "embedding",
+            dimensions: provider.dimensions,
+          })
+          .catch((error: unknown) => ({
+            available: false,
+            reason: error instanceof Error ? error.message : String(error),
+          }));
+        embeddingModelCheck = {
+          available: check.available,
+          ...(check.reason ? { reason: check.reason } : {}),
+        };
+        console.log(
+          `Embedding model check (${embModel}): available=${check.available}${check.reason ? `, reason=${check.reason}` : ""}`,
+        );
+      }
+      const chatModel = Bun.env.AI_MODEL?.trim();
+      if (chatModel) {
+        const check = await agentClient
+          .checkModel({
+            model: chatModel,
+            type: "chat",
+            requireSystemPrompt: true,
+            maxOutputTokens: runtimeConfig.maxOutputTokens,
+          })
+          .catch((error: unknown) => ({
+            available: false,
+            reason: error instanceof Error ? error.message : String(error),
+          }));
+        chatModelCheck = {
+          available: check.available,
+          ...(check.reason ? { reason: check.reason } : {}),
+        };
+        console.log(
+          `Chat model check (${chatModel}): available=${check.available}${check.reason ? `, reason=${check.reason}` : ""}`,
+        );
+      }
+    }
+  }
 
   // 1. Probe the configured embedding model dimensions and vector validity.
   const probeStartedAt = performance.now();
@@ -167,9 +244,7 @@ try {
   const semanticMetrics = computeSearchMetrics(semanticResults);
 
   // 4. Grounded assistant answer accuracy and citation reliability.
-  const assistantConfigured = Boolean(
-    resolveMatrixAgentConfig(Bun.env) && Bun.env.AI_MODEL?.trim(),
-  );
+  const assistantConfigured = Boolean(agentClient && Bun.env.AI_MODEL?.trim());
   let assistantRan = false;
   let assistantMetrics = computeAssistantMetrics([]);
   const usageEvents: AssistantUsage[] = [];
@@ -181,6 +256,7 @@ try {
         semanticIndex,
         provider.fallbackMinSimilarity,
       ),
+      ...(agentClient ? { client: agentClient } : {}),
       onUsage: (usage) => usageEvents.push(usage),
     });
     const assistantResults: AssistantEvalResult[] = [];
@@ -255,7 +331,7 @@ try {
     assistantMetrics = computeAssistantMetrics(assistantResults);
   } else {
     console.log(
-      "- [assistant] skipped: assistant API key is not configured; live answer accuracy cannot be verified",
+      "- [assistant] skipped: Matrix-Agent gateway or AI_MODEL is not configured; live answer accuracy cannot be verified",
     );
   }
 
@@ -309,6 +385,10 @@ try {
       assistantRan,
       assistant: assistantMetrics,
       runtimeConfig,
+      deprecatedEnvVars,
+      ...(gatewayHealthy !== undefined ? { gatewayHealthy } : {}),
+      ...(embeddingModelCheck ? { embeddingModelCheck } : {}),
+      ...(chatModelCheck ? { chatModelCheck } : {}),
     });
     if (failures.length > 0) {
       console.error("\nStrict AI gate FAILED:");

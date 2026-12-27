@@ -13,7 +13,11 @@ import {
 } from "@matrixbase/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
-import type { EmbeddingProvider } from "./embedding-service";
+import type {
+  EmbeddingCallOptions,
+  EmbeddingProvider,
+} from "./embedding-service";
+import { mapMatrixAgentErrorToServiceError } from "./matrix-agent-client";
 import {
   collectPublishedSearchDocuments,
   type SearchDocument,
@@ -24,6 +28,7 @@ export interface SemanticSearchService {
   search(
     query: SearchQuery,
     minSimilarity?: number,
+    options?: EmbeddingCallOptions,
   ): Promise<SemanticSearchResponse>;
 }
 
@@ -35,11 +40,11 @@ export function withSemanticFallback(
 ): SearchService {
   if (minSimilarity === undefined) return keyword;
   return {
-    async search(query) {
-      const result = await keyword.search(query);
+    async search(query, options) {
+      const result = await keyword.search(query, options);
       if (result.total > 0) return result;
       try {
-        const matches = await semantic.search(query, minSimilarity);
+        const matches = await semantic.search(query, minSimilarity, options);
         return {
           ...matches,
           items: matches.items.map(({ similarity: _, ...hit }) => hit),
@@ -112,9 +117,12 @@ export function createSemanticService(options: {
   const { db, catalog, provider } = options;
   const batchSize = options.batchSize ?? 64;
 
-  async function embedTexts(texts: string[]): Promise<number[][]> {
+  async function embedTexts(
+    texts: string[],
+    callOptions?: EmbeddingCallOptions,
+  ): Promise<number[][]> {
     try {
-      const embeddings = await provider.embed(texts);
+      const embeddings = await provider.embed(texts, callOptions);
       if (embeddings.length !== texts.length) {
         throw new Error(
           `Embedding provider returned ${embeddings.length} vectors for ${texts.length} inputs`,
@@ -129,19 +137,13 @@ export function createSemanticService(options: {
       }
       return embeddings;
     } catch (error) {
-      throw new ServiceError(
-        503,
-        "SEMANTIC_UNAVAILABLE",
-        error instanceof Error
-          ? `Embedding provider failed: ${error.message}`
-          : "Embedding provider failed",
-      );
+      throw mapMatrixAgentErrorToServiceError(error, "semantic");
     }
   }
 
   return {
-    async search(query, minSimilarity) {
-      const [queryEmbedding] = await embedTexts([query.q]);
+    async search(query, minSimilarity, callOptions) {
+      const [queryEmbedding] = await embedTexts([query.q], callOptions);
       if (!queryEmbedding) {
         throw new ServiceError(
           503,

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   createMatrixAgentClient,
   MatrixAgentError,
+  mapMatrixAgentErrorToServiceError,
   parseExplicitModel,
   resolveMatrixAgentConfig,
 } from "./matrix-agent-client";
@@ -325,4 +326,329 @@ test("createMatrixAgentClient handles health, models, responses, embeddings, err
     String(server.port),
   );
   expect((netErr as MatrixAgentError).message).not.toContain("127.0.0.1");
+});
+
+test("checkHealth, checkModel, assertModelAvailable, requestId, abort, and body-read timeout work", async () => {
+  let mode: "ok" | "disabled" | "host-lost" | "slow-body" = "ok";
+  const seenRequestIds: Array<string | null> = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const path = new URL(request.url).pathname;
+      const reqId = request.headers.get("x-request-id");
+      seenRequestIds.push(reqId);
+      if (path === "/health/ready") {
+        if (mode === "disabled") {
+          return Response.json({ ok: true, gatewayEnabled: false });
+        }
+        if (mode === "host-lost") {
+          return Response.json(
+            { ok: false, gatewayEnabled: false, reason: "host_lost" },
+            { status: 503 },
+          );
+        }
+        return Response.json({ ok: true, gatewayEnabled: true });
+      }
+      if (path === "/v1/models") {
+        return Response.json(
+          {
+            requestId: reqId ?? "generated-models",
+            models: [
+              {
+                provider: "mlx-vlm",
+                id: "local-chat",
+                type: "chat",
+                contextWindow: 32768,
+                maxTokens: 1024,
+                input: ["text"],
+                reasoning: false,
+                capabilities: {
+                  streaming: true,
+                  systemPrompt: true,
+                  reasoning: false,
+                  inputModalities: ["text"],
+                  maxContextTokens: 32768,
+                  maxOutputTokens: 1024,
+                  local: true,
+                },
+              },
+              {
+                provider: "local-embedding",
+                id: "local-emb",
+                type: "embedding",
+                capabilities: {
+                  streaming: false,
+                  maxBatchSize: 256,
+                  maxInputLength: 32768,
+                  maxDimensions: 768,
+                  supportsDimensions: true,
+                  local: true,
+                },
+              },
+            ],
+          },
+          { headers: { "X-Request-Id": reqId ?? "generated-models" } },
+        );
+      }
+      if (path === "/v1/responses" && mode === "slow-body") {
+        const body = new ReadableStream({
+          async start(controller) {
+            controller.enqueue(new TextEncoder().encode("{"));
+            await Bun.sleep(200);
+            controller.close();
+          },
+        });
+        return new Response(body, {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      if (path === "/v1/responses") {
+        await Bun.sleep(150);
+        return Response.json({
+          id: "r1",
+          requestId: reqId,
+          provider: "mlx-vlm",
+          model: "local-chat",
+          text: "ok",
+          stopReason: "stop",
+          usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+        });
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+  try {
+    const client = createMatrixAgentClient({
+      baseUrl: server.url.href,
+      token: "gw-token-1234567890",
+    });
+
+    // checkHealth states
+    expect(await client.checkHealth()).toMatchObject({
+      reachable: true,
+      ok: true,
+      gatewayEnabled: true,
+      status: "ok",
+    });
+    mode = "disabled";
+    expect(await client.checkHealth()).toMatchObject({
+      reachable: true,
+      ok: true,
+      gatewayEnabled: false,
+      status: "disabled",
+      reason: "gateway_disabled",
+    });
+    mode = "host-lost";
+    expect(await client.checkHealth()).toMatchObject({
+      reachable: true,
+      ok: false,
+      gatewayEnabled: false,
+      status: "unavailable",
+      reason: "host_lost",
+    });
+    mode = "ok";
+
+    // Auto-generated X-Request-Id when omitted
+    const listed = await client.listModels();
+    expect(listed.requestId).toBeTruthy();
+    expect(seenRequestIds.at(-1)).toBe(listed.requestId ?? null);
+
+    // checkModel & assertModelAvailable
+    const chatOk = await client.checkModel({
+      model: "mlx-vlm:local-chat",
+      type: "chat",
+      requireStreaming: true,
+      requireSystemPrompt: true,
+      maxOutputTokens: 512,
+    });
+    expect(chatOk.available).toBe(true);
+    expect(
+      (
+        await client.assertModelAvailable({
+          model: "local-embedding:local-emb",
+          type: "embedding",
+          dimensions: 768,
+        })
+      ).id,
+    ).toBe("local-emb");
+
+    const missing = await client.checkModel({
+      model: "openai:missing-model",
+      type: "chat",
+    });
+    expect(missing).toMatchObject({
+      available: false,
+      code: "MODEL_UNAVAILABLE",
+    });
+
+    const tooManyTokens = await client
+      .assertModelAvailable({
+        model: "mlx-vlm:local-chat",
+        type: "chat",
+        maxOutputTokens: 4096,
+      })
+      .catch((err: unknown) => err);
+    expect(tooManyTokens).toBeInstanceOf(MatrixAgentError);
+    expect((tooManyTokens as MatrixAgentError).status).toBe(422);
+    expect((tooManyTokens as MatrixAgentError).code).toBe(
+      "CAPABILITY_UNSUPPORTED",
+    );
+
+    const tooManyDims = await client.checkModel({
+      model: "local-embedding:local-emb",
+      type: "embedding",
+      dimensions: 1536,
+    });
+    expect(tooManyDims).toMatchObject({
+      available: false,
+      code: "CAPABILITY_UNSUPPORTED",
+    });
+
+    // Caller abort -> 499 REQUEST_ABORTED (non-retryable)
+    const abortController = new AbortController();
+    setTimeout(() => abortController.abort(), 20);
+    const abortErr = await client
+      .createResponse({
+        provider: "mlx-vlm",
+        model: "local-chat",
+        input: "hi",
+        signal: abortController.signal,
+        timeoutMs: 1_000,
+      })
+      .catch((err: unknown) => err);
+    expect(abortErr).toBeInstanceOf(MatrixAgentError);
+    expect((abortErr as MatrixAgentError).status).toBe(499);
+    expect((abortErr as MatrixAgentError).code).toBe("REQUEST_ABORTED");
+    expect((abortErr as MatrixAgentError).retryable).toBe(false);
+
+    // Timeout during response body read -> 504 GATEWAY_TIMEOUT (retryable)
+    mode = "slow-body";
+    const bodyTimeoutErr = await client
+      .createResponse({
+        provider: "mlx-vlm",
+        model: "local-chat",
+        input: "hi",
+        timeoutMs: 30,
+      })
+      .catch((err: unknown) => err);
+    expect(bodyTimeoutErr).toBeInstanceOf(MatrixAgentError);
+    expect((bodyTimeoutErr as MatrixAgentError).status).toBe(504);
+    expect((bodyTimeoutErr as MatrixAgentError).code).toBe("GATEWAY_TIMEOUT");
+    expect((bodyTimeoutErr as MatrixAgentError).retryable).toBe(true);
+  } finally {
+    server.stop(true);
+  }
+
+  // Unreachable checkHealth never throws
+  const offlineClient = createMatrixAgentClient({
+    baseUrl: `http://127.0.0.1:${server.port}`,
+    token: "gw-token-1234567890",
+  });
+  expect(await offlineClient.checkHealth()).toMatchObject({
+    reachable: false,
+    ok: false,
+    gatewayEnabled: false,
+    status: "unavailable",
+    reason: "GATEWAY_UNAVAILABLE",
+  });
+});
+
+test("mapMatrixAgentErrorToServiceError maps assistant and semantic errors uniformly", () => {
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(504, "GATEWAY_TIMEOUT", "timeout"),
+      "assistant",
+    ),
+  ).toMatchObject({ status: 504, code: "AI_TIMEOUT" });
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(499, "REQUEST_ABORTED", "aborted"),
+      "assistant",
+    ),
+  ).toMatchObject({ status: 499, code: "REQUEST_ABORTED" });
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(400, "CONTEXT_LIMIT", "too long"),
+      "assistant",
+    ),
+  ).toMatchObject({ status: 400, code: "AI_CONTEXT_LIMIT" });
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(503, "MODEL_UNAVAILABLE", "secret detail"),
+      "assistant",
+    ),
+  ).toMatchObject({ status: 503, code: "AI_UNAVAILABLE" });
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(504, "GATEWAY_TIMEOUT", "timeout"),
+      "semantic",
+    ),
+  ).toMatchObject({ status: 503, code: "SEMANTIC_UNAVAILABLE" });
+  expect(
+    mapMatrixAgentErrorToServiceError(
+      new MatrixAgentError(499, "CANCELLED", "cancelled"),
+      "semantic",
+    ),
+  ).toMatchObject({ status: 499, code: "REQUEST_ABORTED" });
+});
+
+test("health preserves structured error code on HTTP 500 and models reject mismatched capabilities", async () => {
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const path = new URL(request.url).pathname;
+      if (path === "/health/ready") {
+        return Response.json(
+          {
+            error: {
+              code: "SERVICE_UNAVAILABLE",
+              message: "health probe crashed",
+              requestId: "health-err-1",
+            },
+          },
+          { status: 500, headers: { "X-Request-Id": "health-err-1" } },
+        );
+      }
+      if (path === "/v1/models") {
+        return Response.json({
+          models: [
+            {
+              provider: "mlx-vlm",
+              id: "bad-caps",
+              type: "chat",
+              capabilities: {
+                streaming: false,
+                maxBatchSize: 256,
+                maxInputLength: 32768,
+                maxDimensions: 768,
+                supportsDimensions: true,
+                local: true,
+              },
+            },
+          ],
+        });
+      }
+      return new Response("not found", { status: 404 });
+    },
+  });
+  try {
+    const client = createMatrixAgentClient({
+      baseUrl: server.url.href,
+      token: "gw-token-1234567890",
+    });
+    const healthErr = await client.health().catch((err: unknown) => err);
+    expect(healthErr).toBeInstanceOf(MatrixAgentError);
+    expect((healthErr as MatrixAgentError).status).toBe(500);
+    expect((healthErr as MatrixAgentError).code).toBe("SERVICE_UNAVAILABLE");
+    expect((healthErr as MatrixAgentError).requestId).toBe("health-err-1");
+
+    const modelsErr = await client.listModels().catch((err: unknown) => err);
+    expect(modelsErr).toBeInstanceOf(MatrixAgentError);
+    expect((modelsErr as MatrixAgentError).code).toBe("INVALID_RESPONSE");
+  } finally {
+    server.stop(true);
+  }
 });

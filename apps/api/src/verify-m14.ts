@@ -7,6 +7,7 @@ import {
   createValkeyRateLimitStore,
   type RateLimitStore,
 } from "./rate-limit";
+import { createMatrixAgentHealthProbe } from "./services/health-service";
 import { createMeilisearchClient } from "./services/search-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
@@ -81,7 +82,47 @@ try {
     await (await degradedApp.request("/api/v1/status")).json(),
   );
   assert.equal(degraded.status, "degraded");
-  console.log("M14 degraded status OK");
+
+  // 2b. Optional matrix-agent probe marks status ok vs degraded.
+  const gatewayOkApp = createApp(database.ready, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => true },
+      createMatrixAgentHealthProbe({
+        checkHealth: async () => ({
+          reachable: true,
+          ok: true,
+          gatewayEnabled: true,
+          status: "ok",
+          latencyMs: 1,
+        }),
+      }),
+    ],
+  });
+  const gatewayOk = SystemStatusResponse.parse(
+    await (await gatewayOkApp.request("/api/v1/status")).json(),
+  );
+  assert.equal(gatewayOk.status, "ok");
+
+  const gatewayDisabledApp = createApp(database.ready, {
+    dependencies: [
+      { name: "postgresql", required: true, check: async () => true },
+      createMatrixAgentHealthProbe({
+        checkHealth: async () => ({
+          reachable: true,
+          ok: true,
+          gatewayEnabled: false,
+          status: "disabled",
+          reason: "gateway_disabled",
+          latencyMs: 1,
+        }),
+      }),
+    ],
+  });
+  const gatewayDisabled = SystemStatusResponse.parse(
+    await (await gatewayDisabledApp.request("/api/v1/status")).json(),
+  );
+  assert.equal(gatewayDisabled.status, "degraded");
+  console.log("M14 degraded & matrix-agent status OK");
 
   // 3. Two independent API instances share Valkey-backed rate limit quotas.
   const createLimiter = (options: {

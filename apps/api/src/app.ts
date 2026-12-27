@@ -16,6 +16,7 @@ import {
 import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { Scalar } from "@scalar/hono-api-reference";
 import { type Context, Hono } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
 import type { RequestLogEntry } from "./observability";
@@ -167,12 +168,25 @@ export function createApp(
     { name: "postgresql", required: true, check: probe },
   ];
 
-  const app = new Hono();
+  const app = new Hono<{
+    Variables: { requestId: string; requestSignal: AbortSignal };
+  }>();
 
   app.use("*", async (c, next) => {
     const path = new URL(c.req.url).pathname;
     const requestId =
       sanitizeRequestId(c.req.header("x-request-id")) ?? crypto.randomUUID();
+    const requestController = new AbortController();
+    const upstreamSignal = c.req.raw.signal;
+    const onUpstreamAbort = () =>
+      requestController.abort(upstreamSignal.reason);
+    if (upstreamSignal.aborted) {
+      requestController.abort(upstreamSignal.reason);
+    } else {
+      upstreamSignal.addEventListener("abort", onUpstreamAbort, { once: true });
+    }
+    c.set("requestId", requestId);
+    c.set("requestSignal", requestController.signal);
     c.header("x-request-id", requestId);
     c.header("x-content-type-options", "nosniff");
     c.header("x-frame-options", "DENY");
@@ -221,15 +235,22 @@ export function createApp(
       timeoutMs > 0 && path !== "/health" && path !== "/ready";
     const invokeNext = async () => {
       if (!timeoutApplies) {
-        await next();
+        try {
+          await next();
+        } finally {
+          upstreamSignal.removeEventListener("abort", onUpstreamAbort);
+        }
         return;
       }
       let timer: ReturnType<typeof setTimeout> | undefined;
+      const nextPromise = next();
+      nextPromise.catch(() => undefined);
       try {
         await Promise.race([
-          next(),
+          nextPromise,
           new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
+              requestController.abort();
               reject(
                 new ServiceError(
                   504,
@@ -242,6 +263,7 @@ export function createApp(
         ]);
       } finally {
         if (timer) clearTimeout(timer);
+        upstreamSignal.removeEventListener("abort", onUpstreamAbort);
       }
     };
 
@@ -583,7 +605,14 @@ export function createApp(
           "Semantic search service is not configured",
         );
       }
-      const result = await options.semanticSearch.search(parsed.data);
+      const result = await options.semanticSearch.search(
+        parsed.data,
+        undefined,
+        {
+          requestId: c.get("requestId"),
+          signal: c.get("requestSignal"),
+        },
+      );
       return c.json(result, 200);
     })
     .post("/api/v1/assistant", async (c) => {
@@ -595,7 +624,10 @@ export function createApp(
           "AI assistant is not configured",
         );
       }
-      const answer = await options.assistant.ask(body.question);
+      const answer = await options.assistant.ask(body.question, {
+        requestId: c.get("requestId"),
+        signal: c.get("requestSignal"),
+      });
       return c.json(answer, 200);
     })
     .get("/api/v1/search", async (c) => {
@@ -626,7 +658,10 @@ export function createApp(
           "Search service is not configured",
         );
       }
-      const result = await options.search.search(parsed.data);
+      const result = await options.search.search(parsed.data, {
+        requestId: c.get("requestId"),
+        signal: c.get("requestSignal"),
+      });
       return c.json(result, 200);
     });
 
@@ -640,7 +675,7 @@ export function createApp(
             ...(err.details !== undefined ? { details: err.details } : {}),
           },
         },
-        err.status,
+        err.status as ContentfulStatusCode,
       );
     }
     return c.json(
