@@ -16,10 +16,11 @@ import {
 import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { Scalar } from "@scalar/hono-api-reference";
 import { type Context, Hono } from "hono";
+import { streamSSE } from "hono/streaming";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { type ActorResolver, requireRole } from "./auth";
 import { ServiceError } from "./errors";
-import type { RequestLogEntry } from "./observability";
+import { emitJsonLog, type RequestLogEntry } from "./observability";
 import { createRateLimiter, type RateLimiter } from "./rate-limit";
 import type { AssistantService } from "./services/assistant-service";
 import type { CatalogQualityService } from "./services/catalog-quality-service";
@@ -199,7 +200,7 @@ export function createApp(
       const clientKey =
         forwarded || c.req.header("x-real-ip")?.trim() || "local";
       const limiter =
-        path === "/api/v1/assistant"
+        path === "/api/v1/assistant" || path === "/api/v1/assistant/stream"
           ? assistantLimiter
           : path.startsWith("/api/auth/")
             ? authLimiter
@@ -232,7 +233,10 @@ export function createApp(
         ? envInt("AI_ASSISTANT_TIMEOUT_MS", requestTimeoutMs)
         : requestTimeoutMs;
     const timeoutApplies =
-      timeoutMs > 0 && path !== "/health" && path !== "/ready";
+      timeoutMs > 0 &&
+      path !== "/health" &&
+      path !== "/ready" &&
+      path !== "/api/v1/assistant/stream";
     const invokeNext = async () => {
       if (!timeoutApplies) {
         try {
@@ -617,7 +621,7 @@ export function createApp(
     })
     .post("/api/v1/assistant", async (c) => {
       const body = await parseJsonBody(c, AssistantQuestion);
-      if (!options.assistant) {
+      if (!options.assistant?.configured) {
         throw new ServiceError(
           503,
           "AI_UNAVAILABLE",
@@ -627,8 +631,274 @@ export function createApp(
       const answer = await options.assistant.ask(body.question, {
         requestId: c.get("requestId"),
         signal: c.get("requestSignal"),
+        ...(body.history ? { history: body.history } : {}),
       });
       return c.json(answer, 200);
+    })
+    .post("/api/v1/assistant/stream", async (c) => {
+      const body = await parseJsonBody(c, AssistantQuestion);
+      if (!options.assistant?.configured) {
+        throw new ServiceError(
+          503,
+          "AI_UNAVAILABLE",
+          "AI assistant is not configured",
+        );
+      }
+      const requestId = c.get("requestId");
+      const streamTimeoutMs =
+        options.requestTimeoutMs === false
+          ? 0
+          : (options.requestTimeoutMs ??
+            envInt("AI_ASSISTANT_TIMEOUT_MS", 180_000));
+      const streamController = new AbortController();
+      const rawSignal = c.req.raw.signal;
+      let timedOut = false;
+      const onRawAbort = () => {
+        streamController.abort(rawSignal.reason);
+      };
+      if (rawSignal.aborted) {
+        streamController.abort(rawSignal.reason);
+      } else {
+        rawSignal.addEventListener("abort", onRawAbort, { once: true });
+      }
+
+      c.header("Cache-Control", "no-cache, no-transform");
+      c.header("Connection", "keep-alive");
+      c.header("X-Accel-Buffering", "no");
+      c.header("X-Request-Id", requestId);
+
+      const assistant = options.assistant;
+      const response = streamSSE(c, async (stream) => {
+        stream.onAbort(() => {
+          streamController.abort();
+        });
+        let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+        if (streamTimeoutMs > 0) {
+          timeoutTimer = setTimeout(() => {
+            timedOut = true;
+            streamController.abort();
+          }, streamTimeoutMs);
+        }
+        let streamClosed = false;
+        const heartbeat = setInterval(() => {
+          if (
+            streamClosed ||
+            stream.aborted ||
+            streamController.signal.aborted
+          ) {
+            return;
+          }
+          void stream.write(": keepalive\n\n").catch(() => undefined);
+        }, 15_000);
+
+        let baseFirstDeltaForwardMs: number | undefined;
+        let sawTerminal = false;
+        let ended = false;
+        const iterator = assistant
+          .askStream(body.question, {
+            requestId,
+            signal: streamController.signal,
+            ...(body.history ? { history: body.history } : {}),
+          })
+          [Symbol.asyncIterator]();
+
+        try {
+          while (true) {
+            const next = await iterator.next();
+            if (next.done) {
+              ended = true;
+              break;
+            }
+            if (stream.aborted) break;
+            const event = next.value;
+            if (timedOut) {
+              sawTerminal = true;
+              await stream.writeSSE({
+                event: "response.failed",
+                data: JSON.stringify({
+                  requestId,
+                  code: "AI_TIMEOUT",
+                  message: "AI assistant request timed out",
+                  retryable: true,
+                }),
+              });
+              emitJsonLog("warn", "assistant_stream_metrics", {
+                requestId,
+                status: "failed",
+                code: "AI_TIMEOUT",
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+              break;
+            }
+            if (event.event === "response.output_text.delta") {
+              await stream.writeSSE({
+                event: event.event,
+                data: JSON.stringify(event.data),
+              });
+              if (
+                baseFirstDeltaForwardMs === undefined &&
+                event.gatewayReceivedAtMs !== undefined
+              ) {
+                baseFirstDeltaForwardMs =
+                  Math.round(
+                    Math.max(0, performance.now() - event.gatewayReceivedAtMs) *
+                      100,
+                  ) / 100;
+              }
+            } else if (event.event === "response.completed") {
+              sawTerminal = true;
+              const metrics = {
+                ...event.data.metrics,
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              };
+              await stream.writeSSE({
+                event: event.event,
+                data: JSON.stringify({
+                  ...event.data,
+                  metrics,
+                }),
+              });
+              emitJsonLog("info", "assistant_stream_metrics", {
+                requestId,
+                status: "completed",
+                ...metrics,
+              });
+            } else if (event.event === "response.failed") {
+              sawTerminal = true;
+              await stream.writeSSE({
+                event: event.event,
+                data: JSON.stringify(event.data),
+              });
+              emitJsonLog("warn", "assistant_stream_metrics", {
+                requestId,
+                status: "failed",
+                code: event.data.code,
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+            } else if (event.event === "response.cancelled") {
+              sawTerminal = true;
+              await stream.writeSSE({
+                event: event.event,
+                data: JSON.stringify(event.data),
+              });
+              emitJsonLog("info", "assistant_stream_metrics", {
+                requestId,
+                status: "cancelled",
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+            } else {
+              await stream.writeSSE({
+                event: event.event,
+                data: JSON.stringify(event.data),
+              });
+            }
+          }
+
+          if (timedOut && !sawTerminal && !stream.aborted) {
+            sawTerminal = true;
+            await stream.writeSSE({
+              event: "response.failed",
+              data: JSON.stringify({
+                requestId,
+                code: "AI_TIMEOUT",
+                message: "AI assistant request timed out",
+                retryable: true,
+              }),
+            });
+            emitJsonLog("warn", "assistant_stream_metrics", {
+              requestId,
+              status: "failed",
+              code: "AI_TIMEOUT",
+              ...(baseFirstDeltaForwardMs !== undefined
+                ? { baseFirstDeltaForwardMs }
+                : {}),
+            });
+          }
+        } catch (error) {
+          if (!stream.aborted && !sawTerminal) {
+            sawTerminal = true;
+            if (timedOut) {
+              await stream.writeSSE({
+                event: "response.failed",
+                data: JSON.stringify({
+                  requestId,
+                  code: "AI_TIMEOUT",
+                  message: "AI assistant request timed out",
+                  retryable: true,
+                }),
+              });
+              emitJsonLog("warn", "assistant_stream_metrics", {
+                requestId,
+                status: "failed",
+                code: "AI_TIMEOUT",
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+            } else if (streamController.signal.aborted) {
+              await stream.writeSSE({
+                event: "response.cancelled",
+                data: JSON.stringify({
+                  requestId,
+                  reason: "cancelled",
+                }),
+              });
+              emitJsonLog("info", "assistant_stream_metrics", {
+                requestId,
+                status: "cancelled",
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+            } else {
+              const serviceError =
+                error instanceof ServiceError ? error : undefined;
+              const code = serviceError?.code ?? "AI_UNAVAILABLE";
+              await stream.writeSSE({
+                event: "response.failed",
+                data: JSON.stringify({
+                  requestId,
+                  code,
+                  message:
+                    serviceError?.message ??
+                    "AI assistant failed to generate a response",
+                  retryable: !serviceError || serviceError.status >= 500,
+                }),
+              });
+              emitJsonLog("warn", "assistant_stream_metrics", {
+                requestId,
+                status: "failed",
+                code,
+                ...(baseFirstDeltaForwardMs !== undefined
+                  ? { baseFirstDeltaForwardMs }
+                  : {}),
+              });
+            }
+          }
+        } finally {
+          streamClosed = true;
+          if (timeoutTimer) clearTimeout(timeoutTimer);
+          clearInterval(heartbeat);
+          rawSignal.removeEventListener("abort", onRawAbort);
+          if (!ended) {
+            await iterator.return?.(undefined).catch(() => undefined);
+          }
+        }
+      });
+      response.headers.set("Content-Type", "text/event-stream; charset=utf-8");
+      response.headers.set("Cache-Control", "no-cache, no-transform");
+      response.headers.set("Connection", "keep-alive");
+      response.headers.set("X-Accel-Buffering", "no");
+      response.headers.set("X-Request-Id", requestId);
+      return response;
     })
     .get("/api/v1/search", async (c) => {
       const rawQuery = {

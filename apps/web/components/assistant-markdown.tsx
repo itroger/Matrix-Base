@@ -11,10 +11,17 @@ const plugins = {
   mermaid,
 };
 
-export function AssistantMarkdown({ children }: { children: string }) {
+export function AssistantMarkdown({
+  children,
+  isStreaming = false,
+}: {
+  children: string;
+  isStreaming?: boolean;
+}) {
   return (
     <Streamdown
       mode="streaming"
+      isAnimating={isStreaming}
       plugins={plugins}
       className="min-w-0 space-y-3 text-sm leading-relaxed text-foreground [overflow-wrap:anywhere] [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-1"
     >

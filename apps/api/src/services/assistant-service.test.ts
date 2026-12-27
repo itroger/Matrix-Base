@@ -3,9 +3,11 @@ import type { SearchQuery } from "@matrixbase/schemas";
 import { ServiceError } from "../errors";
 import {
   ASSISTANT_SYSTEM_PROMPT,
+  type AssistantServiceStreamEvent,
   type AssistantUsage,
   createAssistantService,
   createAssistantServiceFromEnv,
+  trimAssistantHistory,
   validateAssistantCitations,
 } from "./assistant-service";
 import { MatrixAgentError } from "./matrix-agent-client";
@@ -541,4 +543,304 @@ test("local dedupe isolates caller cancellation until all waiters abort", async 
     code: "REQUEST_ABORTED",
   });
   expect(upstreamAborted).toBe(true);
+});
+
+test("trimAssistantHistory bounds turn count and total character budget", () => {
+  const longHistory = Array.from({ length: 15 }, (_, idx) => ({
+    role: (idx % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+    content: `msg-${idx}`,
+  }));
+  const trimmed = trimAssistantHistory(longHistory);
+  expect(trimmed).toHaveLength(10);
+  expect(trimmed[0]?.content).toBe("msg-5");
+  expect(trimmed.at(-1)?.content).toBe("msg-14");
+
+  const huge = [
+    { role: "user" as const, content: "a".repeat(8_000) },
+    { role: "assistant" as const, content: "b".repeat(8_000) },
+    { role: "user" as const, content: "latest" },
+  ];
+  expect(trimAssistantHistory(huge)).toEqual([
+    { role: "assistant", content: "b".repeat(8_000) },
+    { role: "user", content: "latest" },
+  ]);
+});
+
+test("askStream emits incremental deltas, validates citations, tracks modelFirstTokenMs, and supports multi-turn history", async () => {
+  const seenInputs: Array<{
+    messages?: Array<{ role: "user" | "assistant"; content: string }>;
+    prompt: string;
+    requestId?: string;
+  }> = [];
+  const usageEvents: AssistantUsage[] = [];
+  const search: SearchService = {
+    async search(query) {
+      return {
+        query: query.q,
+        items: [hit],
+        total: 1,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+  };
+
+  const assistant = createAssistantService({
+    search,
+    model: "mlx-vlm:gemma-stream",
+    onUsage: (u) => usageEvents.push(u),
+    streamGenerate: async function* (input) {
+      seenInputs.push({
+        ...(input.messages ? { messages: input.messages } : {}),
+        prompt: input.prompt,
+        ...(input.requestId ? { requestId: input.requestId } : {}),
+      });
+      await Bun.sleep(15);
+      yield {
+        event: "response.output_text.delta",
+        data: {
+          id: "s1",
+          delta: "高带宽内存 ",
+          receivedAtMs: performance.now(),
+        },
+      };
+      yield {
+        event: "response.output_text.delta",
+        data: {
+          id: "s1",
+          delta: "使用堆叠 DRAM [1]。",
+          receivedAtMs: performance.now(),
+        },
+      };
+      yield {
+        event: "response.completed",
+        data: {
+          id: "s1",
+          requestId: input.requestId ?? "s1",
+          provider: "mlx-vlm",
+          model: "gemma-stream",
+          text: "高带宽内存 使用堆叠 DRAM [1]。",
+          stopReason: "stop",
+          usage: { inputTokens: 14, outputTokens: 9, totalTokens: 23 },
+        },
+      };
+    },
+  });
+
+  const events: AssistantServiceStreamEvent[] = [];
+  for await (const event of assistant.askStream("它的结构是什么？", {
+    requestId: "req-stream-1",
+    history: [
+      { role: "user", content: "什么是 HBM？" },
+      { role: "assistant", content: "HBM 是高带宽内存 [1]。" },
+    ],
+  })) {
+    events.push(event);
+  }
+
+  expect(events.map((e) => e.event)).toEqual([
+    "response.created",
+    "citations",
+    "response.output_text.delta",
+    "response.output_text.delta",
+    "citations",
+    "response.completed",
+  ]);
+  expect(events[1]).toMatchObject({
+    event: "citations",
+    data: { grounded: true, validated: false },
+  });
+  expect(events[4]).toMatchObject({
+    event: "citations",
+    data: { grounded: true, validated: true, referenced: [1] },
+  });
+  const completed = events[5];
+  expect(completed?.event).toBe("response.completed");
+  if (completed?.event === "response.completed") {
+    expect(completed.data.metrics.modelFirstTokenMs).toBeGreaterThanOrEqual(10);
+    expect(completed.data.citationValidation?.valid).toBe(true);
+    expect(completed.data.usage?.totalTokens).toBe(23);
+  }
+  expect(seenInputs[0]?.messages).toHaveLength(3);
+  expect(seenInputs[0]?.messages?.[0]).toEqual({
+    role: "user",
+    content: "什么是 HBM？",
+  });
+  expect(usageEvents[0]?.citationValid).toBe(true);
+});
+
+test("askStream fails closed on invalid citations and isolates concurrent callers", async () => {
+  const search: SearchService = {
+    async search(query) {
+      return {
+        query: query.q,
+        items: [
+          {
+            ...hit,
+            title: `Record for ${query.q}`,
+            summary: `Summary for ${query.q}`,
+          },
+        ],
+        total: 1,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+  };
+
+  const invalidAssistant = createAssistantService({
+    search,
+    streamGenerate: async function* () {
+      yield {
+        event: "response.output_text.delta",
+        data: {
+          id: "inv1",
+          delta: "Out of range [9].",
+          receivedAtMs: performance.now(),
+        },
+      };
+      yield {
+        event: "response.completed",
+        data: {
+          id: "inv1",
+          requestId: "inv1",
+          provider: "mlx-vlm",
+          model: "gemma",
+          text: "Out of range [9].",
+          stopReason: "stop",
+          usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
+        },
+      };
+    },
+  });
+  const invalidEvents: AssistantServiceStreamEvent[] = [];
+  for await (const event of invalidAssistant.askStream("HBM")) {
+    invalidEvents.push(event);
+  }
+  expect(invalidEvents.at(-1)).toMatchObject({
+    event: "response.failed",
+    data: { code: "AI_CITATIONS_INVALID", retryable: false },
+  });
+
+  // 8-way concurrent stream isolation
+  const concurrentAssistant = createAssistantService({
+    search,
+    optimizeLocal: true,
+    streamGenerate: async function* (input) {
+      const id = input.requestId ?? "unknown";
+      for (let part = 0; part < 4; part++) {
+        await Bun.sleep(Math.floor(Math.random() * 8));
+        yield {
+          event: "response.output_text.delta",
+          data: {
+            id,
+            delta: `${id}-p${part} `,
+            receivedAtMs: performance.now(),
+          },
+        };
+      }
+      yield {
+        event: "response.completed",
+        data: {
+          id,
+          requestId: id,
+          provider: "mlx-vlm",
+          model: "gemma",
+          text: `${id}-p0 ${id}-p1 ${id}-p2 ${id}-p3 [1]`,
+          stopReason: "stop",
+          usage: { inputTokens: 2, outputTokens: 4, totalTokens: 6 },
+        },
+      };
+    },
+  });
+
+  const runs = await Promise.all(
+    Array.from({ length: 8 }, async (_, idx) => {
+      const reqId = `user-${idx}`;
+      const deltas: string[] = [];
+      let completedAnswer = "";
+      for await (const event of concurrentAssistant.askStream("What is HBM?", {
+        requestId: reqId,
+      })) {
+        if (event.event === "response.output_text.delta") {
+          deltas.push(event.data.delta);
+        }
+        if (event.event === "response.completed") {
+          completedAnswer = event.data.answer;
+        }
+      }
+      return { reqId, deltas: deltas.join(""), completedAnswer };
+    }),
+  );
+
+  for (const run of runs) {
+    expect(run.deltas).toBe(
+      `${run.reqId}-p0 ${run.reqId}-p1 ${run.reqId}-p2 ${run.reqId}-p3 `,
+    );
+    expect(run.completedAnswer).toBe(
+      `${run.reqId}-p0 ${run.reqId}-p1 ${run.reqId}-p2 ${run.reqId}-p3 [1]`,
+    );
+  }
+});
+
+test("askStream emits response.cancelled on abort and response.failed on timeout", async () => {
+  const search: SearchService = {
+    async search(query) {
+      return {
+        query: query.q,
+        items: [hit],
+        total: 1,
+        limit: query.limit,
+        offset: query.offset,
+      };
+    },
+  };
+  let upstreamAborted = false;
+  const cancellingAssistant = createAssistantService({
+    search,
+    streamGenerate: async function* (input) {
+      input.signal?.addEventListener("abort", () => {
+        upstreamAborted = true;
+      });
+      yield {
+        event: "response.output_text.delta",
+        data: { id: "c1", delta: "first ", receivedAtMs: performance.now() },
+      };
+      await Bun.sleep(50);
+      if (input.signal?.aborted) {
+        throw new MatrixAgentError(499, "REQUEST_ABORTED", "aborted");
+      }
+    },
+  });
+  const ctrl = new AbortController();
+  const cancelledEvents: AssistantServiceStreamEvent[] = [];
+  for await (const event of cancellingAssistant.askStream("HBM", {
+    signal: ctrl.signal,
+  })) {
+    cancelledEvents.push(event);
+    if (event.event === "response.output_text.delta") {
+      ctrl.abort();
+    }
+  }
+  expect(cancelledEvents.at(-1)?.event).toBe("response.cancelled");
+  expect(upstreamAborted).toBe(true);
+
+  const timeoutAssistant = createAssistantService({
+    search,
+    streamGenerate: () => ({
+      [Symbol.asyncIterator]: () => ({
+        async next() {
+          throw new MatrixAgentError(504, "GATEWAY_TIMEOUT", "timed out");
+        },
+      }),
+    }),
+  });
+  const timeoutEvents: AssistantServiceStreamEvent[] = [];
+  for await (const event of timeoutAssistant.askStream("HBM")) {
+    timeoutEvents.push(event);
+  }
+  expect(timeoutEvents.at(-1)).toMatchObject({
+    event: "response.failed",
+    data: { code: "AI_TIMEOUT", retryable: true },
+  });
 });

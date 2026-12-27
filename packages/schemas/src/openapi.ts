@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   ApiErrorResponse,
   AssistantAnswer,
+  AssistantHistoryMessage,
   AssistantQuestion,
   AuthActorResponse,
   CatalogBenchmarkItem,
@@ -112,6 +113,7 @@ export function buildOpenApiDocument() {
         SearchResponse: toSchema(SearchResponse),
         JobRunListResponse: toSchema(JobRunListResponse),
         SemanticSearchResponse: toSchema(SemanticSearchResponse),
+        AssistantHistoryMessage: toSchema(AssistantHistoryMessage),
         AssistantQuestion: toSchema(AssistantQuestion),
         AssistantAnswer: toSchema(AssistantAnswer),
         SystemStatusResponse: toSchema(SystemStatusResponse),
@@ -811,6 +813,57 @@ export function buildOpenApiDocument() {
             "400": { description: "Validation error" },
             "503": { description: "AI assistant unavailable" },
             "504": { description: "AI assistant request timed out" },
+          },
+        },
+      },
+      "/api/v1/assistant/stream": {
+        post: {
+          summary:
+            "Stream a grounded assistant answer over Server-Sent Events (SSE)",
+          description:
+            "Streams response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/AssistantQuestion" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description:
+                "SSE stream emitting response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
+              content: {
+                "text/event-stream": {
+                  schema: { type: "string" },
+                },
+              },
+            },
+            "400": {
+              description: "Validation error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "429": {
+              description: "Rate limited",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "503": {
+              description: "AI assistant unavailable",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
           },
         },
       },

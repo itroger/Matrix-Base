@@ -1,37 +1,11 @@
 "use client";
 
-import {
-  type AssistantAnswer,
-  AssistantAnswer as AssistantAnswerSchema,
-} from "@matrixbase/schemas";
-import { Badge } from "@matrixbase/ui/components/badge";
-import { useMutation } from "@tanstack/react-query";
-import { ArrowUpRight, Loader2, RotateCcw, Sparkles, X } from "lucide-react";
-import Link from "next/link";
+import { RotateCcw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { ApiClientError } from "../lib/api-mutator";
-import { getApiV1Search, postApiV1Assistant } from "../lib/generated/api";
+import { useAssistantChat } from "../lib/use-assistant-chat";
 import { AssistantComposer } from "./assistant-composer";
-import { AssistantMarkdown } from "./assistant-markdown";
-
-class AssistantRequestError extends Error {
-  readonly status: number;
-  readonly code?: string;
-  constructor(message: string, status: number, code?: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-interface ChatMessage {
-  id: string;
-  role: "user" | "assistant" | "error";
-  content: string;
-  citations?: AssistantAnswer["citations"];
-  errorTitle?: string;
-}
+import { AssistantMessageList } from "./assistant-message-list";
 
 interface AssistantDrawerProps {
   open: boolean;
@@ -41,60 +15,18 @@ interface AssistantDrawerProps {
 export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
   const t = useTranslations("Assistant");
   const tNav = useTranslations("Nav");
-  const tSearch = useTranslations("Search");
 
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-
-  const mutation = useMutation({
-    mutationFn: async (question: string) => {
-      try {
-        const body = await postApiV1Assistant({ question });
-        const parsed = AssistantAnswerSchema.safeParse(body);
-        if (!parsed.success) {
-          throw new AssistantRequestError("Unexpected assistant response", 200);
-        }
-        return parsed.data;
-      } catch (error) {
-        if (error instanceof ApiClientError) {
-          throw new AssistantRequestError(
-            error.message,
-            error.status,
-            error.info?.error?.code,
-          );
-        }
-        throw error;
-      }
-    },
-    onSuccess: (data) => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-assistant`,
-          role: "assistant",
-          content: data.answer,
-          citations: data.citations,
-        },
-      ]);
-    },
-    onError: (error) => {
-      const isUnavailable =
-        error instanceof AssistantRequestError &&
-        error.status === 503 &&
-        error.code === "AI_UNAVAILABLE";
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-error`,
-          role: "error",
-          errorTitle: isUnavailable ? t("unavailableTitle") : t("errorTitle"),
-          content: isUnavailable ? t("unavailableBody") : t("errorBody"),
-        },
-      ]);
-    },
-  });
+  const {
+    messages,
+    isStreaming,
+    sendMessage,
+    stopGenerating,
+    regenerate,
+    resetConversation,
+  } = useAssistantChat();
 
   useEffect(() => {
     if (!open) return;
@@ -111,47 +43,25 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
     };
   }, [open, onClose]);
 
-  const [preview, setPreview] = useState<AssistantAnswer["citations"]>([]);
-  const pendingQuestion = mutation.isPending ? mutation.variables : undefined;
+  const lastMessage = messages.at(-1);
+  const lastContentLength = lastMessage?.content.length ?? 0;
   useEffect(() => {
-    if (mutation.isError) return;
-    setPreview([]);
-    if (!pendingQuestion || !open) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await getApiV1Search(
-          { q: pendingQuestion.slice(0, 200), limit: 2, offset: 0 },
-          { signal: controller.signal },
-        );
-        if (!controller.signal.aborted) setPreview(result.items);
-      } catch {
-        // A preview failure must not interrupt the assistant request.
-      }
-    }, 500);
-    return () => {
-      window.clearTimeout(timer);
-      controller.abort();
-    };
-  }, [pendingQuestion, open, mutation.isError]);
-
-  useEffect(() => {
-    if (!scrollRef.current) return;
-    if (messages.length === 0 && !mutation.isPending && preview.length === 0) {
-      return;
+    const container = scrollRef.current;
+    if (!container || messages.length === 0) return;
+    if (lastContentLength < 0) return;
+    const nearBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight <
+      140;
+    if (nearBottom || lastMessage?.role === "user") {
+      container.scrollTop = container.scrollHeight;
     }
-    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [messages.length, mutation.isPending, preview.length]);
+  }, [messages.length, lastContentLength, lastMessage?.role]);
 
   function sendQuestion(raw: string) {
     const trimmed = raw.trim();
-    if (!trimmed || mutation.isPending) return;
-    setMessages((prev) => [
-      ...prev,
-      { id: `${Date.now()}-user`, role: "user", content: trimmed },
-    ]);
+    if (!trimmed || isStreaming) return;
+    sendMessage(trimmed);
     setInput("");
-    mutation.mutate(trimmed);
   }
 
   if (!open) return null;
@@ -221,11 +131,9 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
           {messages.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setMessages([]);
-                mutation.reset();
-              }}
-              title="Reset"
+              onClick={resetConversation}
+              aria-label={t("newChat")}
+              title={t("newChat")}
               className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <RotateCcw size={14} aria-hidden="true" />
@@ -304,139 +212,30 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
             value={input}
             onChange={setInput}
             onSubmit={() => sendQuestion(input)}
-            isPending={mutation.isPending}
+            onStop={stopGenerating}
+            isPending={isStreaming}
             placeholder={t("placeholder")}
+            minLength={3}
+            minLengthHint={t("minLengthHint", { min: 3 })}
             submitLabel={t("submit")}
             submittingLabel={t("submitting")}
+            stopLabel={t("stop")}
             ariaLabel={t("inputLabel")}
             inputRef={inputRef}
           />
         </div>
       ) : (
         <>
-          {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-5">
-            <div className="space-y-5">
-              {messages.map((msg) => {
-                if (msg.role === "user") {
-                  return (
-                    <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-foreground px-3.5 py-2.5 text-sm leading-relaxed text-background">
-                        {msg.content}
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (msg.role === "error") {
-                  return (
-                    <div
-                      key={msg.id}
-                      className="rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-xs"
-                    >
-                      {msg.errorTitle && (
-                        <p className="font-semibold text-destructive">
-                          {msg.errorTitle}
-                        </p>
-                      )}
-                      <p className="mt-1 text-muted-foreground">
-                        {msg.content}
-                      </p>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={msg.id} className="space-y-3">
-                    <div className="flex items-start gap-2.5">
-                      <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-secondary text-foreground">
-                        <Sparkles size={12} aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0 flex-1 space-y-3">
-                        <AssistantMarkdown>{msg.content}</AssistantMarkdown>
-                        {msg.citations && msg.citations.length > 0 && (
-                          <div className="space-y-1.5 pt-1">
-                            <p className="text-[11px] font-medium text-muted-foreground">
-                              {t("citationsTitle")}
-                            </p>
-                            <ul className="space-y-1.5">
-                              {msg.citations.map((citation, index) => (
-                                <li
-                                  key={`${citation.type}:${citation.recordId}`}
-                                >
-                                  <Link
-                                    href={citation.href}
-                                    onClick={onClose}
-                                    className="group flex items-start justify-between gap-2 rounded-lg border border-border bg-secondary/40 p-2.5 transition-colors hover:bg-secondary"
-                                  >
-                                    <div className="min-w-0">
-                                      <div className="flex items-center gap-1.5">
-                                        <Badge
-                                          variant="secondary"
-                                          className="h-4 px-1.5 text-[10px]"
-                                        >
-                                          [{index + 1}]{" "}
-                                          {tSearch(`types.${citation.type}`)}
-                                        </Badge>
-                                        <span className="truncate text-[11px] text-muted-foreground">
-                                          {citation.subtitle}
-                                        </span>
-                                      </div>
-                                      <p className="mt-1 truncate text-xs font-medium text-foreground">
-                                        {citation.title}
-                                      </p>
-                                    </div>
-                                    <ArrowUpRight
-                                      size={13}
-                                      aria-hidden="true"
-                                      className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
-                                    />
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {(mutation.isPending || mutation.isError) &&
-                preview.length > 0 && (
-                  <div className="space-y-2 text-sm" aria-live="polite">
-                    <p className="text-xs text-muted-foreground">
-                      {t(mutation.isError ? "previewFallback" : "previewTitle")}
-                    </p>
-                    {preview.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={onClose}
-                        className="block rounded-lg border p-3 hover:bg-accent"
-                      >
-                        <span className="font-medium">{item.title}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {item.subtitle}
-                        </span>
-                        <span className="line-clamp-2">{item.summary}</span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              {mutation.isPending && (
-                <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-md border border-border bg-secondary text-foreground">
-                    <Loader2 size={12} className="animate-spin" />
-                  </div>
-                  <span>{t("submitting")}</span>
-                </div>
-              )}
-            </div>
+            <AssistantMessageList
+              messages={messages}
+              isStreaming={isStreaming}
+              variant="compact"
+              onRegenerate={regenerate}
+              onNavigate={onClose}
+            />
           </div>
 
-          {/* Sticky Composer */}
           <div
             className="shrink-0 bg-background px-4 pt-2 pb-4"
             style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
@@ -446,10 +245,14 @@ export function AssistantDrawer({ open, onClose }: AssistantDrawerProps) {
               value={input}
               onChange={setInput}
               onSubmit={() => sendQuestion(input)}
-              isPending={mutation.isPending}
+              onStop={stopGenerating}
+              isPending={isStreaming}
               placeholder={t("placeholder")}
+              minLength={3}
+              minLengthHint={t("minLengthHint", { min: 3 })}
               submitLabel={t("submit")}
               submittingLabel={t("submitting")}
+              stopLabel={t("stop")}
               ariaLabel={t("inputLabel")}
               inputRef={inputRef}
             />

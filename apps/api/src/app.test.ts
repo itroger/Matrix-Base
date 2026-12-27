@@ -511,6 +511,7 @@ test("semantic search and assistant endpoints validate and delegate", async () =
   };
   const questions: string[] = [];
   const assistant: AssistantService = {
+    configured: true,
     async ask(question) {
       questions.push(question);
       return {
@@ -527,6 +528,19 @@ test("semantic search and assistant endpoints validate and delegate", async () =
           },
         ],
         grounded: true,
+      };
+    },
+    async *askStream() {
+      yield {
+        event: "response.completed",
+        data: {
+          id: "resp-1",
+          requestId: "req-1",
+          answer: "Grounded answer [1]",
+          citations: [],
+          grounded: true,
+          metrics: { retrievalMs: 1, totalDurationMs: 2 },
+        },
       };
     },
   };
@@ -828,4 +842,297 @@ test("catalog quality endpoint fails closed when unconfigured and returns a vali
   const body = await response.json();
   expect(CatalogQualityReport.safeParse(body).success).toBe(true);
   expect(body).toMatchObject({ published: { gpus: 1 } });
+});
+
+function parseSseFrames(raw: string): Array<{ event: string; data: unknown }> {
+  const frames: Array<{ event: string; data: unknown }> = [];
+  for (const block of raw.split("\n\n")) {
+    const trimmed = block.trim();
+    if (!trimmed) continue;
+    let event = "message";
+    const dataLines: string[] = [];
+    for (const line of trimmed.split("\n")) {
+      if (line.startsWith(":")) continue;
+      if (line.startsWith("event:")) event = line.slice(6).trim();
+      else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+    }
+    if (dataLines.length > 0) {
+      frames.push({ event, data: JSON.parse(dataLines.join("\n")) });
+    }
+  }
+  return frames;
+}
+
+test("POST /api/v1/assistant/stream emits SSE events, anti-buffering headers, metrics, and pre-stream errors", async () => {
+  const hit = {
+    type: "hardware" as const,
+    recordId: crypto.randomUUID(),
+    slug: "nvidia-b200-sxm",
+    title: "NVIDIA B200 SXM",
+    subtitle: "NVIDIA · Blackwell",
+    summary: "180 GB HBM3e",
+    href: "/hardware/nvidia-b200-sxm",
+  };
+  let receivedHistoryLen = -1;
+  const streamApp = createApp(async () => true, {
+    rateLimit: { enabled: false },
+    assistant: {
+      configured: true,
+      async ask() {
+        throw new Error("not used");
+      },
+      async *askStream(_question, opts) {
+        receivedHistoryLen = opts?.history?.length ?? 0;
+        const reqId = opts?.requestId ?? "req-sse";
+        yield {
+          event: "response.created",
+          data: {
+            id: "resp-sse",
+            requestId: reqId,
+            model: "mlx-vlm:gemma",
+            createdAt: new Date().toISOString(),
+          },
+        };
+        yield {
+          event: "citations",
+          data: {
+            requestId: reqId,
+            citations: [hit],
+            grounded: true,
+            validated: false,
+          },
+        };
+        yield {
+          event: "response.output_text.delta",
+          data: { id: "resp-sse", requestId: reqId, delta: "180 GB " },
+          gatewayReceivedAtMs: performance.now(),
+        };
+        yield {
+          event: "response.output_text.delta",
+          data: { id: "resp-sse", requestId: reqId, delta: "HBM3e [1]." },
+          gatewayReceivedAtMs: performance.now(),
+        };
+        yield {
+          event: "citations",
+          data: {
+            requestId: reqId,
+            citations: [hit],
+            grounded: true,
+            validated: true,
+            referenced: [1],
+          },
+        };
+        yield {
+          event: "response.completed",
+          data: {
+            id: "resp-sse",
+            requestId: reqId,
+            answer: "180 GB HBM3e [1].",
+            citations: [hit],
+            grounded: true,
+            citationValidation: { valid: true, referenced: [1], invalid: [] },
+            metrics: {
+              retrievalMs: 5,
+              modelFirstTokenMs: 42,
+              totalDurationMs: 65,
+            },
+          },
+        };
+      },
+    },
+  });
+
+  // OpenAPI includes /api/v1/assistant/stream
+  const spec = (await (
+    await streamApp.request("/api/v1/openapi.json")
+  ).json()) as {
+    paths: Record<string, unknown>;
+  };
+  expect(spec.paths["/api/v1/assistant/stream"]).toBeDefined();
+
+  // Pre-stream 400 / 503
+  expect(
+    (
+      await streamApp.request("/api/v1/assistant/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: "x" }),
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await app.request("/api/v1/assistant/stream", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ question: "What is B200?" }),
+      })
+    ).status,
+  ).toBe(503);
+
+  const res = await streamApp.request("/api/v1/assistant/stream", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-request-id": "req-stream-test-1",
+    },
+    body: JSON.stringify({
+      question: "What memory does B200 have?",
+      history: [{ role: "user", content: "Tell me about B200" }],
+    }),
+  });
+  expect(res.status).toBe(200);
+  expect(res.headers.get("content-type")).toContain("text/event-stream");
+  expect(res.headers.get("cache-control")).toBe("no-cache, no-transform");
+  expect(res.headers.get("x-accel-buffering")).toBe("no");
+  expect(res.headers.get("x-request-id")).toBe("req-stream-test-1");
+  expect(receivedHistoryLen).toBe(1);
+
+  const frames = parseSseFrames(await res.text());
+  expect(frames.map((f) => f.event)).toEqual([
+    "response.created",
+    "citations",
+    "response.output_text.delta",
+    "response.output_text.delta",
+    "citations",
+    "response.completed",
+  ]);
+  const completed = frames.at(-1)?.data as {
+    metrics: { baseFirstDeltaForwardMs?: number; modelFirstTokenMs?: number };
+  };
+  expect(completed.metrics.modelFirstTokenMs).toBe(42);
+  expect(typeof completed.metrics.baseFirstDeltaForwardMs).toBe("number");
+  expect(completed.metrics.baseFirstDeltaForwardMs ?? 999).toBeLessThan(100);
+});
+
+test("POST /api/v1/assistant/stream propagates disconnect abort, enforces timeout, and shares assistant rate limit", async () => {
+  let upstreamAborted = false;
+  const liveApp = createApp(async () => true, {
+    rateLimit: { enabled: false },
+    assistant: {
+      configured: true,
+      async ask() {
+        throw new Error("not used");
+      },
+      async *askStream(_question, opts) {
+        opts?.signal?.addEventListener("abort", () => {
+          upstreamAborted = true;
+        });
+        yield {
+          event: "response.output_text.delta",
+          data: { id: "d1", requestId: opts?.requestId ?? "d1", delta: "hi " },
+          gatewayReceivedAtMs: performance.now(),
+        };
+        await Bun.sleep(5_000);
+      },
+    },
+  });
+
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: liveApp.fetch,
+  });
+  try {
+    const controller = new AbortController();
+    const res = await fetch(`${server.url.href}api/v1/assistant/stream`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question: "Wait forever please?" }),
+      signal: controller.signal,
+    });
+    expect(res.status).toBe(200);
+    const reader = res.body?.getReader();
+    expect(reader).toBeDefined();
+    await reader?.read();
+    const abortStart = performance.now();
+    controller.abort();
+    await reader?.cancel().catch(() => undefined);
+    await Bun.sleep(80);
+    expect(upstreamAborted).toBe(true);
+    expect(performance.now() - abortStart).toBeLessThan(1_000);
+  } finally {
+    server.stop(true);
+  }
+
+  // Stream timeout emits response.failed with AI_TIMEOUT
+  const timeoutApp = createApp(async () => true, {
+    requestTimeoutMs: 40,
+    rateLimit: { enabled: false },
+    assistant: {
+      configured: true,
+      async ask() {
+        throw new Error("not used");
+      },
+      async *askStream(_question, opts) {
+        yield {
+          event: "response.output_text.delta",
+          data: {
+            id: "t1",
+            requestId: opts?.requestId ?? "t1",
+            delta: "start",
+          },
+          gatewayReceivedAtMs: performance.now(),
+        };
+        await new Promise((resolve) => {
+          const timer = setTimeout(resolve, 2_000);
+          opts?.signal?.addEventListener(
+            "abort",
+            () => {
+              clearTimeout(timer);
+              resolve(undefined);
+            },
+            { once: true },
+          );
+        });
+      },
+    },
+  });
+  const timeoutRes = await timeoutApp.request("/api/v1/assistant/stream", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "Timeout test question" }),
+  });
+  const timeoutFrames = parseSseFrames(await timeoutRes.text());
+  expect(timeoutFrames.at(-1)).toMatchObject({
+    event: "response.failed",
+    data: { code: "AI_TIMEOUT", retryable: true },
+  });
+
+  // Rate limit applies assistantLimiter to /api/v1/assistant/stream
+  const limitedApp = createApp(async () => true, {
+    rateLimit: { enabled: true, assistantMax: 1, globalMax: 10 },
+    assistant: {
+      configured: true,
+      async ask() {
+        throw new Error("not used");
+      },
+      async *askStream(_question, opts) {
+        yield {
+          event: "response.completed",
+          data: {
+            id: "rl1",
+            requestId: opts?.requestId ?? "rl1",
+            answer: "ok [1]",
+            citations: [],
+            grounded: true,
+            metrics: { retrievalMs: 0, totalDurationMs: 1 },
+          },
+        };
+      },
+    },
+  });
+  const first = await limitedApp.request("/api/v1/assistant/stream", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "First question" }),
+  });
+  expect(first.status).toBe(200);
+  await first.text();
+  const second = await limitedApp.request("/api/v1/assistant/stream", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "Second question" }),
+  });
+  expect(second.status).toBe(429);
 });

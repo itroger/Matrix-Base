@@ -128,6 +128,7 @@ function createContractGatewayServer(options: {
         const body = (await req.json()) as {
           provider?: string;
           model: string;
+          stream?: boolean;
         };
         if (body.provider === "openai-codex") {
           return Response.json(
@@ -155,6 +156,29 @@ function createContractGatewayServer(options: {
             },
             { status: 404, headers: { "X-Request-Id": reqId } },
           );
+        }
+        if (body.stream) {
+          const encoder = new TextEncoder();
+          const sse =
+            `event: response.created\ndata: ${JSON.stringify({ id: "resp-contract-sse", requestId: reqId, provider: body.provider, model: body.model })}\n\n` +
+            `event: response.delta\ndata: ${JSON.stringify({ id: "resp-contract-sse", delta: "NVIDIA B200 SXM features " })}\n\n` +
+            `event: response.delta\ndata: ${JSON.stringify({ id: "resp-contract-sse", delta: "180 GB HBM3e [1]." })}\n\n` +
+            `event: response.completed\ndata: ${JSON.stringify({
+              id: "resp-contract-sse",
+              requestId: reqId,
+              provider: body.provider,
+              model: body.model,
+              text: "NVIDIA B200 SXM features 180 GB HBM3e [1].",
+              stopReason: "stop",
+              usage: { inputTokens: 20, outputTokens: 10, totalTokens: 30 },
+            })}\n\n`;
+          return new Response(encoder.encode(sse), {
+            status: 200,
+            headers: {
+              "Content-Type": "text/event-stream; charset=utf-8",
+              "X-Request-Id": reqId,
+            },
+          });
         }
         return Response.json(
           {
@@ -361,6 +385,25 @@ test("Gateway contract covers all 8 API acceptance criteria end-to-end", async (
     });
     expect(answer.grounded).toBe(true);
     expect(answer.citations).toHaveLength(1);
+
+    // 7c. Streaming SSE through MatrixAgentClient.streamResponse and assistant.askStream
+    const streamDeltas: string[] = [];
+    let streamCompleted = false;
+    for await (const event of assistant.askStream("B200 memory?", {
+      requestId: "contract-stream-1",
+    })) {
+      if (event.event === "response.output_text.delta") {
+        streamDeltas.push(event.data.delta);
+      }
+      if (event.event === "response.completed") {
+        streamCompleted = true;
+        expect(event.data.citationValidation?.valid).toBe(true);
+      }
+    }
+    expect(streamDeltas.join("")).toBe(
+      "NVIDIA B200 SXM features 180 GB HBM3e [1].",
+    );
+    expect(streamCompleted).toBe(true);
 
     const embProvider = createEmbeddingProviderFromEnv(
       {

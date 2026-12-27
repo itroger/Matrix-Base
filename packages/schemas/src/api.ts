@@ -392,8 +392,15 @@ export const SemanticSearchResponse = z.strictObject({
 });
 export type SemanticSearchResponse = z.infer<typeof SemanticSearchResponse>;
 
+export const AssistantHistoryMessage = z.strictObject({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(4000),
+});
+export type AssistantHistoryMessage = z.infer<typeof AssistantHistoryMessage>;
+
 export const AssistantQuestion = z.strictObject({
   question: z.string().trim().min(3).max(500),
+  history: z.array(AssistantHistoryMessage).max(20).optional(),
 });
 export type AssistantQuestion = z.infer<typeof AssistantQuestion>;
 
@@ -403,6 +410,94 @@ export const AssistantAnswer = z.strictObject({
   grounded: z.boolean(),
 });
 export type AssistantAnswer = z.infer<typeof AssistantAnswer>;
+
+export const AssistantStreamMetrics = z.strictObject({
+  retrievalMs: z.number().nonnegative(),
+  modelFirstTokenMs: z.number().nonnegative().optional(),
+  baseFirstDeltaForwardMs: z.number().nonnegative().optional(),
+  totalDurationMs: z.number().nonnegative(),
+});
+export type AssistantStreamMetrics = z.infer<typeof AssistantStreamMetrics>;
+
+export const AssistantCitationValidation = z.strictObject({
+  valid: z.boolean(),
+  referenced: z.array(z.int().positive()),
+  invalid: z.array(z.int().nonnegative()),
+});
+export type AssistantCitationValidation = z.infer<
+  typeof AssistantCitationValidation
+>;
+
+export const AssistantStreamUsage = z.strictObject({
+  inputTokens: z.number().nonnegative().optional(),
+  outputTokens: z.number().nonnegative().optional(),
+  totalTokens: z.number().nonnegative().optional(),
+});
+export type AssistantStreamUsage = z.infer<typeof AssistantStreamUsage>;
+
+export const AssistantStreamCreatedEvent = z.strictObject({
+  id: name,
+  requestId: name,
+  model: name.optional(),
+  createdAt: instant,
+});
+export type AssistantStreamCreatedEvent = z.infer<
+  typeof AssistantStreamCreatedEvent
+>;
+
+export const AssistantStreamDeltaEvent = z.strictObject({
+  id: name,
+  requestId: name,
+  delta: z.string(),
+});
+export type AssistantStreamDeltaEvent = z.infer<
+  typeof AssistantStreamDeltaEvent
+>;
+
+export const AssistantStreamCitationsEvent = z.strictObject({
+  requestId: name,
+  citations: z.array(SearchHit),
+  grounded: z.boolean(),
+  validated: z.boolean(),
+  referenced: z.array(z.int().positive()).optional(),
+});
+export type AssistantStreamCitationsEvent = z.infer<
+  typeof AssistantStreamCitationsEvent
+>;
+
+export const AssistantStreamCompletedEvent = z.strictObject({
+  id: name,
+  requestId: name,
+  answer: z.string().trim().min(1),
+  citations: z.array(SearchHit),
+  grounded: z.boolean(),
+  citationValidation: AssistantCitationValidation.optional(),
+  usage: AssistantStreamUsage.optional(),
+  metrics: AssistantStreamMetrics,
+});
+export type AssistantStreamCompletedEvent = z.infer<
+  typeof AssistantStreamCompletedEvent
+>;
+
+export const AssistantStreamFailedEvent = z.strictObject({
+  id: name.optional(),
+  requestId: name,
+  code: name,
+  message: name,
+  retryable: z.boolean(),
+});
+export type AssistantStreamFailedEvent = z.infer<
+  typeof AssistantStreamFailedEvent
+>;
+
+export const AssistantStreamCancelledEvent = z.strictObject({
+  id: name.optional(),
+  requestId: name,
+  reason: name,
+});
+export type AssistantStreamCancelledEvent = z.infer<
+  typeof AssistantStreamCancelledEvent
+>;
 
 export const EvidenceArtifact = z.strictObject({
   id,

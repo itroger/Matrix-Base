@@ -218,9 +218,20 @@ const app = createApp(readinessProbe, {
     : {}),
 });
 const hostname = Bun.env.API_HOST ?? "127.0.0.1";
+const assistantTimeoutSec = Math.ceil(
+  Number(Bun.env.AI_ASSISTANT_TIMEOUT_MS || 180_000) / 1000,
+);
+const idleTimeout = Math.min(
+  255,
+  Math.max(
+    60,
+    Number.isFinite(assistantTimeoutSec) ? assistantTimeoutSec + 15 : 195,
+  ),
+);
 const server = Bun.serve({
   port,
   hostname,
+  idleTimeout,
   fetch: app.fetch,
 });
 console.log(`MatrixBase API listening at http://${hostname}:${port}`);

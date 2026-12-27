@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   createMatrixAgentClient,
   MatrixAgentError,
+  type MatrixAgentStreamEvent,
   mapMatrixAgentErrorToServiceError,
   parseExplicitModel,
   resolveMatrixAgentConfig,
@@ -648,6 +649,272 @@ test("health preserves structured error code on HTTP 500 and models reject misma
     const modelsErr = await client.listModels().catch((err: unknown) => err);
     expect(modelsErr).toBeInstanceOf(MatrixAgentError);
     expect((modelsErr as MatrixAgentError).code).toBe("INVALID_RESPONSE");
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("streamResponse parses SSE deltas, split UTF-8 Chinese, CRLF, errors, abort, timeout, and EOF", async () => {
+  let mode:
+    | "utf8-split"
+    | "output-text-delta"
+    | "cancelled"
+    | "failed"
+    | "pause"
+    | "eof"
+    | "http-401" = "utf8-split";
+  let upstreamAborted = false;
+
+  const encoder = new TextEncoder();
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const reqId = request.headers.get("x-request-id") ?? "fallback-req";
+      if (mode === "http-401") {
+        return Response.json(
+          {
+            error: {
+              code: "UNAUTHORIZED",
+              message: "bad token",
+              requestId: reqId,
+            },
+          },
+          { status: 401, headers: { "X-Request-Id": reqId } },
+        );
+      }
+      const stream = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          request.signal.addEventListener("abort", () => {
+            upstreamAborted = true;
+            try {
+              controller.close();
+            } catch {
+              // already closed
+            }
+          });
+          if (mode === "utf8-split") {
+            const full =
+              `event: response.created\r\n` +
+              `data: ${JSON.stringify({ id: "r1", requestId: reqId, provider: "mlx-vlm", model: "gemma" })}\r\n\r\n` +
+              `: keepalive\r\n\r\n` +
+              `event: response.delta\r\n` +
+              `data: ${JSON.stringify({ id: "r1", delta: "显存容量为 180 GB [1]。" })}\r\n\r\n` +
+              `event: response.completed\r\n` +
+              `data: ${JSON.stringify({
+                id: "r1",
+                requestId: reqId,
+                provider: "mlx-vlm",
+                model: "gemma",
+                text: "显存容量为 180 GB [1]。",
+                stopReason: "stop",
+                usage: { inputTokens: 8, outputTokens: 6, totalTokens: 14 },
+              })}\r\n\r\n`;
+            const bytes = encoder.encode(full);
+            // Cut every 3 bytes to guarantee multi-byte UTF-8 splits across chunks.
+            for (let i = 0; i < bytes.length; i += 3) {
+              controller.enqueue(bytes.slice(i, i + 3));
+            }
+            controller.close();
+            return;
+          }
+          if (mode === "output-text-delta") {
+            controller.enqueue(
+              encoder.encode(
+                `event: response.created\ndata: ${JSON.stringify({ id: "r2", provider: "mlx-vlm", model: "gemma" })}\n\n`,
+              ),
+            );
+            controller.enqueue(
+              encoder.encode(
+                `event: response.output_text.delta\ndata: ${JSON.stringify({ id: "r2", delta: "Hello " })}\n\n`,
+              ),
+            );
+            controller.enqueue(
+              encoder.encode(
+                `event: response.output_text.delta\ndata: ${JSON.stringify({ id: "r2", delta: "world [1]." })}\n\n`,
+              ),
+            );
+            controller.enqueue(
+              encoder.encode(
+                `event: response.completed\ndata: ${JSON.stringify({
+                  id: "r2",
+                  provider: "mlx-vlm",
+                  model: "gemma",
+                  text: "Hello world [1].",
+                  stopReason: "stop",
+                  usage: { inputTokens: 2, outputTokens: 3, totalTokens: 5 },
+                })}\n\n`,
+              ),
+            );
+            controller.close();
+            return;
+          }
+          if (mode === "cancelled") {
+            controller.enqueue(
+              encoder.encode(
+                `event: response.created\ndata: ${JSON.stringify({ id: "r3", requestId: reqId, provider: "mlx-vlm", model: "gemma" })}\n\n` +
+                  `event: response.error\ndata: ${JSON.stringify({ id: "r3", requestId: reqId, code: "CANCELLED", message: "cancelled" })}\n\n`,
+              ),
+            );
+            controller.close();
+            return;
+          }
+          if (mode === "failed") {
+            controller.enqueue(
+              encoder.encode(
+                `event: response.created\ndata: ${JSON.stringify({ id: "r4", requestId: reqId, provider: "mlx-vlm", model: "gemma" })}\n\n` +
+                  `event: response.error\ndata: ${JSON.stringify({ id: "r4", requestId: reqId, code: "GENERATION_FAILED", message: "boom" })}\n\n`,
+              ),
+            );
+            controller.close();
+            return;
+          }
+          if (mode === "eof") {
+            controller.enqueue(
+              encoder.encode(
+                `event: response.created\ndata: ${JSON.stringify({ id: "r5", requestId: reqId, provider: "mlx-vlm", model: "gemma" })}\n\n` +
+                  `event: response.delta\ndata: ${JSON.stringify({ id: "r5", delta: "partial" })}\n\n`,
+              ),
+            );
+            controller.close();
+            return;
+          }
+          if (mode === "pause") {
+            controller.enqueue(
+              encoder.encode(
+                `event: response.created\ndata: ${JSON.stringify({ id: "r6", requestId: reqId, provider: "mlx-vlm", model: "gemma" })}\n\n` +
+                  `event: response.delta\ndata: ${JSON.stringify({ id: "r6", delta: "first" })}\n\n`,
+              ),
+            );
+            // Keep open until aborted or timed out.
+            await Bun.sleep(5_000);
+          }
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "X-Request-Id": reqId,
+        },
+      });
+    },
+  });
+
+  try {
+    const client = createMatrixAgentClient({
+      baseUrl: server.url.href,
+      token: "gw-token-1234567890",
+    });
+
+    const collect = async (
+      opts?: Partial<Parameters<typeof client.streamResponse>[0]>,
+    ) => {
+      const events: MatrixAgentStreamEvent[] = [];
+      for await (const event of client.streamResponse({
+        provider: "mlx-vlm",
+        model: "gemma",
+        input: "test",
+        ...opts,
+      })) {
+        events.push(event);
+      }
+      return events;
+    };
+
+    // 1. Split UTF-8 Chinese + CRLF + keepalive
+    const utf8Events = await collect({ requestId: "req-utf8" });
+    expect(utf8Events.map((e) => e.event)).toEqual([
+      "response.created",
+      "response.output_text.delta",
+      "response.completed",
+    ]);
+    const delta = utf8Events[1];
+    expect(delta?.event).toBe("response.output_text.delta");
+    if (delta?.event === "response.output_text.delta") {
+      expect(delta.data.delta).toBe("显存容量为 180 GB [1]。");
+      expect(delta.data.delta).not.toContain("\uFFFD");
+      expect(delta.data.receivedAtMs).toBeGreaterThan(0);
+    }
+    expect(utf8Events[0]?.data).toMatchObject({ requestId: "req-utf8" });
+
+    // 2. response.output_text.delta normalization + header requestId fallback
+    mode = "output-text-delta";
+    const otdEvents = await collect({ requestId: "req-otd" });
+    expect(
+      otdEvents
+        .filter((e) => e.event === "response.output_text.delta")
+        .map((e) => e.data.delta)
+        .join(""),
+    ).toBe("Hello world [1].");
+    expect(otdEvents[0]?.data).toMatchObject({ requestId: "req-otd" });
+
+    // 3. CANCELLED -> response.cancelled
+    mode = "cancelled";
+    const cancelEvents = await collect();
+    expect(cancelEvents.at(-1)?.event).toBe("response.cancelled");
+
+    // 4. GENERATION_FAILED -> response.failed (retryable)
+    mode = "failed";
+    const failEvents = await collect();
+    expect(failEvents.at(-1)).toMatchObject({
+      event: "response.failed",
+      data: { code: "GENERATION_FAILED", retryable: true },
+    });
+
+    // 5. Premature EOF -> INVALID_RESPONSE
+    mode = "eof";
+    await expect(collect()).rejects.toMatchObject({
+      status: 502,
+      code: "INVALID_RESPONSE",
+      retryable: true,
+    });
+
+    // 6. Pre-stream HTTP 401 -> MatrixAgentError
+    mode = "http-401";
+    await expect(collect()).rejects.toMatchObject({
+      status: 401,
+      code: "UNAUTHORIZED",
+    });
+
+    // 7. Mid-stream caller abort propagates upstream quickly
+    mode = "pause";
+    upstreamAborted = false;
+    const abortCtrl = new AbortController();
+    const seenEvents: MatrixAgentStreamEvent[] = [];
+    const abortStart = performance.now();
+    const abortErr = await (async () => {
+      for await (const event of client.streamResponse({
+        provider: "mlx-vlm",
+        model: "gemma",
+        input: "wait",
+        signal: abortCtrl.signal,
+        timeoutMs: 5_000,
+      })) {
+        seenEvents.push(event);
+        if (event.event === "response.output_text.delta") {
+          abortCtrl.abort();
+        }
+      }
+    })().catch((err: unknown) => err);
+    expect(seenEvents.map((e) => e.event)).toEqual([
+      "response.created",
+      "response.output_text.delta",
+    ]);
+    expect(abortErr).toBeInstanceOf(MatrixAgentError);
+    expect((abortErr as MatrixAgentError).status).toBe(499);
+    expect((abortErr as MatrixAgentError).code).toBe("REQUEST_ABORTED");
+    expect(performance.now() - abortStart).toBeLessThan(1_000);
+    await Bun.sleep(30);
+    expect(upstreamAborted).toBe(true);
+
+    // 8. Stream timeout -> GATEWAY_TIMEOUT (504)
+    const timeoutErr = await collect({ timeoutMs: 40 }).catch(
+      (err: unknown) => err,
+    );
+    expect(timeoutErr).toBeInstanceOf(MatrixAgentError);
+    expect((timeoutErr as MatrixAgentError).status).toBe(504);
+    expect((timeoutErr as MatrixAgentError).code).toBe("GATEWAY_TIMEOUT");
   } finally {
     server.stop(true);
   }

@@ -222,6 +222,38 @@ async function runContractSuite(options: {
       console.log(
         `[PASS] POST /v1/responses + Assistant (${options.chatModel}, requestId=${askReqId}, tokens=${assistantUsage[0]?.totalTokens ?? 0})`,
       );
+
+      // 6b. Streaming SSE /v1/responses + askStream
+      const streamReqId = `gw-stream-${crypto.randomUUID().slice(0, 8)}`;
+      const streamedDeltas: string[] = [];
+      let streamCompleted = false;
+      let modelFirstTokenMs: number | undefined;
+      for await (const event of assistant.askStream(
+        "What memory capacity and bandwidth does NVIDIA B200 SXM have? Answer briefly with citation.",
+        { requestId: streamReqId },
+      )) {
+        if (event.event === "response.output_text.delta") {
+          streamedDeltas.push(event.data.delta);
+        }
+        if (event.event === "response.completed") {
+          streamCompleted = true;
+          modelFirstTokenMs = event.data.metrics.modelFirstTokenMs;
+          assert.equal(event.data.grounded, true);
+          assert.equal(event.data.citationValidation?.valid, true);
+        }
+      }
+      assert.equal(streamCompleted, true, "Streaming response must complete");
+      assert.ok(streamedDeltas.join("").length > 0, "Expected streamed deltas");
+      if (options.secretMarker) {
+        assert.equal(
+          streamedDeltas.join("").includes(options.secretMarker),
+          false,
+          "Personal identity marker must never leak in streamed gateway response",
+        );
+      }
+      console.log(
+        `[PASS] POST /v1/responses (stream=true) + askStream (${options.chatModel}, requestId=${streamReqId}, modelFirstTokenMs=${modelFirstTokenMs ?? "n/a"}, chunks=${streamedDeltas.length})`,
+      );
     }
   }
 

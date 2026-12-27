@@ -3465,6 +3465,23 @@
         "required": ["query", "items", "total", "limit", "offset"],
         "additionalProperties": false
       },
+      "AssistantHistoryMessage": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant"]
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": ["role", "content"],
+        "additionalProperties": false
+      },
       "AssistantQuestion": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -3473,6 +3490,26 @@
             "type": "string",
             "minLength": 3,
             "maxLength": 500
+          },
+          "history": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": ["user", "assistant"]
+                },
+                "content": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                }
+              },
+              "required": ["role", "content"],
+              "additionalProperties": false
+            }
           }
         },
         "required": ["question"],
@@ -4442,6 +4479,64 @@
           },
           "504": {
             "description": "AI assistant request timed out"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/stream": {
+      "post": {
+        "summary": "Stream a grounded assistant answer over Server-Sent Events (SSE)",
+        "description": "Streams response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantQuestion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE stream emitting response.created, citations, response.output_text.delta, response.completed, response.failed, and response.cancelled events.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI assistant unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
           }
         }
       }

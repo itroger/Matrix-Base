@@ -169,6 +169,76 @@ export type MatrixAgentEmbeddingCapabilities = z.infer<
 export type MatrixAgentModel = z.infer<typeof MatrixAgentModelSchema>;
 export type MatrixAgentModels = z.infer<typeof MatrixAgentModelsSchema>;
 
+const MatrixAgentStreamCreatedSchema = z.object({
+  id: z.string().min(1),
+  requestId: z.string().min(1).optional(),
+  provider: z.string().min(1),
+  model: z.string().min(1),
+});
+
+const MatrixAgentStreamDeltaSchema = z.object({
+  id: z.string().min(1),
+  delta: z.string(),
+});
+
+const MatrixAgentStreamErrorSchema = z.object({
+  id: z.string().min(1).optional(),
+  requestId: z.string().min(1).optional(),
+  code: z.string().min(1),
+  message: z.string(),
+  retryable: z.boolean().optional(),
+});
+
+const MatrixAgentStreamCancelledSchema = z.object({
+  id: z.string().min(1).optional(),
+  requestId: z.string().min(1).optional(),
+  code: z.string().min(1).optional(),
+  message: z.string().optional(),
+  reason: z.string().optional(),
+});
+
+export type MatrixAgentStreamEvent =
+  | {
+      event: "response.created";
+      data: {
+        id: string;
+        requestId: string;
+        provider: string;
+        model: string;
+      };
+    }
+  | {
+      event: "response.output_text.delta";
+      data: {
+        id: string;
+        delta: string;
+        receivedAtMs: number;
+      };
+    }
+  | {
+      event: "response.completed";
+      data: MatrixAgentResponse;
+    }
+  | {
+      event: "response.failed";
+      data: {
+        id: string;
+        requestId: string;
+        code: string;
+        message: string;
+        retryable: boolean;
+      };
+    }
+  | {
+      event: "response.cancelled";
+      data: {
+        id: string;
+        requestId: string;
+        code: string;
+        message: string;
+      };
+    };
+
 export interface MatrixAgentHealthCheck {
   reachable: boolean;
   ok: boolean;
@@ -242,10 +312,15 @@ export interface MatrixAgentClient {
   createResponse(
     input: MatrixAgentCreateResponseInput,
   ): Promise<MatrixAgentResponse>;
+  streamResponse(
+    input: MatrixAgentCreateResponseInput,
+  ): AsyncGenerator<MatrixAgentStreamEvent>;
   createEmbeddings(
     input: MatrixAgentCreateEmbeddingsInput,
   ): Promise<MatrixAgentEmbedding>;
 }
+
+const MAX_SSE_BUFFER_CHARS = 2 * 1024 * 1024;
 
 export function parseExplicitModel(raw: string): {
   provider: string;
@@ -843,6 +918,408 @@ export function createMatrixAgentClient(options: {
         ...parsed.data,
         ...(finalRequestId ? { requestId: finalRequestId } : {}),
       };
+    },
+
+    async *streamResponse(input) {
+      const requestId = resolveRequestId(input.requestId);
+      const body: Record<string, unknown> = {
+        ...(input.provider !== undefined ? { provider: input.provider } : {}),
+        model: input.model,
+        ...(input.system !== undefined ? { system: input.system } : {}),
+        ...(input.input !== undefined ? { input: input.input } : {}),
+        ...(input.messages !== undefined ? { messages: input.messages } : {}),
+        ...(input.maxOutputTokens !== undefined
+          ? { maxOutputTokens: input.maxOutputTokens }
+          : {}),
+        ...(input.temperature !== undefined
+          ? { temperature: input.temperature }
+          : {}),
+        stream: true,
+      };
+      const { signal, timeoutSignal } = createCombinedSignal({
+        timeoutMs: input.timeoutMs ?? 180_000,
+        ...(input.signal ? { signal: input.signal } : {}),
+      });
+      const headers = authHeaders(requestId, true);
+      headers.set("Accept", "text/event-stream");
+
+      let response: Response;
+      try {
+        response = await request(`${baseUrl}/v1/responses`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body),
+          redirect: "error",
+          signal,
+        });
+      } catch (error) {
+        throw classifyTransportError(
+          error,
+          input.signal,
+          timeoutSignal,
+          requestId,
+        );
+      }
+
+      const headerRequestId = readHeaderRequestId(response, requestId);
+      if (!response.ok) {
+        let payload: unknown = null;
+        try {
+          payload = await response.json();
+        } catch (error) {
+          if (input.signal?.aborted || timeoutSignal?.aborted) {
+            throw classifyTransportError(
+              error,
+              input.signal,
+              timeoutSignal,
+              headerRequestId,
+            );
+          }
+          payload = null;
+        }
+        throwParsedError(response, payload, headerRequestId);
+      }
+
+      const contentType = response.headers.get("content-type")?.toLowerCase();
+      if (!contentType?.includes("text/event-stream") || !response.body) {
+        throw new MatrixAgentError(
+          502,
+          "INVALID_RESPONSE",
+          "Matrix-Agent did not return an SSE stream",
+          {
+            ...(headerRequestId ? { requestId: headerRequestId } : {}),
+            retryable: false,
+          },
+        );
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      const onAbort = () => {
+        void reader.cancel().catch(() => undefined);
+      };
+      if (signal?.aborted) {
+        onAbort();
+      } else {
+        signal?.addEventListener("abort", onAbort, { once: true });
+      }
+
+      let buffer = "";
+      let currentEvent = "message";
+      let dataLines: string[] = [];
+      let frameDataChars = 0;
+      let streamDone = false;
+      let sawTerminal = false;
+      let lastId = headerRequestId ?? requestId;
+
+      const assertStreamBuffer = (length: number) => {
+        if (length > MAX_SSE_BUFFER_CHARS) {
+          throw new MatrixAgentError(
+            502,
+            "INVALID_RESPONSE",
+            "Matrix-Agent SSE stream exceeded maximum buffer size",
+            {
+              ...(headerRequestId ? { requestId: headerRequestId } : {}),
+              retryable: false,
+            },
+          );
+        }
+      };
+
+      const parseFrame = (
+        eventName: string,
+        rawData: string,
+      ): MatrixAgentStreamEvent | null => {
+        let parsedJson: unknown;
+        try {
+          parsedJson = JSON.parse(rawData);
+        } catch {
+          throw new MatrixAgentError(
+            502,
+            "INVALID_RESPONSE",
+            "Malformed JSON payload in Matrix-Agent SSE stream",
+            {
+              ...(headerRequestId ? { requestId: headerRequestId } : {}),
+              retryable: false,
+            },
+          );
+        }
+        if (eventName === "response.created") {
+          const parsed = MatrixAgentStreamCreatedSchema.safeParse(parsedJson);
+          if (!parsed.success) {
+            throw new MatrixAgentError(
+              502,
+              "INVALID_RESPONSE",
+              "Invalid response.created event from Matrix-Agent",
+              {
+                ...(headerRequestId ? { requestId: headerRequestId } : {}),
+                retryable: false,
+              },
+            );
+          }
+          lastId = parsed.data.id;
+          return {
+            event: "response.created",
+            data: {
+              id: parsed.data.id,
+              requestId: parsed.data.requestId ?? headerRequestId ?? requestId,
+              provider: parsed.data.provider,
+              model: parsed.data.model,
+            },
+          };
+        }
+        if (
+          eventName === "response.delta" ||
+          eventName === "response.output_text.delta"
+        ) {
+          const parsed = MatrixAgentStreamDeltaSchema.safeParse(parsedJson);
+          if (!parsed.success) {
+            throw new MatrixAgentError(
+              502,
+              "INVALID_RESPONSE",
+              "Invalid delta event from Matrix-Agent",
+              {
+                ...(headerRequestId ? { requestId: headerRequestId } : {}),
+                retryable: false,
+              },
+            );
+          }
+          lastId = parsed.data.id;
+          return {
+            event: "response.output_text.delta",
+            data: {
+              id: parsed.data.id,
+              delta: parsed.data.delta,
+              receivedAtMs: performance.now(),
+            },
+          };
+        }
+        if (eventName === "response.completed") {
+          const parsed = MatrixAgentResponseSchema.safeParse(parsedJson);
+          if (!parsed.success) {
+            throw new MatrixAgentError(
+              502,
+              "INVALID_RESPONSE",
+              "Invalid response.completed event from Matrix-Agent",
+              {
+                ...(headerRequestId ? { requestId: headerRequestId } : {}),
+                retryable: false,
+              },
+            );
+          }
+          lastId = parsed.data.id;
+          sawTerminal = true;
+          const finalRequestId =
+            parsed.data.requestId ?? headerRequestId ?? requestId;
+          return {
+            event: "response.completed",
+            data: {
+              ...parsed.data,
+              requestId: finalRequestId,
+            },
+          };
+        }
+        if (eventName === "response.cancelled") {
+          const parsed = MatrixAgentStreamCancelledSchema.safeParse(parsedJson);
+          if (!parsed.success) {
+            throw new MatrixAgentError(
+              502,
+              "INVALID_RESPONSE",
+              "Invalid response.cancelled event from Matrix-Agent",
+              {
+                ...(headerRequestId ? { requestId: headerRequestId } : {}),
+                retryable: false,
+              },
+            );
+          }
+          sawTerminal = true;
+          return {
+            event: "response.cancelled",
+            data: {
+              id: parsed.data.id ?? lastId,
+              requestId: parsed.data.requestId ?? headerRequestId ?? requestId,
+              code: parsed.data.code ?? "CANCELLED",
+              message:
+                parsed.data.message ??
+                parsed.data.reason ??
+                "Request cancelled",
+            },
+          };
+        }
+        if (eventName === "response.error" || eventName === "response.failed") {
+          const parsed = MatrixAgentStreamErrorSchema.safeParse(parsedJson);
+          if (!parsed.success) {
+            throw new MatrixAgentError(
+              502,
+              "INVALID_RESPONSE",
+              "Invalid error event from Matrix-Agent",
+              {
+                ...(headerRequestId ? { requestId: headerRequestId } : {}),
+                retryable: false,
+              },
+            );
+          }
+          sawTerminal = true;
+          const errRequestId =
+            parsed.data.requestId ?? headerRequestId ?? requestId;
+          const errId = parsed.data.id ?? lastId;
+          if (parsed.data.code === "CANCELLED") {
+            return {
+              event: "response.cancelled",
+              data: {
+                id: errId,
+                requestId: errRequestId,
+                code: parsed.data.code,
+                message: parsed.data.message,
+              },
+            };
+          }
+          return {
+            event: "response.failed",
+            data: {
+              id: errId,
+              requestId: errRequestId,
+              code: parsed.data.code,
+              message: parsed.data.message,
+              retryable:
+                parsed.data.retryable ??
+                RETRYABLE_MATRIX_AGENT_ERROR_CODES.has(parsed.data.code),
+            },
+          };
+        }
+        return null;
+      };
+
+      const dispatchBuffered = (): MatrixAgentStreamEvent | null => {
+        if (dataLines.length === 0) {
+          currentEvent = "message";
+          frameDataChars = 0;
+          return null;
+        }
+        const eventName = currentEvent;
+        const rawData = dataLines.join("\n");
+        currentEvent = "message";
+        dataLines = [];
+        frameDataChars = 0;
+        return parseFrame(eventName, rawData);
+      };
+
+      try {
+        while (true) {
+          let readResult: Awaited<ReturnType<typeof reader.read>>;
+          try {
+            readResult = await reader.read();
+          } catch (error) {
+            throw classifyTransportError(
+              error,
+              input.signal,
+              timeoutSignal,
+              headerRequestId,
+            );
+          }
+          if (readResult.done) {
+            streamDone = true;
+            buffer += decoder.decode();
+            assertStreamBuffer(buffer.length);
+            break;
+          }
+          buffer += decoder.decode(readResult.value, { stream: true });
+          assertStreamBuffer(buffer.length);
+
+          while (true) {
+            const newlineIdx = buffer.indexOf("\n");
+            if (newlineIdx === -1) break;
+            let line = buffer.slice(0, newlineIdx);
+            buffer = buffer.slice(newlineIdx + 1);
+            if (line.endsWith("\r")) {
+              line = line.slice(0, -1);
+            }
+            if (line === "") {
+              const event = dispatchBuffered();
+              if (event) {
+                yield event;
+                if (sawTerminal) return;
+              }
+              continue;
+            }
+            if (line.startsWith(":")) continue;
+            const colonIdx = line.indexOf(":");
+            const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
+            let value = colonIdx === -1 ? "" : line.slice(colonIdx + 1);
+            if (value.startsWith(" ")) value = value.slice(1);
+            if (field === "event") {
+              currentEvent = value || "message";
+            } else if (field === "data") {
+              frameDataChars += value.length;
+              assertStreamBuffer(frameDataChars);
+              dataLines.push(value);
+            }
+          }
+        }
+
+        if (buffer.length > 0) {
+          let trailing = buffer;
+          if (trailing.endsWith("\r")) trailing = trailing.slice(0, -1);
+          if (trailing && !trailing.startsWith(":")) {
+            const colonIdx = trailing.indexOf(":");
+            const field =
+              colonIdx === -1 ? trailing : trailing.slice(0, colonIdx);
+            let value = colonIdx === -1 ? "" : trailing.slice(colonIdx + 1);
+            if (value.startsWith(" ")) value = value.slice(1);
+            if (field === "event") {
+              currentEvent = value || "message";
+            } else if (field === "data") {
+              frameDataChars += value.length;
+              assertStreamBuffer(frameDataChars);
+              dataLines.push(value);
+            }
+          }
+        }
+        const finalEvent = dispatchBuffered();
+        if (finalEvent) {
+          yield finalEvent;
+          if (sawTerminal) return;
+        }
+        if (input.signal?.aborted) {
+          throw new MatrixAgentError(
+            499,
+            "REQUEST_ABORTED",
+            "Matrix-Agent stream was aborted",
+            {
+              ...(headerRequestId ? { requestId: headerRequestId } : {}),
+              retryable: false,
+            },
+          );
+        }
+        if (timeoutSignal?.aborted) {
+          throw new MatrixAgentError(
+            504,
+            "GATEWAY_TIMEOUT",
+            "Matrix-Agent gateway stream timed out",
+            {
+              ...(headerRequestId ? { requestId: headerRequestId } : {}),
+              retryable: true,
+            },
+          );
+        }
+        if (!sawTerminal) {
+          throw new MatrixAgentError(
+            502,
+            "INVALID_RESPONSE",
+            "Matrix-Agent SSE stream ended before a terminal event",
+            {
+              ...(headerRequestId ? { requestId: headerRequestId } : {}),
+              retryable: true,
+            },
+          );
+        }
+      } finally {
+        signal?.removeEventListener("abort", onAbort);
+        if (!streamDone) {
+          void reader.cancel().catch(() => undefined);
+        }
+        reader.releaseLock();
+      }
     },
 
     async createEmbeddings(input) {

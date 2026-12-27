@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@matrixbase/ui/lib/utils";
-import { ArrowUp, Loader2 } from "lucide-react";
+import { ArrowUp, Loader2, Square } from "lucide-react";
 import {
   type FormEvent,
   type KeyboardEvent,
@@ -15,14 +15,18 @@ export interface AssistantComposerProps {
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
+  onStop?: () => void;
   isPending: boolean;
   variant?: "hero" | "docked";
   placeholder: string;
   submitLabel: string;
   submittingLabel: string;
+  stopLabel?: string;
   ariaLabel?: string;
   id?: string;
   maxLength?: number;
+  minLength?: number;
+  minLengthHint?: string;
   inputRef?: RefObject<HTMLTextAreaElement | null>;
   footerLeft?: ReactNode;
   className?: string;
@@ -39,14 +43,18 @@ export function AssistantComposer({
   value,
   onChange,
   onSubmit,
+  onStop,
   isPending,
   variant = "docked",
   placeholder,
   submitLabel,
   submittingLabel,
+  stopLabel = "Stop",
   ariaLabel,
   id,
   maxLength = 500,
+  minLength = 3,
+  minLengthHint,
   inputRef: externalRef,
   footerLeft,
   className,
@@ -64,7 +72,9 @@ export function AssistantComposer({
     autoResize(el);
   }, [value, textareaRef]);
 
-  const canSubmit = !isPending && value.trim().length > 0;
+  const trimmedLength = value.trim().length;
+  const isTooShort = trimmedLength > 0 && trimmedLength < minLength;
+  const canSubmit = !isPending && trimmedLength >= minLength;
 
   function handleFormSubmit(event: FormEvent) {
     event.preventDefault();
@@ -126,26 +136,48 @@ export function AssistantComposer({
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={!canSubmit}
-            aria-label={submitLabel}
-            title={`${submitLabel} (Enter)`}
-            className={cn(
-              "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-150",
-              canSubmit
-                ? "cursor-pointer bg-[#c86242] text-white shadow-xs hover:bg-[#b85637] dark:bg-[#d97757] dark:text-[#141311] dark:hover:bg-[#e28769]"
-                : "cursor-not-allowed bg-muted text-muted-foreground/50",
-            )}
-          >
-            {isPending ? (
-              <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-            ) : (
-              <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
-            )}
-          </button>
+          {isPending && onStop ? (
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label={stopLabel}
+              title={stopLabel}
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-foreground text-background shadow-xs transition-opacity hover:opacity-85"
+            >
+              <Square size={12} fill="currentColor" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              aria-label={submitLabel}
+              title={`${submitLabel} (Enter)`}
+              className={cn(
+                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-150",
+                canSubmit
+                  ? "cursor-pointer bg-[#c86242] text-white shadow-xs hover:bg-[#b85637] dark:bg-[#d97757] dark:text-[#141311] dark:hover:bg-[#e28769]"
+                  : "cursor-not-allowed bg-muted text-muted-foreground/50",
+              )}
+            >
+              {isPending ? (
+                <Loader2
+                  size={15}
+                  className="animate-spin"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ArrowUp size={16} strokeWidth={2.25} aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </form>
+
+      {!isPending && isTooShort && minLengthHint && (
+        <p role="alert" className="mt-2 px-2 text-[11px] text-muted-foreground">
+          {minLengthHint}
+        </p>
+      )}
 
       {isPending && (
         <div className="mt-2 flex h-4 items-center gap-2 px-2 font-mono text-[11px] text-muted-foreground">

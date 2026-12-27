@@ -45,6 +45,7 @@
     "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v",
     "status:verify": "bun apps/api/src/verify-m14.ts",
     "gateway:verify": "bun apps/api/src/verify-gateway-contract.ts",
+    "stream:verify": "bun apps/api/src/verify-m19-streaming.ts",
     "ai:evaluate": "bun apps/api/src/evaluate-ai.ts",
     "data:audit": "bun apps/api/src/audit-data.ts",
     "ops:backup-drill": "bun apps/api/src/ops-backup-drill.ts",
