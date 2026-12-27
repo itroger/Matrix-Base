@@ -5,7 +5,7 @@ import {
   ValueValidationError,
 } from "./errors";
 
-export const MATRIXBASE_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+export const MATRIX_BASE_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const MEMORY_UNIT_MULTIPLIERS = {
@@ -30,8 +30,8 @@ function uuidBytes(uuid: string): Buffer {
 
 /** Deterministic RFC 4122 UUIDv5 for an entity kind and canonical key. */
 export function deterministicUuid(kind: string, key: string): string {
-  const namespace = uuidBytes(MATRIXBASE_NAMESPACE);
-  const name = Buffer.from(`matrixbase:${kind}:${key}`, "utf8");
+  const namespace = uuidBytes(MATRIX_BASE_NAMESPACE);
+  const name = Buffer.from(`matrix-base:${kind}:${key}`, "utf8");
   const digest = createHash("sha1")
     .update(Buffer.concat([namespace, name]))
     .digest();

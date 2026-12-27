@@ -74,7 +74,13 @@ test("proxyToApi streams SSE chunks without buffering and propagates cancellatio
       }
       return nativeResponse.json(
         { ok: true },
-        { headers: { "X-Request-Id": "upstream-json-1" } },
+        {
+          headers: {
+            "X-Request-Id": "upstream-json-1",
+            "Cache-Control": "no-store",
+            Vary: "cookie",
+          },
+        },
       );
     },
   });
@@ -141,6 +147,8 @@ test("proxyToApi streams SSE chunks without buffering and propagates cancellatio
     expect(jsonRes.status).toBe(200);
     expect(await jsonRes.json()).toEqual({ ok: true });
     expect(jsonRes.headers.get("x-request-id")).toBe("upstream-json-1");
+    expect(jsonRes.headers.get("cache-control")).toBe("no-store");
+    expect(jsonRes.headers.get("vary")).toBe("cookie");
   } finally {
     if (previousBase === undefined) {
       delete process.env.API_BASE_URL;

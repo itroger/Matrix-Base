@@ -16,21 +16,21 @@ import {
 const UUID_V5_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-test("deterministic UUIDv5 matches canonical MatrixBase identities", () => {
+test("deterministic UUIDv5 matches canonical Matrix-Base identities", () => {
   expect(
     deterministicUuid(
       "source",
       "https://example.org/specs/fixture-gpu|2026-01-15T00:00:00Z|Specifications Table",
     ),
-  ).toBe("0f72c137-4899-53fd-b48a-0f67770b7cb8");
+  ).toBe("4495dca8-d545-59fa-aeff-17088aa0c060");
   expect(deterministicUuid("manufacturer", "fixture-vendor")).toBe(
-    "3d7291a9-32cb-524e-a3fe-8deda509cd72",
+    "e664af80-0de0-5703-a591-fbc0379ca5cc",
   );
   expect(deterministicUuid("hardware", "fixture-gpu-24g")).toBe(
-    "530fe8c1-e309-501c-aaf6-03d083543d9d",
+    "bf287907-588d-56e5-ab72-c0cf3ee21de7",
   );
   expect(deterministicUuid("revision", "test")).toBe(
-    "760c24b3-3391-54db-9087-c3700c826260",
+    "d273dc04-6291-558d-9ba1-f8e13e3af9a3",
   );
   expect(deterministicUuid("revision", "test")).toMatch(UUID_V5_PATTERN);
   expect(deterministicUuid("revision", "other")).not.toBe(

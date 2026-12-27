@@ -59,8 +59,8 @@ uses `nuqs`. `next.config.ts` adds security headers and disables `X-Powered-By`.
 
 ## Build and verification
 
-- `bun --filter @matrixbase/web typecheck` — Next typegen + TypeScript.
-- `bun --filter @matrixbase/web build` — production build using Webpack.
+- `bun --filter @matrix-base/web typecheck` — Next typegen + TypeScript.
+- `bun --filter @matrix-base/web build` — production build using Webpack.
 - `bun run test` — runs component and library tests in Bun with happy-dom and MSW.
 - `bun run e2e` — Playwright suite covering catalog browsing, assistant streaming and
   fail-closed behavior, theme/locale switching, and mobile layout.

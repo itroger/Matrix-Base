@@ -23,7 +23,7 @@ export function emitJsonLog(
   const payload = {
     timestamp: new Date().toISOString(),
     level,
-    service: "matrixbase-api",
+    service: "matrix-base-api",
     message,
     ...fields,
   };
@@ -54,7 +54,7 @@ export function startTelemetry(
   options: { serviceName?: string; enabled?: boolean } = {},
 ): TelemetryHandle {
   const serviceName =
-    options.serviceName ?? Bun.env.OTEL_SERVICE_NAME ?? "matrixbase-api";
+    options.serviceName ?? Bun.env.OTEL_SERVICE_NAME ?? "matrix-base-api";
   const enabled =
     options.enabled ??
     (Bun.env.OTEL_ENABLED === "true" ||

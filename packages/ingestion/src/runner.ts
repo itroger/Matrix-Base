@@ -66,7 +66,7 @@ export async function submitBundle<B extends ManifestBundle>(
 
 /**
  * Parse and normalize manifest files, then either return the dry-run bundles
- * or submit every revision as pending through the MatrixBase revisions API.
+ * or submit every revision as pending through the Matrix-Base revisions API.
  */
 export async function runIngestion(
   options: RunIngestionOptions,

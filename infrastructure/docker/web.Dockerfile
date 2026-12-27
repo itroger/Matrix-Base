@@ -14,7 +14,7 @@ WORKDIR /app
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV API_BASE_URL=http://api:3080
-RUN bun --filter @matrixbase/web build
+RUN bun --filter @matrix-base/web build
 
 FROM oven/bun:1.4.5 AS runtime
 WORKDIR /app

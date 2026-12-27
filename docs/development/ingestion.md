@@ -1,8 +1,8 @@
 # Ingestion
 
-`@matrixbase/ingestion` is the TypeScript data ingestion package. It parses verified
+`@matrix-base/ingestion` is the TypeScript data ingestion package. It parses verified
 JSON manifests, validates them against strict Zod schemas, normalizes explicit units,
-builds deterministic revision payloads, and submits them to the MatrixBase revisions
+builds deterministic revision payloads, and submits them to the Matrix-Base revisions
 API as `pending`. It never approves, reviews, or publishes catalog records directly.
 
 ## Manifest layout
@@ -89,14 +89,14 @@ bun run catalog:import:benchmarks
 ```
 
 Each command starts the API with scoped bearer credentials, submits pending revisions
-via `@matrixbase/ingestion`, then verifies and publishes the resulting records as a
+via `@matrix-base/ingestion`, then verifies and publishes the resulting records as a
 reviewer. The commands require `DATABASE_URL`.
 
 Run ingestion package tests, typecheck, and dry run:
 
 ```sh
 bun run ingestion:test
-bun --filter @matrixbase/ingestion typecheck
+bun --filter @matrix-base/ingestion typecheck
 ```
 
 Dry run validates manifests and returns normalized bundles without network calls:

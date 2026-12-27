@@ -1,4 +1,4 @@
-import type { CatalogModelItem } from "@matrixbase/schemas";
+import type { CatalogModelItem } from "@matrix-base/schemas";
 
 export const MODEL_TOPICS = [
   "openai",

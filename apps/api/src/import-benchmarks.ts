@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import {
   type BenchmarkIngestionResult,
   type IngestionResult,
   runIngestion,
-} from "@matrixbase/ingestion";
+} from "@matrix-base/ingestion";
 import {
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
   DataRevision,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";
@@ -85,7 +85,9 @@ try {
   let alreadyVerified = 0;
   for (const bundle of bundles) {
     for (const revisionId of bundle.revisionIds) {
-      const revRes = await app.request(`/api/v1/revisions/${revisionId}`);
+      const revRes = await app.request(`/api/v1/revisions/${revisionId}`, {
+        headers: { authorization: `Bearer ${reviewerToken}` },
+      });
       assert.equal(revRes.status, 200);
       const revision = DataRevision.parse(await revRes.json());
       if (revision.review.status === "verified") {

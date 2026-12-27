@@ -1,5 +1,5 @@
-import { createDatabase } from "@matrixbase/database";
-import { CatalogQualityReport } from "@matrixbase/schemas";
+import { createDatabase } from "@matrix-base/database";
+import { CatalogQualityReport } from "@matrix-base/schemas";
 import { createCatalogQualityService } from "./services/catalog-quality-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
 import { createMeilisearchClient } from "./services/search-service";
@@ -37,7 +37,7 @@ try {
   if (json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
-    console.log("MatrixBase catalog data quality report");
+    console.log("Matrix-Base catalog data quality report");
     console.log(`Generated: ${report.generatedAt}`);
     console.log(
       `Published: GPUs=${report.published.gpus}, AI models=${report.published.aiModels} (variants=${report.published.modelVariants}), benchmarks=${report.published.benchmarks} (results=${report.published.benchmarkResults}), technologies=${report.published.technologies}, market observations=${report.published.marketObservations}`,

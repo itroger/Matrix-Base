@@ -11,7 +11,7 @@ import {
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   type DomainEntityName,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { RedisClient } from "bun";
 import type { CatalogService } from "./catalog-service";
 
@@ -38,7 +38,7 @@ export function createValkeyCache(
   const connectionTimeoutMs = options.connectionTimeoutMs ?? 750;
   const retryAfterMs = options.retryAfterMs ?? 5_000;
   const client = new RedisClient(url, {
-    autoReconnect: false,
+    autoReconnect: true,
     connectionTimeout: connectionTimeoutMs,
     idleTimeout: 30_000,
   });
@@ -91,7 +91,7 @@ export function createCachedCatalogService(
 ): CatalogService {
   const cache = options.cache;
   const ttlSeconds = options.ttlSeconds ?? 60;
-  const namespace = options.namespace ?? "matrixbase:catalog:v1";
+  const namespace = options.namespace ?? "matrix-base:catalog:v1";
   const generationKey = `${namespace}:gen`;
   const reportHookError =
     options.onHookError ??

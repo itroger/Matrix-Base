@@ -12,10 +12,11 @@ import {
   SlugParam,
   SystemStatusResponse,
   UuidParam,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { Scalar } from "@scalar/hono-api-reference";
 import { type Context, Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { type ActorResolver, requireRole } from "./auth";
@@ -43,6 +44,7 @@ export interface AppOptions {
   resolveActor?: ActorResolver;
   authHandler?: (request: Request) => Promise<Response>;
   requestLogger?: (entry: RequestLogEntry) => void;
+  getClientIp?: (c: Context) => string | undefined;
   dependencies?: DependencyProbe[];
   statusTimeoutMs?: number;
   requestTimeoutMs?: number | false;
@@ -107,11 +109,20 @@ function requireCatalog(catalog: CatalogService | undefined): CatalogService {
   return catalog;
 }
 
+const MAX_REQUEST_BODY_BYTES = 512 * 1024;
+
 function envInt(name: string, fallback: number): number {
   const raw = Bun.env[name];
   if (!raw) return fallback;
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function envNonNegativeInt(name: string, fallback: number): number {
+  const raw = Bun.env[name];
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
 function sanitizeRequestId(value: string | undefined): string | null {
@@ -125,8 +136,9 @@ export function createApp(
   options: AppOptions = {},
 ) {
   const resolveActor: ActorResolver = options.resolveActor ?? (() => null);
+  const resolveClientIp = options.getClientIp;
   const openApiDocument = buildOpenApiDocument();
-  const tracer = trace.getTracer("matrixbase-api");
+  const tracer = trace.getTracer("matrix-base-api");
   const rateLimitEnabled = options.rateLimit?.enabled ?? true;
   const rateLimitWindowMs = options.rateLimit?.windowMs ?? 60_000;
   const createLimiter =
@@ -164,7 +176,8 @@ export function createApp(
   const requestTimeoutMs =
     options.requestTimeoutMs === false
       ? 0
-      : (options.requestTimeoutMs ?? envInt("REQUEST_TIMEOUT_MS", 30_000));
+      : (options.requestTimeoutMs ??
+        envNonNegativeInt("REQUEST_TIMEOUT_MS", 30_000));
   const dependencies: DependencyProbe[] = options.dependencies ?? [
     { name: "postgresql", required: true, check: probe },
   ];
@@ -196,9 +209,7 @@ export function createApp(
     c.header("cross-origin-resource-policy", "same-site");
 
     if (rateLimitEnabled && path !== "/health" && path !== "/ready") {
-      const forwarded = c.req.header("x-forwarded-for")?.split(",")[0]?.trim();
-      const clientKey =
-        forwarded || c.req.header("x-real-ip")?.trim() || "local";
+      const clientKey = resolveClientIp?.(c)?.trim() || "local";
       const limiter =
         path === "/api/v1/assistant" || path === "/api/v1/assistant/stream"
           ? assistantLimiter
@@ -230,7 +241,7 @@ export function createApp(
 
     const timeoutMs =
       path === "/api/v1/assistant" && options.requestTimeoutMs === undefined
-        ? envInt("AI_ASSISTANT_TIMEOUT_MS", requestTimeoutMs)
+        ? envNonNegativeInt("AI_ASSISTANT_TIMEOUT_MS", requestTimeoutMs)
         : requestTimeoutMs;
     const timeoutApplies =
       timeoutMs > 0 &&
@@ -281,7 +292,7 @@ export function createApp(
       const spanContext = span.spanContext();
       span.setAttribute("http.request.method", c.req.method);
       span.setAttribute("url.path", path);
-      span.setAttribute("matrixbase.request_id", requestId);
+      span.setAttribute("matrix-base.request_id", requestId);
       try {
         await invokeNext();
         const status = c.res.status;
@@ -305,7 +316,7 @@ export function createApp(
         const durationMs =
           Math.round((performance.now() - startedAt) * 100) / 100;
         span.setAttribute("http.response.status_code", status);
-        span.setAttribute("matrixbase.error_code", errorCode);
+        span.setAttribute("matrix-base.error_code", errorCode);
         if (status >= 500) {
           span.recordException(error as Error);
           span.setStatus({
@@ -328,6 +339,23 @@ export function createApp(
     });
   });
 
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: MAX_REQUEST_BODY_BYTES,
+      onError: (c) =>
+        c.json(
+          {
+            error: {
+              code: "PAYLOAD_TOO_LARGE",
+              message: "Request body exceeds the allowed size",
+            },
+          },
+          413,
+        ),
+    }),
+  );
+
   app
     .get("/ready", async (c) => {
       try {
@@ -338,7 +366,9 @@ export function createApp(
       return c.json({ status: "unavailable" } as const, 503);
     })
     .get("/health", (c) =>
-      c.json(HealthResponse.parse({ status: "ok", service: "matrixbase-api" })),
+      c.json(
+        HealthResponse.parse({ status: "ok", service: "matrix-base-api" }),
+      ),
     )
     .get("/api/v1/status", async (c) => {
       const status = await collectSystemStatus(dependencies, {
@@ -347,13 +377,13 @@ export function createApp(
       });
       return c.json(SystemStatusResponse.parse(status), 200);
     })
-    .get("/api/v1", (c) => c.json({ service: "MatrixBase", version: "v1" }))
+    .get("/api/v1", (c) => c.json({ service: "Matrix-Base", version: "v1" }))
     .get("/api/v1/openapi.json", (c) => c.json(openApiDocument))
     .get(
       "/api/v1/docs",
       Scalar({
         url: "/api/v1/openapi.json",
-        pageTitle: "MatrixBase API Reference",
+        pageTitle: "Matrix-Base API Reference",
       }),
     )
     .on(["GET", "POST"], "/api/auth/*", async (c) => {
@@ -386,6 +416,7 @@ export function createApp(
       );
     })
     .get("/api/v1/revisions", async (c) => {
+      await requireRole(c, resolveActor, ["reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
       const rawQuery = {
         ...(c.req.query("entity") ? { entity: c.req.query("entity") } : {}),
@@ -394,6 +425,8 @@ export function createApp(
           : {}),
         ...(c.req.query("field") ? { field: c.req.query("field") } : {}),
         ...(c.req.query("status") ? { status: c.req.query("status") } : {}),
+        ...(c.req.query("limit") ? { limit: c.req.query("limit") } : {}),
+        ...(c.req.query("offset") ? { offset: c.req.query("offset") } : {}),
       };
       const parsed = RevisionQuery.safeParse(rawQuery);
       if (!parsed.success) {
@@ -461,6 +494,7 @@ export function createApp(
       return c.json({ items }, 200);
     })
     .get("/api/v1/revisions/:id", async (c) => {
+      await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
       const catalog = requireCatalog(options.catalog);
       const parsedId = UuidParam.safeParse(c.req.param("id"));
       if (!parsedId.success) {
@@ -649,7 +683,7 @@ export function createApp(
         options.requestTimeoutMs === false
           ? 0
           : (options.requestTimeoutMs ??
-            envInt("AI_ASSISTANT_TIMEOUT_MS", 180_000));
+            envNonNegativeInt("AI_ASSISTANT_TIMEOUT_MS", 180_000));
       const streamController = new AbortController();
       const rawSignal = c.req.raw.signal;
       let timedOut = false;
@@ -937,6 +971,13 @@ export function createApp(
 
   app.onError((err, c) => {
     if (err instanceof ServiceError) {
+      if (err.status >= 500) {
+        emitJsonLog("error", "request_failed", {
+          requestId: c.get("requestId"),
+          code: err.code,
+          message: err.message,
+        });
+      }
       return c.json(
         {
           error: {
@@ -948,6 +989,12 @@ export function createApp(
         err.status as ContentfulStatusCode,
       );
     }
+    emitJsonLog("error", "unhandled_error", {
+      requestId: c.get("requestId"),
+      errorName: err instanceof Error ? err.name : typeof err,
+      message: err instanceof Error ? err.message : String(err),
+      ...(err instanceof Error && err.stack ? { stack: err.stack } : {}),
+    });
     return c.json(
       {
         error: {

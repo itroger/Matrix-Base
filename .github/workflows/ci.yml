@@ -29,13 +29,13 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg18
         env:
-          POSTGRES_DB: matrixbase
-          POSTGRES_USER: matrixbase
-          POSTGRES_PASSWORD: matrixbase
+          POSTGRES_DB: matrix-base
+          POSTGRES_USER: matrix-base
+          POSTGRES_PASSWORD: matrix-base
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U matrixbase -d matrixbase"
+          --health-cmd "pg_isready -U matrix-base -d matrix-base"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -52,15 +52,15 @@ jobs:
         image: getmeili/meilisearch:v1.16
         env:
           MEILI_ENV: development
-          MEILI_MASTER_KEY: matrixbase-local-development-key
+          MEILI_MASTER_KEY: matrix-base-local-development-key
         ports:
           - 7700:7700
     env:
-      DATABASE_URL: postgres://matrixbase:matrixbase@127.0.0.1:5432/matrixbase
+      DATABASE_URL: postgres://matrix-base:matrix-base@127.0.0.1:5432/matrix-base
       VALKEY_URL: redis://127.0.0.1:6379
       MEILI_URL: http://127.0.0.1:7700
-      MEILI_MASTER_KEY: matrixbase-local-development-key
-      BETTER_AUTH_SECRET: matrixbase-ci-secret-key-0123456789abcdef
+      MEILI_MASTER_KEY: matrix-base-local-development-key
+      BETTER_AUTH_SECRET: matrix-base-ci-secret-key-0123456789abcdef
       BETTER_AUTH_URL: http://localhost:3080
       API_BASE_URL: http://127.0.0.1:3080
       NO_PROXY: 127.0.0.1,localhost
@@ -89,13 +89,13 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg18
         env:
-          POSTGRES_DB: matrixbase
-          POSTGRES_USER: matrixbase
-          POSTGRES_PASSWORD: matrixbase
+          POSTGRES_DB: matrix-base
+          POSTGRES_USER: matrix-base
+          POSTGRES_PASSWORD: matrix-base
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U matrixbase -d matrixbase"
+          --health-cmd "pg_isready -U matrix-base -d matrix-base"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -112,15 +112,15 @@ jobs:
         image: getmeili/meilisearch:v1.16
         env:
           MEILI_ENV: development
-          MEILI_MASTER_KEY: matrixbase-local-development-key
+          MEILI_MASTER_KEY: matrix-base-local-development-key
         ports:
           - 7700:7700
     env:
-      DATABASE_URL: postgres://matrixbase:matrixbase@127.0.0.1:5432/matrixbase
+      DATABASE_URL: postgres://matrix-base:matrix-base@127.0.0.1:5432/matrix-base
       VALKEY_URL: redis://127.0.0.1:6379
       MEILI_URL: http://127.0.0.1:7700
-      MEILI_MASTER_KEY: matrixbase-local-development-key
-      BETTER_AUTH_SECRET: matrixbase-ci-secret-key-0123456789abcdef
+      MEILI_MASTER_KEY: matrix-base-local-development-key
+      BETTER_AUTH_SECRET: matrix-base-ci-secret-key-0123456789abcdef
       BETTER_AUTH_URL: http://localhost:3080
       API_BASE_URL: http://127.0.0.1:3080
       NO_PROXY: 127.0.0.1,localhost

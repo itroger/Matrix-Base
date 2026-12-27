@@ -6,12 +6,12 @@ import {
   inArray,
   marketObservations,
   technologies,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   CatalogMarketObservationItem,
   CatalogTechnologyItem,
   SearchResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import {
@@ -50,7 +50,7 @@ const searchIndex = createSearchIndex({ catalog: rawCatalog, meili });
 const cache: CacheStore | undefined = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
-const cacheNamespace = "matrixbase:verify-content";
+const cacheNamespace = "matrix-base:verify-content";
 const catalog = createCachedCatalogService(rawCatalog, {
   cache,
   namespace: cacheNamespace,
@@ -81,7 +81,7 @@ const createdRevisionIds: string[] = [];
 const source = {
   id: sourceId,
   kind: "community" as const,
-  publisher: "MatrixBase Verification Fixture",
+  publisher: "Matrix-Base Verification Fixture",
   url: "https://example.org/editorial/verify-content",
   retrievedAt: "2026-01-01T00:00:00.000Z",
   locator: "Editorial manuscript snapshot",

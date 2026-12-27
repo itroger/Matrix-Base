@@ -1,6 +1,6 @@
-# MatrixBase
+# Matrix-Base
 
-MatrixBase is a data-driven technology platform for computing hardware, AI models,
+Matrix-Base is a data-driven technology platform for computing hardware, AI models,
 performance benchmarks, emerging technology, and market observations. It combines a
 bilingual Next.js web application, a Bun/Hono API, PostgreSQL with field-level
 provenance, Meilisearch full-text search, pgvector semantic search, and a grounded AI
@@ -9,7 +9,7 @@ assistant routed through the Matrix-Agent gateway.
 ## Requirements
 
 - Bun 1.4.5+ and Docker with Compose.
-- Matrix-Agent is an external service; MatrixBase stores no model-provider API keys.
+- Matrix-Agent is an external service; Matrix-Base stores no model-provider API keys.
 - Use `.env.example` for local development and `.env.production.example` as the
   deployment configuration template.
 
@@ -31,7 +31,7 @@ bun run start
 
 `bun run start` starts the local Compose data services, waits for readiness, runs the
 API and Web development servers in the background, and stores logs and PID files in
-`.matrixbase/`. Use `bun run stop` to stop the managed servers and Compose stack.
+`.matrix-base/`. Use `bun run stop` to stop the managed servers and Compose stack.
 On macOS, `start.command` and `stop.command` wrap the same lifecycle.
 
 For foreground development run `bun run dev` from the repository root. Start the data
@@ -48,7 +48,7 @@ services separately with `bun run db:up` when needed.
 - **Field-level provenance and review**: every published field is backed by a verified
   revision with an immutable source snapshot. Reviewers verify or reject revisions;
   publication is atomic and fails closed for incomplete records.
-- **Data ingestion**: `@matrixbase/ingestion` validates strict manifests, normalizes
+- **Data ingestion**: `@matrix-base/ingestion` validates strict manifests, normalizes
   explicit units deterministically, preserves raw provenance, and submits pending
   revisions through the API with idempotent deterministic identifiers.
 - **Search**: Meilisearch keyword search, pgvector semantic search, and a grounded

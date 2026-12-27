@@ -18,6 +18,15 @@ test("fixed-window rate limiter counts per key and resets after the window", () 
   expect(nextWindow.remaining).toBe(1);
 });
 
+test("in-memory limiter bounds tracked keys and fails closed when full", () => {
+  const limiter = createRateLimiter({ windowMs: 1_000, max: 5, maxBuckets: 2 });
+  expect(limiter.check("client-a", 0).allowed).toBe(true);
+  expect(limiter.check("client-b", 0).allowed).toBe(true);
+  expect(limiter.check("client-c", 0).allowed).toBe(false);
+  // Expired buckets are pruned before rejecting a new client.
+  expect(limiter.check("client-c", 1_000).allowed).toBe(true);
+});
+
 import {
   createDistributedRateLimiter,
   type RateLimitStore,
@@ -42,7 +51,7 @@ function createFakeStore(): RateLimitStore & { counters: Map<string, number> } {
 
 test("distributed limiter shares fixed-window counters across instances", async () => {
   const store = createFakeStore();
-  const namespace = "matrixbase:test:shared";
+  const namespace = "matrix-base:test:shared";
   const options = { store, windowMs: 1_000, max: 2, namespace };
   const instanceA = createDistributedRateLimiter(options);
   const instanceB = createDistributedRateLimiter(options);
@@ -90,7 +99,7 @@ test("distributed limiter falls back locally during store outages and recovers",
     },
     windowMs: 1_000,
     max: 1,
-    namespace: "matrixbase:test:fallback",
+    namespace: "matrix-base:test:fallback",
     fallback,
     now: () => now,
     cooldownMs: 500,

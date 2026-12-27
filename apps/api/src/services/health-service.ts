@@ -3,7 +3,7 @@ import type {
   SystemDependencyStatus,
   SystemStatus,
   SystemStatusResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import type { MatrixAgentClient } from "./matrix-agent-client";
 
 export interface DependencyProbe {

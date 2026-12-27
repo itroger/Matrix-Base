@@ -7,22 +7,19 @@ import {
   eq,
   inArray,
   manufacturers,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   AuthActorResponse,
   DataRevision,
   PublishRecordResponse,
   UuidParam,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import {
   createBearerActorResolver,
   createCompositeActorResolver,
 } from "./auth";
-import {
-  createBetterAuthActorResolver,
-  createMatrixBaseAuth,
-} from "./better-auth";
+import { createBetterAuthActorResolver, createMatrixAuth } from "./better-auth";
 import { createCatalogService } from "./services/catalog-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
@@ -31,7 +28,7 @@ if (!connectionString) {
 }
 
 const database = createDatabase(connectionString);
-const auth = createMatrixBaseAuth({
+const auth = createMatrixAuth({
   db: database.db,
   secret: "auth-verification-ephemeral-secret-key-0123456789",
   baseURL: "http://localhost:3080",
@@ -56,7 +53,7 @@ const app = createApp(database.ready, {
 });
 
 const suffix = crypto.randomUUID().slice(0, 8);
-const testEmail = `auth-reviewer-${suffix}@matrixbase.test`;
+const testEmail = `auth-reviewer-${suffix}@matrix-base.test`;
 const fixtureManufacturerId = crypto.randomUUID();
 const fixtureSourceId = crypto.randomUUID();
 let createdUserId: string | null = null;

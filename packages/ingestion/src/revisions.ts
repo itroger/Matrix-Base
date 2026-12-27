@@ -2,7 +2,7 @@ import {
   CreateRevisionRequest,
   DataSource,
   type DomainEntityName,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { canonicalFloatJson, canonicalJsonDumps } from "./canonical";
 import { ManifestValidationError, RevisionValidationError } from "./errors";
 import {

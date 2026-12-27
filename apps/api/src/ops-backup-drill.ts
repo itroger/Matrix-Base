@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { createDatabase, type Database, sql } from "@matrixbase/database";
+import { createDatabase, type Database, sql } from "@matrix-base/database";
 
 const json = process.argv.includes("--json");
 const connectionString = Bun.env.DATABASE_URL ?? "";
@@ -13,9 +13,9 @@ const repoRoot = resolve(import.meta.dir, "../../..");
 const startedAt = new Date();
 const startedAtMs = performance.now();
 const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 8);
-const restoreDb = `matrixbase_restore_drill_${suffix}`;
-const tempDir = await mkdtemp(join(tmpdir(), "matrixbase-backup-drill-"));
-const dumpPath = join(tempDir, "matrixbase.dump");
+const restoreDb = `matrix-base_restore_drill_${suffix}`;
+const tempDir = await mkdtemp(join(tmpdir(), "matrix-base-backup-drill-"));
+const dumpPath = join(tempDir, "matrix-base.dump");
 
 function runCommand(
   command: string,
@@ -122,10 +122,10 @@ try {
 
   // Re-applying migrations to the restore proves the restored schema is
   // idempotent and current before running constraint verification.
-  runCommand("bun", ["--filter", "@matrixbase/database", "db:migrate"], {
+  runCommand("bun", ["--filter", "@matrix-base/database", "db:migrate"], {
     env: { ...process.env, DATABASE_URL: restoreConnectionString },
   });
-  runCommand("bun", ["--filter", "@matrixbase/database", "db:verify"], {
+  runCommand("bun", ["--filter", "@matrix-base/database", "db:verify"], {
     env: { ...process.env, DATABASE_URL: restoreConnectionString },
   });
 
@@ -227,7 +227,7 @@ if (json) {
     tablesCompared: number;
     rowsCompared: number;
   };
-  console.log("MatrixBase backup/restore drill PASSED");
+  console.log("Matrix-Base backup/restore drill PASSED");
   console.log(`- Started: ${report.startedAt}`);
   console.log(`- Duration: ${report.durationMs} ms`);
   console.log(`- Dump size: ${report.dumpBytes} bytes`);

@@ -4,7 +4,7 @@ import type {
   CatalogGpuItem,
   CatalogModelItem,
   SearchQuery,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
 import {
@@ -196,7 +196,7 @@ test("buildSearchDocuments indexes technologies and market observations", () => 
         topic: "AI accelerators",
         summary: "Dated analyst note on memory supply.",
         body: "- Supply remains concentrated",
-        analyst: "MatrixBase Analyst",
+        analyst: "Matrix-Base Analyst",
         observedOn: "2026-02-03",
       },
     ],
@@ -357,9 +357,19 @@ test("reindex configures the index, replaces documents, and reports counts", asy
       expect(body.filterableAttributes).toEqual(["type"]);
       return Response.json({ taskUid: 1 });
     }
+    if (method === "GET" && path === "/indexes/test_idx/documents") {
+      return Response.json({ results: [{ id: "stale-document" }] });
+    }
     if (method === "DELETE" && path === "/indexes/test_idx/documents") {
       calls.push("delete-all");
       return Response.json({ taskUid: 2 });
+    }
+    if (
+      method === "DELETE" &&
+      path === "/indexes/test_idx/documents/stale-document"
+    ) {
+      calls.push("delete-stale");
+      return Response.json({ taskUid: 4 });
     }
     if (method === "POST" && path === "/indexes/test_idx/documents") {
       calls.push("upsert");
@@ -379,7 +389,7 @@ test("reindex configures the index, replaces documents, and reports counts", asy
     }),
   });
   const result = await index.reindex();
-  expect(calls).toEqual(["settings", "delete-all", "upsert"]);
+  expect(calls).toEqual(["settings", "upsert", "delete-stale"]);
   expect(upserted).toHaveLength(2);
   expect(result).toEqual({
     documents: 2,

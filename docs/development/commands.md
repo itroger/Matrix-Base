@@ -25,7 +25,7 @@ All commands run from the repository root with Bun installed.
 | `bun run size:check`     | Check API bundle and Web chunk budgets     |
 | `bun run api:generate`   | Export OpenAPI and regenerate Orval client |
 | `bun run api:check`      | Regenerate and verify no tracked diff      |
-| `bun run ingestion:test` | `@matrixbase/ingestion` Bun tests          |
+| `bun run ingestion:test` | `@matrix-base/ingestion` Bun tests         |
 
 ## Database and data
 

@@ -1,11 +1,11 @@
-import { buttonVariants } from "@matrixbase/ui/components/button";
-import { Card } from "@matrixbase/ui/components/card";
+import { buttonVariants } from "@matrix-base/ui/components/button";
+import { Card } from "@matrix-base/ui/components/card";
 import {
   Table,
   TableBody,
   TableCell,
   TableRow,
-} from "@matrixbase/ui/components/table";
+} from "@matrix-base/ui/components/table";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";

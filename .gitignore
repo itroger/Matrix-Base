@@ -10,7 +10,7 @@ coverage/
 *.tsbuildinfo
 .idea
 .DS_Store
-.matrixbase/
+.matrix-base/
 test-results/
 playwright-report/
 playwright/.cache/

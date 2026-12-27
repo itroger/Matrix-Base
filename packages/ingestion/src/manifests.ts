@@ -3,16 +3,18 @@ import { canonicalJsonDumps } from "./canonical";
 import { type ManifestIssue, ManifestValidationError } from "./errors";
 import { deterministicUuid, SLUG_PATTERN } from "./normalize";
 
-const nonEmpty = z.string().trim().min(1);
+const nonEmpty = z.string().trim().min(1).max(2000);
 const slug = z
   .string()
   .trim()
+  .max(200)
   .refine((value) => SLUG_PATTERN.test(value), {
     message: "Invalid slug format",
   });
 const httpUrl = z
   .string()
   .trim()
+  .max(2048)
   .pipe(z.url({ protocol: /^https?$/ }));
 const instant = z.string().trim().pipe(z.iso.datetime());
 const isoDate = z.string().trim().pipe(z.iso.date());

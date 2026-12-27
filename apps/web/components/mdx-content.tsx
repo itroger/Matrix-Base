@@ -4,6 +4,23 @@ import type { ComponentType, ReactNode } from "react";
 import * as runtime from "react/jsx-runtime";
 import remarkGfm from "remark-gfm";
 
+function safeHref(href: unknown): string | undefined {
+  if (typeof href !== "string") return undefined;
+  const trimmed = href.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  if (trimmed.startsWith("#")) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.href;
+    }
+  } catch {
+    // Reject malformed or non-HTTP(S) links.
+  }
+  return undefined;
+}
+
 const components: MDXComponents = {
   h1: (props) => (
     <h2 className="mt-8 text-2xl font-bold tracking-tight" {...props} />
@@ -29,14 +46,19 @@ const components: MDXComponents = {
     />
   ),
   li: (props) => <li className="leading-relaxed" {...props} />,
-  a: (props) => (
-    <a
-      className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
-      target="_blank"
-      rel="noreferrer"
-      {...props}
-    />
-  ),
+  a: ({ href, ...props }) => {
+    const safe = safeHref(href);
+    if (!safe) return <span {...props} />;
+    return (
+      <a
+        className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
+        {...props}
+        href={safe}
+        target="_blank"
+        rel="noopener noreferrer"
+      />
+    );
+  },
   blockquote: (props) => (
     <blockquote
       className="mt-5 border-l-4 border-primary/50 bg-muted/40 px-4 py-2 text-muted-foreground italic"
@@ -94,7 +116,10 @@ export async function MdxContent({
   fallbackTitle?: string;
 }): Promise<ReactNode> {
   try {
+    // Treat published bodies strictly as Markdown: format "md" disables MDX
+    // JSX/expressions and strips raw HTML, preventing server-side code execution.
     const compiled = await evaluate(source, {
+      format: "md",
       ...runtime,
       remarkPlugins: [remarkGfm],
     });

@@ -8,7 +8,7 @@ import {
   hardware,
   inArray,
   manufacturers,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";

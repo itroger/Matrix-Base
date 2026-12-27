@@ -8,7 +8,7 @@ import {
   SearchResponse,
   type SearchType,
   type Technology,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
 import type { EmbeddingCallOptions } from "./embedding-service";
@@ -256,7 +256,7 @@ export function createMeilisearchClient(
   options: MeilisearchOptions,
 ): MeilisearchClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
-  const indexUid = options.indexUid ?? "matrixbase_catalog";
+  const indexUid = options.indexUid ?? "matrix-base_catalog";
   const fetchImpl: SearchFetch =
     options.fetchImpl ?? ((url, init) => fetch(url, init));
   const pollIntervalMs = options.pollIntervalMs ?? 100;
@@ -583,8 +583,22 @@ export function createSearchIndex(options: {
       await meili.ensureIndex();
       await meili.setSettings();
       const documents = await collectPublishedSearchDocuments(catalog);
-      await meili.deleteAllDocuments();
-      await meili.upsertDocuments(documents);
+      const existing = await meili.inspectIndex();
+      const keepIds = new Set(documents.map((document) => document.id));
+      const staleIds = existing.documents
+        .map((document) =>
+          typeof document.id === "string" ? document.id : null,
+        )
+        .filter((id): id is string => id !== null && !keepIds.has(id));
+      if (documents.length > 0) {
+        // Upsert before removing stale documents so readers never see an empty index.
+        await meili.upsertDocuments(documents);
+        for (const staleId of staleIds) {
+          await meili.deleteDocument(staleId);
+        }
+      } else if (existing.exists) {
+        await meili.deleteAllDocuments();
+      }
       const byType: Record<SearchType, number> = {
         hardware: 0,
         aiModel: 0,

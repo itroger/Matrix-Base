@@ -1,6 +1,6 @@
 # Architecture Overview
 
-MatrixBase is a Bun workspace monorepo made of two applications and four shared
+Matrix-Base is a Bun workspace monorepo made of two applications and four shared
 packages. PostgreSQL is the authoritative store; Valkey, Meilisearch, and pgvector are
 derived services that can be rebuilt.
 
@@ -35,7 +35,7 @@ The worker process (`apps/api/src/worker.ts`) shares the same database and servi
 runs scheduled or queued pg-boss jobs: search reindex, semantic reindex, and ingestion
 submission.
 
-The `@matrixbase/ingestion` package reads verified manifests from `data/manifests`,
+The `@matrix-base/ingestion` package reads verified manifests from `data/manifests`,
 validates them with shared Zod contracts, normalizes explicit units deterministically,
 and submits pending field revisions to `POST /api/v1/revisions`. It never reviews,
 approves, or publishes records directly.
@@ -59,7 +59,7 @@ derived indexes.
 
 ## Key flows
 
-- **Ingestion**: manifest -> `@matrixbase/ingestion` validation and normalization ->
+- **Ingestion**: manifest -> `@matrix-base/ingestion` validation and normalization ->
   `POST /api/v1/revisions` (pending) -> reviewer decisions -> `POST /api/v1/publish` ->
   cache generation bump + search and semantic sync.
 - **Catalog read**: Web server component -> API catalog route -> cached service -> DB /

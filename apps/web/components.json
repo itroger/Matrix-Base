@@ -12,10 +12,10 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@matrixbase/ui/components",
-    "utils": "@matrixbase/ui/lib/utils",
-    "ui": "@matrixbase/ui/components",
-    "lib": "@matrixbase/ui/lib",
-    "hooks": "@matrixbase/ui/hooks"
+    "components": "@matrix-base/ui/components",
+    "utils": "@matrix-base/ui/lib/utils",
+    "ui": "@matrix-base/ui/components",
+    "lib": "@matrix-base/ui/lib",
+    "hooks": "@matrix-base/ui/hooks"
   }
 }

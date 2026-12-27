@@ -80,7 +80,7 @@ test("content domains require non-empty summaries, slugs, and ISO dates", () => 
     topic: "AI accelerators",
     summary: "Dated analyst note on memory supply.",
     body: "- Observation one\n- Observation two",
-    analyst: "MatrixBase Analyst",
+    analyst: "Matrix-Base Analyst",
     observedOn: "2026-02-03",
   };
   expect(MarketObservation.safeParse(observation).success).toBe(true);

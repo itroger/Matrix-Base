@@ -20,12 +20,12 @@
     "titleLine1": "Understand computing",
     "titleLine2": "through data.",
     "description": "Explore hardware, AI models, and the technologies shaping modern computing.",
-    "searchLabel": "Search MatrixBase",
+    "searchLabel": "Search Matrix-Base",
     "searchPlaceholder": "Search hardware, AI models, or technologies…",
     "searchButton": "Search",
     "quickSearchLabel": "Popular:",
     "askAssistantCta": "Ask AI Assistant",
-    "exploreLabel": "Explore MatrixBase",
+    "exploreLabel": "Explore Matrix-Base",
     "exploreHeading": "Core Catalog",
     "exploreSubheading": "Browse verified, structured specifications, model architectures, and analyst notes.",
     "exploreAction": "Explore",
@@ -38,7 +38,7 @@
     "modelsAria": "AI model hubs",
     "assistantEyebrow": "Grounded Q&A with Citations",
     "assistantTitle": "Need fast comparisons or spec lookups?",
-    "assistantDescription": "Ask the MatrixBase AI Assistant for precise answers grounded strictly in verified published records with citations.",
+    "assistantDescription": "Ask the Matrix-Base AI Assistant for precise answers grounded strictly in verified published records with citations.",
     "assistantCta": "Open Assistant",
     "sections": {
       "hardware": {
@@ -58,10 +58,10 @@
         "detail": "Dated analyst notes on the computing and AI hardware industry."
       }
     },
-    "footer": "MatrixBase",
+    "footer": "Matrix-Base",
     "footerTagline": "Verified data catalog for modern computing and AI infrastructure.",
     "statsTitle": "Published catalog overview",
-    "statsNote": "Counts reflect verified records currently published in MatrixBase.",
+    "statsNote": "Counts reflect verified records currently published in Matrix-Base.",
     "statsTotal": "{count} verified records",
     "statsUnavailable": "Live catalog metrics are currently unavailable.",
     "statsAria": "Published catalog counts",
@@ -72,7 +72,7 @@
   },
   "Search": {
     "title": "Search",
-    "description": "Full-text search across verified hardware, AI models, technologies, and news published in MatrixBase.",
+    "description": "Full-text search across verified hardware, AI models, technologies, and news published in Matrix-Base.",
     "loading": "Loading search…",
     "inputLabel": "Search published catalog",
     "placeholder": "Search published hardware, AI models, or technologies…",
@@ -100,24 +100,24 @@
     "similarity": "similarity {score}"
   },
   "Technologies": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "Technologies",
     "description": "Verified computing architectures, standards, and emerging techniques.",
     "emptyTitle": "No published technologies yet",
     "emptyBody": "Verified technology records will appear here once published.",
     "unavailableTitle": "Catalog service is currently unavailable",
-    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published technologies.",
+    "unavailableBody": "Could not reach the Matrix-Base API. Start the API and PostgreSQL services to browse published technologies.",
     "categoryLabel": "Category",
     "backToTechnologies": "Technologies"
   },
   "News": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "News",
     "description": "Dated analyst notes on the computing and AI hardware industry, rendered from MDX.",
     "emptyTitle": "No published news yet",
     "emptyBody": "Verified news records will appear here once published.",
     "unavailableTitle": "Catalog service is currently unavailable",
-    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published news.",
+    "unavailableBody": "Could not reach the Matrix-Base API. Start the API and PostgreSQL services to browse published news.",
     "backToList": "News",
     "byAnalyst": "By {analyst}",
     "observedOn": "Published {date}",
@@ -132,7 +132,7 @@
     "switchLabel": "Switch language"
   },
   "Assistant": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "Ask Matrix",
     "description": "Ask grounded questions about verified, published hardware, AI models, technologies, and news. Answers are generated only from published records with citations.",
     "heroGreeting": "What would you like to explore today?",
@@ -173,7 +173,7 @@
     "rateLimitTitle": "Too many requests",
     "rateLimitBody": "You are asking too quickly. Please wait a moment and try again.",
     "errorTitle": "Request failed",
-    "errorBody": "Could not reach the MatrixBase assistant. Check the API connection and try again.",
+    "errorBody": "Could not reach the Matrix-Base assistant. Check the API connection and try again.",
     "loading": "Loading assistant…",
     "exampleLabel": "Example questions",
     "exampleOne": "What memory type and capacity does the NVIDIA B200 SXM use?",
@@ -181,17 +181,17 @@
     "exampleThree": "What are the latest hardware news items?"
   },
   "Metadata": {
-    "title": "MatrixBase | Computing & AI",
+    "title": "Matrix-Base | Computing & AI",
     "description": "A data-driven knowledge platform for computing hardware, AI models, and technology."
   },
   "NotFound": {
     "title": "Page not found",
     "description": "The page or record you requested does not exist or is not published yet.",
-    "back": "Back to MatrixBase"
+    "back": "Back to Matrix-Base"
   },
   "Common": {
     "skipToContent": "Skip to main content",
-    "backToMatrixBase": "MatrixBase",
+    "backToSite": "Matrix-Base",
     "notPublished": "Not published",
     "slugLabel": "slug: {slug}",
     "loading": "Loading…",
@@ -199,14 +199,14 @@
     "lowerIsBetter": "Lower is better",
     "versionDirection": "Version {version} · {direction}",
     "catalogUnavailable": "Catalog service is currently unavailable",
-    "genericUnavailableBody": "Unable to load records from the MatrixBase API."
+    "genericUnavailableBody": "Unable to load records from the Matrix-Base API."
   },
   "Hardware": {
     "title": "Hardware",
     "description": "Browse cataloged hardware products and technical specifications by vendor.",
     "count": "{count, plural, one {# published GPU SKU} other {# published GPU SKUs}}",
     "unavailableTitle": "Catalog service is currently unavailable",
-    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published hardware records.",
+    "unavailableBody": "Could not reach the Matrix-Base API. Start the API and PostgreSQL services to browse published hardware records.",
     "emptyTitle": "No published records yet",
     "emptyBody": "Verified hardware specifications will appear here once source revisions are published.",
     "publishedAria": "Published GPUs",
@@ -216,7 +216,7 @@
     "boardPower": "Board Power",
     "backToHardware": "Hardware",
     "detailUnavailableTitle": "Catalog service is currently unavailable",
-    "detailUnavailableBody": "Unable to load hardware specifications from the MatrixBase API.",
+    "detailUnavailableBody": "Unable to load hardware specifications from the Matrix-Base API.",
     "released": "Released {date}",
     "verifiedSpecs": "Verified Specifications",
     "memoryDisplay": "{memory} ({bytes} bytes)",
@@ -448,13 +448,13 @@
     "description": "Verified AI model families, parameter counts, precision, and context windows.",
     "count": "{models, plural, one {# model} other {# models}} · {variants, plural, one {# variant} other {# variants}}",
     "unavailableTitle": "Catalog service is currently unavailable",
-    "unavailableBody": "Could not reach the MatrixBase API. Start the API and PostgreSQL services to browse published AI models.",
+    "unavailableBody": "Could not reach the Matrix-Base API. Start the API and PostgreSQL services to browse published AI models.",
     "emptyTitle": "No published models yet",
     "emptyBody": "Verified AI model and variant records will appear here once source revisions are published.",
     "loading": "Loading models table…",
     "backToModels": "AI Models",
     "detailUnavailableTitle": "Catalog service is currently unavailable",
-    "detailUnavailableBody": "Unable to load AI model records from the MatrixBase API.",
+    "detailUnavailableBody": "Unable to load AI model records from the Matrix-Base API.",
     "metaLabel": "{developer} · AI Model",
     "variantsAria": "Model Variants",
     "publishedVariants": "Published Variants ({count})",

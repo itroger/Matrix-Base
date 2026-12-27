@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { CatalogGpuItem, DomainEntityName } from "@matrixbase/schemas";
+import type { CatalogGpuItem, DomainEntityName } from "@matrix-base/schemas";
 import type { CacheStore } from "./cache-service";
 import { createCachedCatalogService } from "./cache-service";
 import type { CatalogService } from "./catalog-service";

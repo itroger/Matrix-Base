@@ -36,8 +36,8 @@ bun run stop
 ```
 
 `bun run start` checks Docker and Compose services, waits for readiness, and launches the
-API and Web dev servers in the background. Logs are written to `.matrixbase/api.log` and
-`.matrixbase/web.log`.
+API and Web dev servers in the background. Logs are written to `.matrix-base/api.log` and
+`.matrix-base/web.log`.
 
 Foreground development:
 
@@ -48,8 +48,8 @@ bun run dev
 Run the API and Web packages separately when needed:
 
 ```sh
-bun --filter @matrixbase/api dev
-bun --filter @matrixbase/web dev
+bun --filter @matrix-base/api dev
+bun --filter @matrix-base/web dev
 ```
 
 Run the background worker in another terminal:
@@ -81,7 +81,7 @@ Without these settings, keyword search works and AI endpoints fail closed with `
 ## Troubleshooting
 
 - Check service readiness with `bun run db:check`.
-- Inspect `.matrixbase/*.log` for managed dev servers.
+- Inspect `.matrix-base/*.log` for managed dev servers.
 - After changing routes or contracts, run `bun run api:generate` and
   `bun run api:check`.
 - If derived indexes drift after data changes, rerun `bun run search:reindex` and

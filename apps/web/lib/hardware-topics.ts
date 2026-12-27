@@ -1,4 +1,4 @@
-import type { CatalogGpuItem } from "@matrixbase/schemas";
+import type { CatalogGpuItem } from "@matrix-base/schemas";
 
 export const HARDWARE_TOPICS = [
   "nvidia",

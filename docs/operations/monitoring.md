@@ -18,7 +18,7 @@ API requests emit JSON logs through `createRequestLogger()` with:
 
 `x-request-id` is returned on every API response; clients may supply a safe ID matching
 `[a-zA-Z0-9._-]{8,128}`. The Web proxy propagates request IDs and W3C trace headers and
-logs its own server errors as JSON (`matrixbase-web`).
+logs its own server errors as JSON (`matrix-base-web`).
 
 Assistant usage logs include model, request ID, token usage, estimated cost, citation
 validation, and latency metrics (`assistant_token_usage`, `assistant_stream_metrics`).
@@ -30,7 +30,7 @@ limits.
 OpenTelemetry is enabled when `OTEL_ENABLED=true` or
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The API creates spans named
 `METHOD /path` with HTTP status, request ID, and error attributes. The worker starts
-telemetry as `matrixbase-worker`; the API defaults to `matrixbase-api`
+telemetry as `matrix-base-worker`; the API defaults to `matrix-base-api`
 (`OTEL_SERVICE_NAME` overrides).
 
 ## Rate limiting and timeouts

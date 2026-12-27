@@ -1,5 +1,5 @@
 {
-  "name": "@matrixbase/ingestion",
+  "name": "@matrix-base/ingestion",
   "private": true,
   "version": "0.1.0",
   "exports": {
@@ -10,7 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@matrixbase/schemas": "workspace:*",
+    "@matrix-base/schemas": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ import {
   HealthResponse,
   type SearchQuery,
   SystemStatusResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { ServiceError } from "./errors";
@@ -27,7 +27,7 @@ test("GET /api/v1 exposes the API version", async () => {
   const response = await app.request("/api/v1");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({
-    service: "MatrixBase",
+    service: "Matrix-Base",
     version: "v1",
   });
 });
@@ -85,7 +85,7 @@ test("GET /api/v1/docs serves interactive Scalar API reference HTML", async () =
   expect(response.status).toBe(200);
   expect(response.headers.get("content-type")).toContain("text/html");
   const html = await response.text();
-  expect(html).toContain("MatrixBase API Reference");
+  expect(html).toContain("Matrix-Base API Reference");
   expect(html).toContain("/api/v1/openapi.json");
 });
 
@@ -187,9 +187,17 @@ test("governance and benchmark endpoints enforce RBAC, validation and error mapp
     ),
   });
 
-  // Unauthenticated writes fail closed
+  // Unauthenticated and unauthorized revision reads/writes fail closed
+  expect((await govApp.request("/api/v1/revisions")).status).toBe(401);
+  expect((await govApp.request(`/api/v1/revisions/${revisionId}`)).status).toBe(
+    401,
+  );
   expect(
-    (await govApp.request("/api/v1/revisions", { method: "POST" })).status,
+    (
+      await govApp.request("/api/v1/revisions", {
+        method: "POST",
+      })
+    ).status,
   ).toBe(401);
   expect(
     (
@@ -392,7 +400,7 @@ test("request IDs, structured logging and security headers are applied", async (
   expect(generatedId).not.toBe("bad id with spaces");
 });
 
-test("rate limiting rejects excess requests with retry headers", async () => {
+test("rate limiting rejects excess requests and ignores spoofed forwarded headers", async () => {
   const limitedApp = createApp(async () => true, {
     rateLimit: { windowMs: 60_000, globalMax: 2, writeMax: 2, authMax: 2 },
   });
@@ -406,10 +414,34 @@ test("rate limiting rejects excess requests with retry headers", async () => {
   expect(await limited.json()).toMatchObject({
     error: { code: "RATE_LIMITED" },
   });
-  const otherClient = await limitedApp.request("/api/v1", {
+  const spoofed = await limitedApp.request("/api/v1", {
+    headers: { "x-forwarded-for": "203.0.113.10" },
+  });
+  expect(spoofed.status).toBe(429);
+
+  const keyedApp = createApp(async () => true, {
+    rateLimit: { windowMs: 60_000, globalMax: 2, writeMax: 2, authMax: 2 },
+    getClientIp: (c) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim(),
+  });
+  const otherClient = await keyedApp.request("/api/v1", {
     headers: { "x-forwarded-for": "203.0.113.10" },
   });
   expect(otherClient.status).toBe(200);
+});
+
+test("request bodies above the configured size limit return 413", async () => {
+  const limitedBodyApp = createApp(async () => true, {
+    rateLimit: { enabled: false },
+  });
+  const response = await limitedBodyApp.request("/api/v1/assistant", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "x".repeat(600_000) }),
+  });
+  expect(response.status).toBe(413);
+  expect(await response.json()).toMatchObject({
+    error: { code: "PAYLOAD_TOO_LARGE" },
+  });
 });
 
 test("job run endpoints enforce roles and validation", async () => {

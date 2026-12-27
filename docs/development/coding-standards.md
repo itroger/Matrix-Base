@@ -2,7 +2,7 @@
 
 ## Language and style
 
-- TypeScript strict mode across apps and packages, including `@matrixbase/ingestion`.
+- TypeScript strict mode across apps and packages, including `@matrix-base/ingestion`.
 - Biome handles formatting and linting (`bun run check`, `bun run format`).
 - Prefer explicit types at module boundaries and Zod schemas for external input/output.
 - Keep imports organized and avoid unused code, exports, files, or dependencies.

@@ -1,9 +1,9 @@
 "use client";
 
-import type { CatalogGpuItem } from "@matrixbase/schemas";
-import { Card } from "@matrixbase/ui/components/card";
-import { Input } from "@matrixbase/ui/components/input";
-import { Select } from "@matrixbase/ui/components/select";
+import type { CatalogGpuItem } from "@matrix-base/schemas";
+import { Card } from "@matrix-base/ui/components/card";
+import { Input } from "@matrix-base/ui/components/input";
+import { Select } from "@matrix-base/ui/components/select";
 import {
   Table,
   TableBody,
@@ -11,7 +11,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@matrixbase/ui/components/table";
+} from "@matrix-base/ui/components/table";
 import {
   type ColumnDef,
   createColumnHelper,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createDatabase } from "@matrixbase/database";
-import { SystemStatusResponse } from "@matrixbase/schemas";
+import { createDatabase } from "@matrix-base/database";
+import { SystemStatusResponse } from "@matrix-base/schemas";
 import { createApp } from "./app";
 import {
   createDistributedRateLimiter,
@@ -28,7 +28,7 @@ const meili = meiliUrl
       ...(Bun.env.MEILI_MASTER_KEY ? { apiKey: Bun.env.MEILI_MASTER_KEY } : {}),
     })
   : undefined;
-const namespace = `matrixbase:verify-status:${crypto.randomUUID()}`;
+const namespace = `matrix-base:verify-status:${crypto.randomUUID()}`;
 const clientKey = `verify-status-${crypto.randomUUID()}`;
 
 try {
@@ -143,6 +143,8 @@ try {
         globalMax: 2,
         createLimiter,
       },
+      getClientIp: (c) =>
+        c.req.header("x-forwarded-for")?.split(",")[0]?.trim(),
     });
   const instanceA = createRateLimitedApp();
   const instanceB = createRateLimitedApp();

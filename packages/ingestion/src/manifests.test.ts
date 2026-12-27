@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { CreateRevisionRequest } from "@matrixbase/schemas";
+import { CreateRevisionRequest } from "@matrix-base/schemas";
 import { ManifestReadError, ManifestValidationError } from "./errors";
 import { parseManifest, parseManifestJson } from "./manifests";
 import {

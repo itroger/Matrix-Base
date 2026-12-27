@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@matrixbase/ui/components/button";
+import { Button } from "@matrix-base/ui/components/button";
 import { RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";

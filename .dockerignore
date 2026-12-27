@@ -4,7 +4,7 @@ node_modules
 apps/api/dist
 apps/web/.next
 .turbo
-.matrixbase
+.matrix-base
 test-results
 playwright-report
 coverage

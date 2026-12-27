@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@matrixbase/ui/components/button";
+import { Button } from "@matrix-base/ui/components/button";
 import { Languages } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";

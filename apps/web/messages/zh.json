@@ -20,12 +20,12 @@
     "titleLine1": "用数据理解",
     "titleLine2": "计算世界。",
     "description": "探索塑造现代计算的硬件、AI 模型与新兴技术。",
-    "searchLabel": "搜索 MatrixBase",
+    "searchLabel": "搜索 Matrix-Base",
     "searchPlaceholder": "搜索硬件、AI 模型或技术…",
     "searchButton": "搜索",
     "quickSearchLabel": "热门搜索：",
     "askAssistantCta": "向 AI 助手提问",
-    "exploreLabel": "探索 MatrixBase",
+    "exploreLabel": "探索 Matrix-Base",
     "exploreHeading": "核心目录",
     "exploreSubheading": "浏览经验证并发布的结构化规格、模型与行业分析。",
     "exploreAction": "立即浏览",
@@ -38,7 +38,7 @@
     "modelsAria": "AI 模型专区",
     "assistantEyebrow": "基于已发布资料的智能问答",
     "assistantTitle": "需要快速对比或检索规格？",
-    "assistantDescription": "向 MatrixBase AI 智能助手提问，获取严格基于已发布记录并附带引用来源的精准回答。",
+    "assistantDescription": "向 Matrix-Base AI 智能助手提问，获取严格基于已发布记录并附带引用来源的精准回答。",
     "assistantCta": "打开智能助手",
     "sections": {
       "hardware": {
@@ -58,10 +58,10 @@
         "detail": "关于计算与 AI 硬件领域的日期化分析师笔记。"
       }
     },
-    "footer": "MatrixBase",
+    "footer": "Matrix-Base",
     "footerTagline": "面向现代计算与 AI 基础设施的经验证数据目录。",
     "statsTitle": "已发布目录概览",
-    "statsNote": "统计数据反映当前在 MatrixBase 中经验证并发布的记录。",
+    "statsNote": "统计数据反映当前在 Matrix-Base 中经验证并发布的记录。",
     "statsTotal": "共 {count} 条已验证记录",
     "statsUnavailable": "实时目录统计暂不可用。",
     "statsAria": "已发布目录数量",
@@ -72,7 +72,7 @@
   },
   "Search": {
     "title": "搜索",
-    "description": "对 MatrixBase 中已发布的经验证硬件、AI 模型、技术与资讯内容进行全文搜索。",
+    "description": "对 Matrix-Base 中已发布的经验证硬件、AI 模型、技术与资讯内容进行全文搜索。",
     "loading": "正在加载搜索…",
     "inputLabel": "搜索已发布目录",
     "placeholder": "搜索已发布的硬件、AI 模型或技术…",
@@ -100,24 +100,24 @@
     "similarity": "相似度 {score}"
   },
   "Technologies": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "技术",
     "description": "经验证的计算架构、标准与新兴技术。",
     "emptyTitle": "暂无已发布的技术",
     "emptyBody": "经验证的记录发布后将显示在此处。",
     "unavailableTitle": "目录服务暂不可用",
-    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的技术。",
+    "unavailableBody": "无法连接 Matrix-Base API。请启动 API 与 PostgreSQL 服务以浏览已发布的技术。",
     "categoryLabel": "分类",
     "backToTechnologies": "技术"
   },
   "News": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "资讯",
     "description": "带日期的计算与 AI 硬件领域分析师笔记，使用 MDX 渲染。",
     "emptyTitle": "暂无已发布的资讯",
     "emptyBody": "经验证的资讯记录发布后将显示在此处。",
     "unavailableTitle": "目录服务暂不可用",
-    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的资讯。",
+    "unavailableBody": "无法连接 Matrix-Base API。请启动 API 与 PostgreSQL 服务以浏览已发布的资讯。",
     "backToList": "资讯",
     "byAnalyst": "分析师：{analyst}",
     "observedOn": "日期：{date}",
@@ -132,7 +132,7 @@
     "switchLabel": "切换语言"
   },
   "Assistant": {
-    "back": "MatrixBase",
+    "back": "Matrix-Base",
     "title": "问问 Matrix",
     "description": "就经验证并发布的硬件、AI 模型、技术与资讯内容提问。回答仅基于已发布记录生成，并附带引用。",
     "heroGreeting": "今天想了解什么？",
@@ -173,7 +173,7 @@
     "rateLimitTitle": "请求过于频繁",
     "rateLimitBody": "提问速度过快，请稍候片刻再试。",
     "errorTitle": "请求失败",
-    "errorBody": "无法连接 MatrixBase 智能助手。请检查 API 连接后重试。",
+    "errorBody": "无法连接 Matrix-Base 智能助手。请检查 API 连接后重试。",
     "loading": "正在加载智能助手…",
     "exampleLabel": "示例问题",
     "exampleOne": "NVIDIA B200 SXM 使用什么类型的显存和容量？",
@@ -181,17 +181,17 @@
     "exampleThree": "最近有哪些硬件资讯？"
   },
   "Metadata": {
-    "title": "MatrixBase | 计算与 AI",
+    "title": "Matrix-Base | 计算与 AI",
     "description": "面向计算硬件、AI 模型与技术的知识平台。"
   },
   "NotFound": {
     "title": "页面未找到",
     "description": "您请求的页面或记录不存在，或尚未发布。",
-    "back": "返回 MatrixBase"
+    "back": "返回 Matrix-Base"
   },
   "Common": {
     "skipToContent": "跳转到主要内容",
-    "backToMatrixBase": "MatrixBase",
+    "backToSite": "Matrix-Base",
     "notPublished": "未发布",
     "slugLabel": "slug：{slug}",
     "loading": "加载中…",
@@ -199,14 +199,14 @@
     "lowerIsBetter": "越低越好",
     "versionDirection": "版本 {version} · {direction}",
     "catalogUnavailable": "目录服务暂不可用",
-    "genericUnavailableBody": "无法从 MatrixBase API 加载记录。"
+    "genericUnavailableBody": "无法从 Matrix-Base API 加载记录。"
   },
   "Hardware": {
     "title": "硬件",
     "description": "按厂商浏览已收录的硬件产品与技术规格。",
     "count": "已发布 {count} 款 GPU SKU",
     "unavailableTitle": "目录服务暂不可用",
-    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的硬件记录。",
+    "unavailableBody": "无法连接 Matrix-Base API。请启动 API 与 PostgreSQL 服务以浏览已发布的硬件记录。",
     "emptyTitle": "暂无已发布记录",
     "emptyBody": "经验证的硬件规格将在发布后显示在此处。",
     "publishedAria": "已发布 GPU",
@@ -216,7 +216,7 @@
     "boardPower": "功耗",
     "backToHardware": "硬件",
     "detailUnavailableTitle": "目录服务暂不可用",
-    "detailUnavailableBody": "无法从 MatrixBase API 加载硬件规格。",
+    "detailUnavailableBody": "无法从 Matrix-Base API 加载硬件规格。",
     "released": "发布日期：{date}",
     "verifiedSpecs": "已验证规格",
     "memoryDisplay": "{memory}（{bytes} 字节）",
@@ -448,13 +448,13 @@
     "description": "经验证的 AI 模型系列、参数量、精度与上下文窗口。",
     "count": "{models} 个模型 · {variants} 个变体",
     "unavailableTitle": "目录服务暂不可用",
-    "unavailableBody": "无法连接 MatrixBase API。请启动 API 与 PostgreSQL 服务以浏览已发布的 AI 模型。",
+    "unavailableBody": "无法连接 Matrix-Base API。请启动 API 与 PostgreSQL 服务以浏览已发布的 AI 模型。",
     "emptyTitle": "暂无已发布模型",
     "emptyBody": "经验证的 AI 模型与变体记录将在发布后显示在此处。",
     "loading": "正在加载模型表格…",
     "backToModels": "AI 模型",
     "detailUnavailableTitle": "目录服务暂不可用",
-    "detailUnavailableBody": "无法从 MatrixBase API 加载 AI 模型记录。",
+    "detailUnavailableBody": "无法从 Matrix-Base API 加载 AI 模型记录。",
     "metaLabel": "{developer} · AI 模型",
     "variantsAria": "模型变体",
     "publishedVariants": "已发布变体（{count}）",

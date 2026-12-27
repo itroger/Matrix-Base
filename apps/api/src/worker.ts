@@ -1,4 +1,4 @@
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import { createProductionJobs, createProductionSchedules } from "./jobs";
 import { startTelemetry } from "./observability";
 import { createCatalogService } from "./services/catalog-service";
@@ -12,10 +12,10 @@ import { createSemanticService } from "./services/semantic-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required to start the MatrixBase worker");
+  throw new Error("DATABASE_URL is required to start the Matrix-Base worker");
 }
 
-const telemetry = startTelemetry({ serviceName: "matrixbase-worker" });
+const telemetry = startTelemetry({ serviceName: "matrix-base-worker" });
 const database = createDatabase(connectionString);
 const rawCatalog = createCatalogService(database.db);
 const searchIndex = Bun.env.MEILI_URL
@@ -63,7 +63,7 @@ let stopping = false;
 async function shutdown(signal: string): Promise<void> {
   if (stopping) return;
   stopping = true;
-  console.log(`Received ${signal}, stopping MatrixBase worker…`);
+  console.log(`Received ${signal}, stopping Matrix-Base worker…`);
   try {
     await runtime.stop();
   } finally {

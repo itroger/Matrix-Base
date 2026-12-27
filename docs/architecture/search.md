@@ -1,6 +1,6 @@
 # Search
 
-MatrixBase provides keyword search, semantic search, and grounded RAG retrieval.
+Matrix-Base provides keyword search, semantic search, and grounded RAG retrieval.
 
 ## Keyword search
 

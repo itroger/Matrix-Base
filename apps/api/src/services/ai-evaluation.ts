@@ -1,4 +1,4 @@
-import { SearchTypeSchema } from "@matrixbase/schemas";
+import { SearchTypeSchema } from "@matrix-base/schemas";
 import { z } from "zod";
 import type { AiRuntimeConfig } from "./ai-config";
 

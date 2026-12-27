@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { createDatabase, inArray, jobRuns, sql } from "@matrixbase/database";
-import { JobRunListResponse } from "@matrixbase/schemas";
+import { createDatabase, inArray, jobRuns, sql } from "@matrix-base/database";
+import { JobRunListResponse } from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createProductionJobs } from "./jobs";

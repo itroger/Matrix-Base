@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createDatabase, semanticDocuments } from "@matrixbase/database";
+import { createDatabase, semanticDocuments } from "@matrix-base/database";
 import { ServiceError } from "./errors";
 import { resolveAiRuntimeConfig } from "./services/ai-config";
 import {
@@ -134,7 +134,7 @@ try {
   let probeError: string | null = null;
   try {
     const vectors = await provider.embed([
-      "MatrixBase manufacturing verification probe",
+      "Matrix-Base manufacturing verification probe",
       "矩阵库语义向量验证探针",
     ]);
     embeddingProbeOk =

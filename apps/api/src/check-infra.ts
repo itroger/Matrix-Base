@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import { RedisClient } from "bun";
 import { createApp } from "./app";
 

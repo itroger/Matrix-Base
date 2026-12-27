@@ -1,6 +1,6 @@
 "use client";
 
-import { Card } from "@matrixbase/ui/components/card";
+import { Card } from "@matrix-base/ui/components/card";
 import {
   Table,
   TableBody,
@@ -8,8 +8,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@matrixbase/ui/components/table";
-import { cn } from "@matrixbase/ui/lib/utils";
+} from "@matrix-base/ui/components/table";
+import { cn } from "@matrix-base/ui/lib/utils";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";

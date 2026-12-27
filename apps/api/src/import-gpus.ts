@@ -1,18 +1,18 @@
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import {
   type GpuIngestionResult,
   type IngestionResult,
   runIngestion,
-} from "@matrixbase/ingestion";
+} from "@matrix-base/ingestion";
 import {
   CatalogGpuItem,
   CatalogGpuListResponse,
   DataRevision,
   RevisionListResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";
@@ -83,7 +83,9 @@ try {
       throw new Error("Expected a GPU manifest bundle");
     }
     for (const revisionId of bundle.revisionIds) {
-      const revRes = await fetch(`${apiUrl}/api/v1/revisions/${revisionId}`);
+      const revRes = await fetch(`${apiUrl}/api/v1/revisions/${revisionId}`, {
+        headers: { authorization: `Bearer ${reviewerToken}` },
+      });
       assert.equal(revRes.status, 200);
       const revision = DataRevision.parse(await revRes.json());
 
@@ -99,6 +101,7 @@ try {
           field: revision.field,
           status: "verified",
         }).toString()}`,
+        { headers: { authorization: `Bearer ${reviewerToken}` } },
       );
       assert.equal(existingVerifiedRes.status, 200);
       const existingVerified = RevisionListResponse.parse(

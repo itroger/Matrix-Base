@@ -1,4 +1,4 @@
-import { buttonVariants } from "@matrixbase/ui/components/button";
+import { buttonVariants } from "@matrix-base/ui/components/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";

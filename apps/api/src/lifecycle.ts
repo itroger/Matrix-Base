@@ -36,7 +36,7 @@ export function createGracefulShutdown(
       const payload = {
         timestamp: new Date().toISOString(),
         level,
-        service: "matrixbase-api",
+        service: "matrix-base-api",
         message,
         ...fields,
       };

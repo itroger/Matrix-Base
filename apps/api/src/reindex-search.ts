@@ -1,4 +1,4 @@
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import { createCatalogService } from "./services/catalog-service";
 import {
   createMeilisearchClient,

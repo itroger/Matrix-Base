@@ -12,7 +12,7 @@ RUN bun install --frozen-lockfile
 FROM deps AS build
 WORKDIR /app
 COPY . .
-RUN bun --filter @matrixbase/api build
+RUN bun --filter @matrix-base/api build
 
 FROM oven/bun:1.4.5 AS runtime
 WORKDIR /app

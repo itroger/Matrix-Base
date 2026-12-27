@@ -1,4 +1,4 @@
-import { BearerTokenMap } from "@matrixbase/schemas";
+import { BearerTokenMap } from "@matrix-base/schemas";
 import type { Context } from "hono";
 import { ServiceError } from "./errors";
 

@@ -1,8 +1,8 @@
 "use client";
 
-import type { CatalogCpuItem } from "@matrixbase/schemas";
-import { Badge } from "@matrixbase/ui/components/badge";
-import { Card } from "@matrixbase/ui/components/card";
+import type { CatalogCpuItem } from "@matrix-base/schemas";
+import { Badge } from "@matrix-base/ui/components/badge";
+import { Card } from "@matrix-base/ui/components/card";
 import {
   Table,
   TableBody,
@@ -10,8 +10,8 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@matrixbase/ui/components/table";
-import { cn } from "@matrixbase/ui/lib/utils";
+} from "@matrix-base/ui/components/table";
+import { cn } from "@matrix-base/ui/lib/utils";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";

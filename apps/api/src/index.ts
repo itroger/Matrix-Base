@@ -1,14 +1,11 @@
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import { createApp } from "./app";
 import {
   type ActorResolver,
   createBearerActorResolver,
   createCompositeActorResolver,
 } from "./auth";
-import {
-  createBetterAuthActorResolver,
-  createMatrixBaseAuth,
-} from "./better-auth";
+import { createBetterAuthActorResolver, createMatrixAuth } from "./better-auth";
 import { createGracefulShutdown } from "./lifecycle";
 import { createRequestLogger, startTelemetry } from "./observability";
 import {
@@ -49,7 +46,7 @@ const database = Bun.env.DATABASE_URL
 
 const auth =
   database && Bun.env.BETTER_AUTH_SECRET
-    ? createMatrixBaseAuth({
+    ? createMatrixAuth({
         db: database.db,
         secret: Bun.env.BETTER_AUTH_SECRET,
         baseURL: Bun.env.BETTER_AUTH_URL ?? `http://localhost:${port}`,
@@ -147,7 +144,7 @@ const quality = database
       embeddingProviderName: embeddingProvider.name,
     })
   : undefined;
-const telemetry = startTelemetry({ serviceName: "matrixbase-api" });
+const telemetry = startTelemetry({ serviceName: "matrix-base-api" });
 const databaseProbe = database?.ready ?? (async () => false);
 let draining = false;
 const readinessProbe = async () => {
@@ -155,6 +152,8 @@ const readinessProbe = async () => {
   return databaseProbe();
 };
 const statusProbeTimeoutMs = Number(Bun.env.STATUS_PROBE_TIMEOUT_MS ?? 2_000);
+const trustProxyHeaders = Bun.env.TRUST_PROXY_HEADERS === "true";
+let resolveSocketIp: ((request: Request) => string | undefined) | undefined;
 const statusDependencies = [
   { name: "postgresql" as const, required: true, check: databaseProbe },
   ...(meiliClient
@@ -201,6 +200,20 @@ const app = createApp(readinessProbe, {
   jobRuns,
   dependencies: statusDependencies,
   resolveActor: createCompositeActorResolver(resolvers),
+  getClientIp: (c) => {
+    if (trustProxyHeaders) {
+      const realIp = c.req.header("x-real-ip")?.trim();
+      if (realIp) return realIp;
+      const forwarded = c.req.header("x-forwarded-for");
+      if (!forwarded) return undefined;
+      const chain = forwarded
+        .split(",")
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+      return chain.at(-1);
+    }
+    return resolveSocketIp?.(c.req.raw);
+  },
   authHandler: auth ? (req) => auth.handler(req) : undefined,
   requestLogger: createRequestLogger(),
   ...(rateLimitStore
@@ -209,7 +222,7 @@ const app = createApp(readinessProbe, {
           createLimiter: ({ scope, windowMs, max }) =>
             createDistributedRateLimiter({
               store: rateLimitStore,
-              namespace: `matrixbase:ratelimit:v1:${scope}`,
+              namespace: `matrix-base:ratelimit:v1:${scope}`,
               windowMs,
               max,
             }),
@@ -234,7 +247,8 @@ const server = Bun.serve({
   idleTimeout,
   fetch: app.fetch,
 });
-console.log(`MatrixBase API listening at http://${hostname}:${port}`);
+resolveSocketIp = (request) => server.requestIP(request)?.address;
+console.log(`Matrix-Base API listening at http://${hostname}:${port}`);
 
 const shutdown = createGracefulShutdown({
   server,

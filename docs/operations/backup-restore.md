@@ -8,8 +8,8 @@ embedding index in PostgreSQL are derived from published records and can be rebu
 Use a compressed logical PostgreSQL dump:
 
 ```sh
-docker compose exec -T postgres pg_dump -U matrixbase -Fc matrixbase \
-  > backups/matrixbase-$(date -u +%Y%m%dT%H%M%SZ).dump
+docker compose exec -T postgres pg_dump -U matrix-base -Fc matrix-base \
+  > backups/matrix-base-$(date -u +%Y%m%dT%H%M%SZ).dump
 ```
 
 For managed PostgreSQL, use the provider's automated backups/PITR or an equivalent

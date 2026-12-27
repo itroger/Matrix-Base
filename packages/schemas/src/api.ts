@@ -17,11 +17,16 @@ import {
 } from "./domain";
 
 const id = z.uuid();
-const name = z.string().trim().min(1);
+const name = z.string().trim().min(1).max(2000);
+const longText = z.string().trim().min(1).max(50_000);
+const slug = z
+  .string()
+  .max(200)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const instant = z.iso.datetime();
 
 export const UuidParam = id;
-export const SlugParam = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+export const SlugParam = slug;
 export const BearerTokenMap = z.record(
   z.string().min(16),
   z.strictObject({
@@ -127,6 +132,8 @@ export const RevisionQuery = z.strictObject({
   recordId: id.optional(),
   field: name.optional(),
   status: ReviewStatusSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });
 export type RevisionQuery = z.infer<typeof RevisionQuery>;
 
@@ -262,11 +269,11 @@ export type SearchQuery = z.infer<typeof SearchQuery>;
 export const SearchHit = z.strictObject({
   type: SearchTypeSchema,
   recordId: id,
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  slug,
   title: name,
   subtitle: name,
   summary: name,
-  href: z.string().startsWith("/"),
+  href: z.string().startsWith("/").max(2000),
 });
 export type SearchHit = z.infer<typeof SearchHit>;
 
@@ -307,7 +314,7 @@ export const AssistantQuestion = z.strictObject({
 export type AssistantQuestion = z.infer<typeof AssistantQuestion>;
 
 export const AssistantAnswer = z.strictObject({
-  answer: z.string().trim().min(1),
+  answer: longText,
   citations: z.array(SearchHit),
   grounded: z.boolean(),
 });
@@ -370,7 +377,7 @@ export type AssistantStreamCitationsEvent = z.infer<
 export const AssistantStreamCompletedEvent = z.strictObject({
   id: name,
   requestId: name,
-  answer: z.string().trim().min(1),
+  answer: longText,
   citations: z.array(SearchHit),
   grounded: z.boolean(),
   citationValidation: AssistantCitationValidation.optional(),
@@ -440,7 +447,7 @@ export const ApiErrorResponse = z.strictObject({
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponse>;
 
 export const ApiVersionResponse = z.strictObject({
-  service: z.literal("MatrixBase"),
+  service: z.literal("Matrix-Base"),
   version: z.literal("v1"),
   timestamp: instant.optional(),
 });

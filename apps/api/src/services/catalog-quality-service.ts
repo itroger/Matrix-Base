@@ -5,12 +5,12 @@ import {
   eq,
   semanticDocuments,
   sql,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   type CatalogQualityCompleteness,
   CatalogQualityReport,
   type CatalogQualityReport as CatalogQualityReportType,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { type CatalogService, createCatalogService } from "./catalog-service";
 import {
   buildSearchDocuments,

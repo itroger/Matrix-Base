@@ -5,8 +5,8 @@ import {
   dataSources,
   inArray,
   technologies,
-} from "@matrixbase/database";
-import { CatalogTechnologyItem, DataRevision } from "@matrixbase/schemas";
+} from "@matrix-base/database";
+import { CatalogTechnologyItem, DataRevision } from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import type { RequestLogEntry } from "./observability";

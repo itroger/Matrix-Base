@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@matrixbase/ui/components/button";
+import { Button } from "@matrix-base/ui/components/button";
 import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";

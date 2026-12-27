@@ -1,5 +1,5 @@
-import { createDatabase } from "@matrixbase/database";
-import { JobRunQuery } from "@matrixbase/schemas";
+import { createDatabase } from "@matrix-base/database";
+import { JobRunQuery } from "@matrix-base/schemas";
 import { PgBoss } from "pg-boss";
 import { createJobRunReader } from "./services/job-queue";
 

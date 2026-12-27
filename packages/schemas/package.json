@@ -1,5 +1,5 @@
 {
-  "name": "@matrixbase/schemas",
+  "name": "@matrix-base/schemas",
   "private": true,
   "version": "0.1.0",
   "exports": {

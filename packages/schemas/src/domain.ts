@@ -1,9 +1,15 @@
 import { z } from "zod";
 
-const name = z.string().trim().min(1);
+const name = z.string().trim().min(1).max(2000);
+const longText = z.string().trim().min(1).max(50_000);
 const id = z.uuid();
 const instant = z.iso.datetime();
-const named = { id, name, slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/) };
+const slug = z
+  .string()
+  .max(200)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
+const named = { id, name, slug };
 const count = z.int().positive();
 const positive = z.number().positive();
 export const Manufacturer = z.strictObject(named);
@@ -14,7 +20,7 @@ export const Hardware = z.strictObject({
   kind: z.enum(["gpu", "cpu", "npu"]),
   releasedOn: z.iso.date().optional(),
   displayName: name.optional(),
-  officialUrl: z.url({ protocol: /^https?$/ }).optional(),
+  officialUrl: httpUrl.optional(),
   launchPrice: name.optional(),
   sortOrder: z.int().optional(),
 });
@@ -58,7 +64,7 @@ export const HardwarePartnerVariant = z.strictObject({
   id,
   hardwareId: id,
   brand: name,
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  slug,
   series: name,
   chineseName: name.nullable().optional(),
   productName: name,
@@ -66,7 +72,7 @@ export const HardwarePartnerVariant = z.strictObject({
   slotWidth: positive,
   fanCount: z.int().nonnegative(),
   interfaces: name,
-  url: z.url({ protocol: /^https?$/ }),
+  url: httpUrl,
   sortOrder: z.int(),
 });
 export const AiModel = z.strictObject({ ...named, developer: name });
@@ -109,10 +115,10 @@ export const Technology = z.strictObject({
 export const MarketObservation = z.strictObject({
   id,
   title: name,
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  slug,
   topic: name,
   summary: name,
-  body: name,
+  body: longText,
   analyst: name,
   observedOn: z.iso.date(),
 });
@@ -121,7 +127,7 @@ export const DataSource = z.strictObject({
   id,
   kind: z.enum(["official", "independent", "aggregator", "community"]),
   publisher: name,
-  url: z.url({ protocol: /^https?$/ }),
+  url: httpUrl,
   retrievedAt: instant,
   locator: name,
 });

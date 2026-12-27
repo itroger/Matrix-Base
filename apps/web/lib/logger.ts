@@ -8,7 +8,7 @@ export function logWebEvent(
   const line = JSON.stringify({
     timestamp: new Date().toISOString(),
     level,
-    service: "matrixbase-web",
+    service: "matrix-base-web",
     message,
     ...fields,
   });

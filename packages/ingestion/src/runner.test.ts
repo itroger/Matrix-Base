@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { CreateRevisionRequest, DataRevision } from "@matrixbase/schemas";
+import type { CreateRevisionRequest, DataRevision } from "@matrix-base/schemas";
 import type { FetchLike } from "./client";
 import {
   ConfigurationError,
@@ -53,7 +53,7 @@ test("dry run validates every manifest without network access or credentials", a
 });
 
 test("batch imports GPU, AI model, and benchmark manifests as pending revisions", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "matrixbase-ingestion-"));
+  const directory = await mkdtemp(join(tmpdir(), "matrix-base-ingestion-"));
   try {
     const gpuPath = join(directory, "gpu.json");
     const modelPath = join(directory, "model.json");
@@ -136,7 +136,7 @@ test("runIngestion reports unified configuration and manifest errors", async () 
     }),
   ).rejects.toBeInstanceOf(ManifestReadError);
 
-  const directory = await mkdtemp(join(tmpdir(), "matrixbase-ingestion-bad-"));
+  const directory = await mkdtemp(join(tmpdir(), "matrix-base-ingestion-bad-"));
   try {
     const badPath = join(directory, "invalid.json");
     await writeFile(badPath, "{ invalid json");

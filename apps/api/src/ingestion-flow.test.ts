@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { type FetchLike, runIngestion } from "@matrixbase/ingestion";
+import { type FetchLike, runIngestion } from "@matrix-base/ingestion";
 import {
   type CreateRevisionRequest,
   type DataRevision,
@@ -9,7 +9,7 @@ import {
   type PublishRecordResponse,
   type ReviewDecisionRequest,
   type RevisionQuery,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { type AuthenticatedActor, createBearerActorResolver } from "./auth";
 import { ServiceError } from "./errors";
@@ -185,7 +185,7 @@ test("full ingestion review publication workflow enforces permissions, idempoten
     return app.request(`${url.pathname}${url.search}`, init);
   };
 
-  // 1. Submitter imports pending revisions through @matrixbase/ingestion.
+  // 1. Submitter imports pending revisions through @matrix-base/ingestion.
   const submitted = await runIngestion({
     manifestPaths: [manifestPath],
     apiUrl: "http://127.0.0.1:3080",

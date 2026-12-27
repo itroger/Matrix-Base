@@ -13,7 +13,7 @@ import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..");
-const STATE = join(ROOT, ".matrixbase");
+const STATE = join(ROOT, ".matrix-base");
 
 function parsePort(value: string | undefined, fallback: number): number {
   const trimmed = value?.trim();
@@ -234,7 +234,7 @@ function acquireLock(): () => void {
         try {
           process.kill(existingPid, 0);
           throw new Error(
-            `Another MatrixBase command is running (PID ${existingPid}).`,
+            `Another Matrix-Base command is running (PID ${existingPid}).`,
           );
         } catch (killError) {
           if ((killError as NodeJS.ErrnoException).code !== "ESRCH") {
@@ -261,7 +261,7 @@ async function main(): Promise<void> {
         await stopApp(service);
       }
       run("bun", "run", "db:down");
-      console.log("MatrixBase stopped. Data volumes preserved.");
+      console.log("Matrix-Base stopped. Data volumes preserved.");
     } else {
       console.error("Expected start or stop");
       process.exit(1);
@@ -273,6 +273,6 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`MatrixBase: ${message}`);
+  console.error(`Matrix-Base: ${message}`);
   process.exit(1);
 });

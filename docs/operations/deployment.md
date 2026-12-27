@@ -1,6 +1,6 @@
 # Deployment
 
-MatrixBase deploys as a stateless API container, a stateless Web container, a separate
+Matrix-Base deploys as a stateless API container, a stateless Web container, a separate
 worker process, and managed PostgreSQL (with pgvector), Valkey, Meilisearch, and
 Matrix-Agent.
 
@@ -9,8 +9,8 @@ Matrix-Agent.
 Multi-stage Dockerfiles live in `infrastructure/docker/`:
 
 ```sh
-docker build -f infrastructure/docker/api.Dockerfile -t matrixbase-api:local .
-docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
+docker build -f infrastructure/docker/api.Dockerfile -t matrix-base-api:local .
+docker build -f infrastructure/docker/web.Dockerfile -t matrix-base-web:local .
 ```
 
 - **API image**: installs workspace dependencies, bundles `apps/api/src/index.ts` with
@@ -35,7 +35,7 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
 3. Verify storage constraints: `bun run db:verify`.
 4. Import and publish verified catalog data as needed with `bun run catalog:import`,
    `bun run catalog:import:models`, and `bun run catalog:import:benchmarks` (or submit
-   pending revisions from `@matrixbase/ingestion` for separate review).
+   pending revisions from `@matrix-base/ingestion` for separate review).
 5. Rebuild derived indexes after restore or embedding model changes:
    `bun run search:reindex`, `bun run semantic:reindex`.
 6. Start API, Web, and worker processes with the same configuration.
@@ -52,7 +52,7 @@ jobs.
 
 ## Probes and shutdown
 
-- Liveness: `GET /health` -> `200 { status: "ok", service: "matrixbase-api" }`.
+- Liveness: `GET /health` -> `200 { status: "ok", service: "matrix-base-api" }`.
 - Readiness: `GET /ready` -> `200 { status: "ready" }` or `503` when PostgreSQL/pgvector
   is unavailable or the process is draining.
 - Dependency detail: `GET /api/v1/status`.

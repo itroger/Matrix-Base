@@ -5,8 +5,8 @@ import {
   eq,
   jobRuns,
   sql,
-} from "@matrixbase/database";
-import type { JobRun, JobRunQuery, JobRunStatus } from "@matrixbase/schemas";
+} from "@matrix-base/database";
+import type { JobRun, JobRunQuery, JobRunStatus } from "@matrix-base/schemas";
 import { PgBoss } from "pg-boss";
 
 export interface RuntimeJob {

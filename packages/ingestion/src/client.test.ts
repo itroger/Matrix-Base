@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { CreateRevisionRequest, DataRevision } from "@matrixbase/schemas";
+import type { CreateRevisionRequest, DataRevision } from "@matrix-base/schemas";
 import { type FetchLike, submitRevisions } from "./client";
 import {
   ConfigurationError,
@@ -136,6 +136,9 @@ test("submitRevisions idempotently reuses an identical existing revision on 409"
   const calls: string[] = [];
   const fetchImpl: FetchLike = async (url, init) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      "Bearer test-submitter-token-1234",
+    );
     if (init?.method === "POST") {
       return jsonResponse({ error: { code: "CONFLICT" } }, 409);
     }

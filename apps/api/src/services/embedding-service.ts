@@ -1,4 +1,4 @@
-import { SEMANTIC_EMBEDDING_DIMENSIONS } from "@matrixbase/database";
+import { SEMANTIC_EMBEDDING_DIMENSIONS } from "@matrix-base/database";
 import {
   createMatrixAgentClient,
   type MatrixAgentClient,

@@ -12,7 +12,7 @@ import {
   AssistantStreamDeltaEvent as AssistantStreamDeltaEventSchema,
   type AssistantStreamFailedEvent,
   AssistantStreamFailedEvent as AssistantStreamFailedEventSchema,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 
 export class AssistantStreamError extends Error {
   readonly status: number;

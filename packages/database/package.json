@@ -1,5 +1,5 @@
 {
-  "name": "@matrixbase/database",
+  "name": "@matrix-base/database",
   "private": true,
   "version": "0.1.0",
   "exports": {
@@ -7,9 +7,9 @@
     "./schema": "./src/schema.ts"
   },
   "scripts": {
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "bun src/migrate.ts",
-    "db:verify": "bun src/verify-storage.ts",
+    "db:generate": "bun --env-file=../../.env node_modules/.bin/drizzle-kit generate",
+    "db:migrate": "bun --env-file=../../.env src/migrate.ts",
+    "db:verify": "bun --env-file=../../.env src/verify-storage.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

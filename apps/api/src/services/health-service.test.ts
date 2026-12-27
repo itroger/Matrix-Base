@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { SystemStatusResponse } from "@matrixbase/schemas";
+import { SystemStatusResponse } from "@matrix-base/schemas";
 import {
   collectSystemStatus,
   createMatrixAgentHealthProbe,

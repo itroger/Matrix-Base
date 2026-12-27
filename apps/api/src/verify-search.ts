@@ -8,8 +8,8 @@ import {
   hardware,
   inArray,
   manufacturers,
-} from "@matrixbase/database";
-import { SearchResponse } from "@matrixbase/schemas";
+} from "@matrix-base/database";
+import { SearchResponse } from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import {
@@ -48,7 +48,7 @@ const searchIndex = createSearchIndex({ catalog: rawCatalog, meili });
 const cache: CacheStore | undefined = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
-const cacheNamespace = "matrixbase:verify-search";
+const cacheNamespace = "matrix-base:verify-search";
 const catalog = createCachedCatalogService(rawCatalog, {
   cache,
   namespace: cacheNamespace,

@@ -1,7 +1,7 @@
 import { defineConfig } from "orval";
 
 export default defineConfig({
-  matrixbase: {
+  "matrix-base": {
     input: { target: "./openapi.json" },
     output: {
       mode: "single",

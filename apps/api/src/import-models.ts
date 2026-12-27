@@ -1,19 +1,19 @@
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { createDatabase } from "@matrixbase/database";
+import { createDatabase } from "@matrix-base/database";
 import {
   type IngestionResult,
   type ModelIngestionResult,
   runIngestion,
-} from "@matrixbase/ingestion";
+} from "@matrix-base/ingestion";
 import {
   CatalogBenchmarkListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
   DataRevision,
   RevisionListResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";
@@ -91,7 +91,9 @@ try {
   }
 
   for (const revId of allRevisionIds) {
-    const getRes = await app.request(`/api/v1/revisions/${revId}`);
+    const getRes = await app.request(`/api/v1/revisions/${revId}`, {
+      headers: { authorization: `Bearer ${reviewerToken}` },
+    });
     assert.equal(getRes.status, 200);
     const rev = DataRevision.parse(await getRes.json());
     if (rev.review.status === "verified") {
@@ -169,6 +171,7 @@ try {
 
     const revRes = await app.request(
       `/api/v1/revisions?entity=modelVariant&recordId=${detail.variants[0]?.variant.id}&status=verified`,
+      { headers: { authorization: `Bearer ${reviewerToken}` } },
     );
     assert.equal(revRes.status, 200);
     const revs = RevisionListResponse.parse(await revRes.json());

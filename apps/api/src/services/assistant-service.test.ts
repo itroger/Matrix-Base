@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { SearchQuery } from "@matrixbase/schemas";
+import type { SearchQuery } from "@matrix-base/schemas";
 import { ServiceError } from "../errors";
 import {
   ASSISTANT_SYSTEM_PROMPT,

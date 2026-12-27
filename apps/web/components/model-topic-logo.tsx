@@ -1,4 +1,4 @@
-import { cn } from "@matrixbase/ui/lib/utils";
+import { cn } from "@matrix-base/ui/lib/utils";
 import Image from "next/image";
 import type { ModelTopic } from "../lib/model-topics";
 

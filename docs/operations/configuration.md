@@ -16,7 +16,7 @@ placeholders. Never commit populated `.env` files.
 | `VALKEY_URL`         | `redis://localhost:6379` | Valkey URL for cache/rate limits            |
 | `MEILI_URL`          | `http://localhost:7700`  | Meilisearch URL                             |
 | `MEILI_MASTER_KEY`   | local dev key            | Meilisearch API key                         |
-| `MEILI_INDEX`        | `matrixbase_catalog`     | Meilisearch index UID                       |
+| `MEILI_INDEX`        | `matrix-base_catalog`    | Meilisearch index UID                       |
 
 ## Authentication and authorization
 
@@ -29,16 +29,17 @@ placeholders. Never commit populated `.env` files.
 
 ## Rate limits and timeouts
 
-| Variable                   | Default                                     | Purpose                                |
-| -------------------------- | ------------------------------------------- | -------------------------------------- |
-| `RATE_LIMIT_MAX_REQUESTS`  | `600`                                       | Global requests per minute             |
-| `RATE_LIMIT_AUTH_MAX`      | `30`                                        | `/api/auth/*` per minute               |
-| `RATE_LIMIT_WRITE_MAX`     | `120`                                       | Non-GET/HEAD requests per minute       |
-| `RATE_LIMIT_ASSISTANT_MAX` | `20`                                        | Assistant endpoints per minute         |
-| `RATE_LIMIT_STORE`         | `valkey` if `VALKEY_URL` set, else `memory` | `memory` or `valkey`                   |
-| `REQUEST_TIMEOUT_MS`       | `30000`                                     | General request timeout (`0` disables) |
-| `SHUTDOWN_TIMEOUT_MS`      | `10000`                                     | Graceful shutdown drain timeout        |
-| `STATUS_PROBE_TIMEOUT_MS`  | `2000`                                      | Per-dependency status probe timeout    |
+| Variable                   | Default                                     | Purpose                                                                                 |
+| -------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `TRUST_PROXY_HEADERS`      | `false`                                     | Trust proxy-supplied client IP headers; enable only behind a proxy that overwrites them |
+| `RATE_LIMIT_MAX_REQUESTS`  | `600`                                       | Global requests per minute                                                              |
+| `RATE_LIMIT_AUTH_MAX`      | `30`                                        | `/api/auth/*` per minute                                                                |
+| `RATE_LIMIT_WRITE_MAX`     | `120`                                       | Non-GET/HEAD requests per minute                                                        |
+| `RATE_LIMIT_ASSISTANT_MAX` | `20`                                        | Assistant endpoints per minute                                                          |
+| `RATE_LIMIT_STORE`         | `valkey` if `VALKEY_URL` set, else `memory` | `memory` or `valkey`                                                                    |
+| `REQUEST_TIMEOUT_MS`       | `30000`                                     | General request timeout (`0` disables)                                                  |
+| `SHUTDOWN_TIMEOUT_MS`      | `10000`                                     | Graceful shutdown drain timeout                                                         |
+| `STATUS_PROBE_TIMEOUT_MS`  | `2000`                                      | Per-dependency status probe timeout                                                     |
 
 ## Matrix-Agent and AI
 
@@ -54,7 +55,7 @@ placeholders. Never commit populated `.env` files.
 | `EMBEDDING_PROVIDER`           | `local` (offline deterministic, default) or `matrix-agent`    |
 | `AI_EMBEDDING_MODEL`           | Embedding model in `provider:model` format for `matrix-agent` |
 
-No model-provider API keys are read by MatrixBase; credentials belong to Matrix-Agent.
+No model-provider API keys are read by Matrix-Base; credentials belong to Matrix-Agent.
 
 ## Worker and jobs
 

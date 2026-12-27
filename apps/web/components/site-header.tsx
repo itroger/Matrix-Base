@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@matrixbase/ui/components/button";
-import { cn } from "@matrixbase/ui/lib/utils";
+import { Button } from "@matrix-base/ui/components/button";
+import { cn } from "@matrix-base/ui/lib/utils";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -95,7 +95,7 @@ export function SiteHeader({
                 rx="3"
               />
             </svg>
-            <span className="tracking-[-0.02em]">MatrixBase</span>
+            <span className="tracking-[-0.02em]">Matrix-Base</span>
           </Link>
 
           <nav

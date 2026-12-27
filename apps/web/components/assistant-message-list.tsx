@@ -4,9 +4,9 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@matrixbase/ui/components/alert";
-import { Badge } from "@matrixbase/ui/components/badge";
-import { cn } from "@matrixbase/ui/lib/utils";
+} from "@matrix-base/ui/components/alert";
+import { Badge } from "@matrix-base/ui/components/badge";
+import { cn } from "@matrix-base/ui/lib/utils";
 import {
   ArrowUpRight,
   Bot,

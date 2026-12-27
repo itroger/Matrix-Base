@@ -1,7 +1,7 @@
-import { Badge } from "@matrixbase/ui/components/badge";
-import { buttonVariants } from "@matrixbase/ui/components/button";
-import { Card } from "@matrixbase/ui/components/card";
-import { Skeleton } from "@matrixbase/ui/components/skeleton";
+import { Badge } from "@matrix-base/ui/components/badge";
+import { buttonVariants } from "@matrix-base/ui/components/button";
+import { Card } from "@matrix-base/ui/components/card";
+import { Skeleton } from "@matrix-base/ui/components/skeleton";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";

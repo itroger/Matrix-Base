@@ -4,7 +4,7 @@ import type {
   AssistantHistoryMessage,
   AssistantStreamMetrics,
   SearchHit,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AssistantStreamError,
@@ -132,20 +132,29 @@ export function useAssistantChat() {
                 break;
               }
               case "response.completed": {
+                const validation = event.data.citationValidation;
+                const citationsValidated =
+                  (event.data.grounded === false &&
+                    event.data.citations.length === 0) ||
+                  validation?.valid === true;
                 updateAssistant((msg) => ({
                   ...msg,
-                  status: "complete",
+                  status: citationsValidated ? "complete" : "error",
                   content: event.data.answer,
                   citations: event.data.citations,
                   grounded: event.data.grounded,
-                  citationsValidated: true,
-                  ...(event.data.citationValidation
-                    ? {
-                        referencedCitations:
-                          event.data.citationValidation.referenced,
-                      }
+                  citationsValidated,
+                  ...(citationsValidated && validation
+                    ? { referencedCitations: validation.referenced }
                     : {}),
                   metrics: event.data.metrics,
+                  ...(!citationsValidated
+                    ? {
+                        errorCode: "AI_CITATIONS_INVALID",
+                        errorMessage:
+                          "AI assistant citations could not be verified",
+                      }
+                    : {}),
                 }));
                 break;
               }

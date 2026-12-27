@@ -63,7 +63,7 @@ export function buildOpenApiDocument() {
   return {
     openapi: "3.1.0",
     info: {
-      title: "MatrixBase API",
+      title: "Matrix-Base API",
       version: "0.1.0",
       description:
         "Data-driven hardware, AI model, and technology catalog API with field-level provenance.",
@@ -202,7 +202,8 @@ export function buildOpenApiDocument() {
       },
       "/api/v1/revisions": {
         get: {
-          summary: "List field revisions",
+          summary: "List field revisions (reviewer/admin)",
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
           parameters: [
             { name: "entity", in: "query", schema: { type: "string" } },
             {
@@ -219,6 +220,26 @@ export function buildOpenApiDocument() {
                 enum: ["pending", "verified", "rejected"],
               },
             },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 200,
+                default: 100,
+              },
+            },
+            {
+              name: "offset",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 0,
+                maximum: 10000,
+                default: 0,
+              },
+            },
           ],
           responses: {
             "200": {
@@ -231,6 +252,22 @@ export function buildOpenApiDocument() {
             },
             "400": {
               description: "Invalid query parameters",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "403": {
+              description: "Reviewer or admin role required",
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/ApiErrorResponse" },
@@ -296,7 +333,8 @@ export function buildOpenApiDocument() {
       },
       "/api/v1/revisions/{id}": {
         get: {
-          summary: "Get a single field revision by UUID",
+          summary: "Get a single field revision by UUID (authenticated actor)",
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
           parameters: [
             {
               name: "id",
@@ -313,6 +351,11 @@ export function buildOpenApiDocument() {
                   schema: { $ref: "#/components/schemas/DataRevision" },
                 },
               },
+            },
+            "400": { description: "Invalid revision ID" },
+            "401": { description: "Authentication required" },
+            "403": {
+              description: "Submitter, reviewer or admin role required",
             },
             "404": { description: "Revision not found" },
           },

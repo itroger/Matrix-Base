@@ -1,7 +1,7 @@
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
-import { runIngestion } from "@matrixbase/ingestion";
+import { runIngestion } from "@matrix-base/ingestion";
 import type {
   JobDefinition,
   ScheduledJobDefinition,

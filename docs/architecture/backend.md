@@ -47,9 +47,9 @@ verification/import scripts.
 | GET      | `/api/v1/status`                                      | none                     | Dependency health snapshot    |
 | GET      | `/api/v1/auth/me`                                     | optional                 | Current actor                 |
 | GET/POST | `/api/auth/*`                                         | none                     | Better Auth handler           |
-| GET      | `/api/v1/revisions`                                   | none                     | List/filter revisions         |
+| GET      | `/api/v1/revisions`                                   | reviewer/admin           | List/filter revisions         |
 | POST     | `/api/v1/revisions`                                   | submitter/reviewer/admin | Submit pending revision       |
-| GET      | `/api/v1/revisions/:id`                               | none                     | Read one revision             |
+| GET      | `/api/v1/revisions/:id`                               | submitter/reviewer/admin | Read one revision             |
 | POST     | `/api/v1/revisions/:id/review`                        | reviewer/admin           | Verify or reject              |
 | POST     | `/api/v1/publish`                                     | reviewer/admin           | Atomic record publication     |
 | GET      | `/api/v1/jobs/runs`                                   | admin                    | Job run history               |
@@ -71,7 +71,9 @@ verification/import scripts.
 - Security headers: `x-content-type-options`, `x-frame-options`, `referrer-policy`,
   `permissions-policy`, `cross-origin-resource-policy`.
 - Rate limiting: global, auth, write, and assistant scopes; memory or Valkey store;
-  returns `429 RATE_LIMITED` with `Retry-After` and `X-RateLimit-*` headers.
+  returns `429 RATE_LIMITED` with `Retry-After` and `X-RateLimit-*` headers. Client IPs
+  come from the direct socket by default; set `TRUST_PROXY_HEADERS=true` only behind a
+  trusted proxy that overwrites `X-Real-IP` / `X-Forwarded-For`.
 - Timeouts: configurable request timeout (`504 REQUEST_TIMEOUT`); assistant streams
   manage their own timeout and 15-second keepalive.
 - Errors: `ServiceError` maps to `{ error: { code, message, details? } }`; unexpected

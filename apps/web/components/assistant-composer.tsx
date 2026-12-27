@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@matrixbase/ui/lib/utils";
+import { cn } from "@matrix-base/ui/lib/utils";
 import { ArrowUp, Loader2, Square } from "lucide-react";
 import {
   type FormEvent,

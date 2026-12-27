@@ -5,6 +5,25 @@ function envValue(name: string): string | undefined {
   return process.env[name];
 }
 
+function resolveReviewerToken(): string | undefined {
+  const raw = envValue("REVIEWER_TOKENS");
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as Record<string, { role?: string } | null>;
+    for (const [token, actor] of Object.entries(parsed)) {
+      if (
+        token.trim().length >= 16 &&
+        (actor?.role === "reviewer" || actor?.role === "admin")
+      ) {
+        return token;
+      }
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 function arg(name: string, fallback: string): string {
   const index = process.argv.indexOf(`--${name}`);
   if (index >= 0 && process.argv[index + 1])
@@ -32,6 +51,10 @@ if (
   throw new Error("Invalid duration, concurrency, interval or port argument");
 }
 
+const reviewerToken = resolveReviewerToken();
+const authHeaders: Record<string, string> = reviewerToken
+  ? { authorization: `Bearer ${reviewerToken}` }
+  : {};
 const repoRoot = resolve(import.meta.dir, "..");
 const baseUrl = externalBaseUrl || `http://127.0.0.1:${port}`;
 const apiEnv = {
@@ -156,6 +179,7 @@ async function callEndpoint(
   const timeMs = startedAt - runStart;
   try {
     const response = await fetch(`${baseUrl}${endpoint.path}`, {
+      headers: authHeaders,
       signal: AbortSignal.timeout(10_000),
     });
     await response.arrayBuffer();
@@ -187,7 +211,14 @@ async function discoverEndpoints(): Promise<Endpoint[]> {
     { name: "catalog.gpus", path: "/api/v1/catalog/gpus" },
     { name: "catalog.models", path: "/api/v1/catalog/models" },
     { name: "catalog.benchmarks", path: "/api/v1/catalog/benchmarks" },
-    { name: "revisions.list", path: "/api/v1/revisions?status=pending" },
+    ...(reviewerToken
+      ? [
+          {
+            name: "revisions.list",
+            path: "/api/v1/revisions?status=pending",
+          },
+        ]
+      : []),
     { name: "search.keyword", path: "/api/v1/search?q=rtx" },
   ];
   try {
@@ -417,7 +448,7 @@ try {
   };
 
   console.log(
-    `MatrixBase ${mode} test ${failures.length === 0 ? "PASSED" : "FAILED"}`,
+    `Matrix-Base ${mode} test ${failures.length === 0 ? "PASSED" : "FAILED"}`,
   );
   console.log(
     `- Target: ${baseUrl}, duration=${report.durationSeconds}s, concurrency=${concurrency}`,

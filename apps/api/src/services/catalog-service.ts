@@ -19,7 +19,7 @@ import {
   modelVariants,
   sql,
   technologies,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   type CatalogBenchmarkItem,
   type CatalogBenchmarkResultEntry,
@@ -37,7 +37,7 @@ import {
   type ReviewDecisionRequest,
   type RevisionQuery,
   type Technology,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import type { AuthenticatedActor } from "../auth";
 import { mapDatabaseError, ServiceError } from "../errors";
 
@@ -774,7 +774,9 @@ export function createCatalogService(db: Database): CatalogService {
         .from(dataRevisions)
         .innerJoin(dataSources, eq(dataRevisions.sourceId, dataSources.id))
         .where(conditions.length > 0 ? and(...conditions) : undefined)
-        .orderBy(desc(dataRevisions.createdAt));
+        .orderBy(desc(dataRevisions.createdAt))
+        .limit(query.limit)
+        .offset(query.offset);
 
       return rows.map((row) => toDomainRevision(row.revision, row.source));
     },

@@ -4,13 +4,13 @@ import {
   notInArray,
   semanticDocuments,
   sql,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   type SearchQuery,
   type SearchType,
   type SemanticSearchResponse,
   SemanticSearchResponse as SemanticSearchResponseSchema,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { ServiceError } from "../errors";
 import type { CatalogService } from "./catalog-service";
 import type {

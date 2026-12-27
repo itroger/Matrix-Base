@@ -1,6 +1,6 @@
-import { Badge } from "@matrixbase/ui/components/badge";
-import { buttonVariants } from "@matrixbase/ui/components/button";
-import { Card } from "@matrixbase/ui/components/card";
+import { Badge } from "@matrix-base/ui/components/badge";
+import { buttonVariants } from "@matrix-base/ui/components/button";
+import { Card } from "@matrix-base/ui/components/card";
 import {
   Table,
   TableBody,
@@ -8,7 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@matrixbase/ui/components/table";
+} from "@matrix-base/ui/components/table";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";

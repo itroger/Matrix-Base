@@ -24,12 +24,12 @@ export interface SyncRateLimiter extends RateLimiter {
 export function createRateLimiter(options: {
   windowMs: number;
   max: number;
+  maxBuckets?: number;
 }): SyncRateLimiter {
-  const { windowMs, max } = options;
+  const { windowMs, max, maxBuckets = 10_000 } = options;
   const buckets = new Map<string, Bucket>();
 
   function prune(now: number): void {
-    if (buckets.size < 5_000) return;
     const cutoff = now - windowMs;
     for (const [key, bucket] of buckets) {
       if (bucket.windowStart <= cutoff) buckets.delete(key);
@@ -38,12 +38,22 @@ export function createRateLimiter(options: {
 
   return {
     check(key, now = Date.now()) {
-      prune(now);
       const windowStart = Math.floor(now / windowMs) * windowMs;
       const resetAt = windowStart + windowMs;
+      const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
+      if (buckets.size >= maxBuckets) prune(now);
       const existing = buckets.get(key);
       let count: number;
       if (!existing || existing.windowStart !== windowStart) {
+        if (!existing && buckets.size >= maxBuckets) {
+          return {
+            allowed: false,
+            limit: max,
+            remaining: 0,
+            resetAt,
+            retryAfterSeconds,
+          };
+        }
         count = 1;
         buckets.set(key, { windowStart, count });
       } else {
@@ -51,7 +61,6 @@ export function createRateLimiter(options: {
         existing.count = count;
       }
       const allowed = count <= max;
-      const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - now) / 1000));
       return {
         allowed,
         limit: max,
@@ -76,7 +85,7 @@ export function createValkeyRateLimitStore(
   options: { connectionTimeoutMs?: number } = {},
 ): RateLimitStore {
   const client = new RedisClient(url, {
-    autoReconnect: false,
+    autoReconnect: true,
     connectionTimeout: options.connectionTimeoutMs ?? 750,
     idleTimeout: 30_000,
   });
@@ -128,7 +137,7 @@ export function createDistributedRateLimiter(
     store,
     windowMs,
     max,
-    namespace = "matrixbase:ratelimit:v1",
+    namespace = "matrix-base:ratelimit:v1",
     fallback = createRateLimiter({ windowMs, max }),
     now = Date.now,
     cooldownMs = 5_000,
@@ -137,7 +146,7 @@ export function createDistributedRateLimiter(
         JSON.stringify({
           timestamp: new Date().toISOString(),
           level: "warn",
-          service: "matrixbase-api",
+          service: "matrix-base-api",
           message: "rate_limit_store_unavailable",
           error: error instanceof Error ? error.message : String(error),
         }),

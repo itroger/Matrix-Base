@@ -68,7 +68,7 @@ test("AssistantDrawer supports streaming, stop, reset, and multi-turn messages",
               requestId: `req-${calls}`,
               answer: `Drawer reply ${calls}: ${body.question} [1].`,
               citations: [],
-              grounded: true,
+              grounded: false,
               metrics: { retrievalMs: 1, totalDurationMs: 5 },
             }),
           );

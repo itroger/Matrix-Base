@@ -5,13 +5,13 @@ import {
   authUsers,
   authVerifications,
   type Database,
-} from "@matrixbase/database";
-import { ActorRoleSchema } from "@matrixbase/schemas";
+} from "@matrix-base/database";
+import { ActorRoleSchema } from "@matrix-base/schemas";
 import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import type { ActorResolver } from "./auth";
 
-export interface MatrixBaseAuthOptions {
+export interface MatrixAuthOptions {
   db: Database;
   secret: string;
   baseURL?: string;
@@ -25,7 +25,7 @@ const DEFAULT_TRUSTED_ORIGINS = [
   "http://127.0.0.1:3080",
 ];
 
-export function createMatrixBaseAuth(options: MatrixBaseAuthOptions) {
+export function createMatrixAuth(options: MatrixAuthOptions) {
   const secret = options.secret.trim();
   if (secret.length < 32) {
     throw new Error(
@@ -69,11 +69,9 @@ export function createMatrixBaseAuth(options: MatrixBaseAuthOptions) {
   });
 }
 
-export type MatrixBaseAuth = ReturnType<typeof createMatrixBaseAuth>;
+export type MatrixAuth = ReturnType<typeof createMatrixAuth>;
 
-export function createBetterAuthActorResolver(
-  auth: MatrixBaseAuth,
-): ActorResolver {
+export function createBetterAuthActorResolver(auth: MatrixAuth): ActorResolver {
   return async (c) => {
     try {
       const session = await auth.api.getSession({

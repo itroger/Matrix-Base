@@ -2,7 +2,7 @@ import {
   CreateRevisionRequest,
   type DataRevision,
   DataRevision as DataRevisionSchema,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import {
   ConfigurationError,
   RevisionSubmissionError,
@@ -169,6 +169,7 @@ function parseRevisionResponse(text: string, context: string): DataRevision {
 async function fetchExistingRevision(
   apiBaseUrl: string,
   revisionId: string,
+  token: string,
   fetchImpl: FetchLike,
   timeoutMs: number,
 ): Promise<DataRevision | null> {
@@ -176,7 +177,10 @@ async function fetchExistingRevision(
   const response = await fetchTextWithTimeout(
     fetchImpl,
     url,
-    { method: "GET" },
+    {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    },
     timeoutMs,
     {},
   );
@@ -205,7 +209,7 @@ function validatePayload(
 }
 
 /**
- * Submit normalized revisions as pending to the MatrixBase API.
+ * Submit normalized revisions as pending to the Matrix-Base API.
  * Reuses an already-stored revision when its deterministic id and payload match
  * an identical prior submission; never auto-approves or publishes records.
  */
@@ -263,6 +267,7 @@ export async function submitRevisions(
       const existing = await fetchExistingRevision(
         apiBaseUrl,
         payload.id,
+        token,
         fetchImpl,
         timeoutMs,
       );

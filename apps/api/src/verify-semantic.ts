@@ -6,12 +6,12 @@ import {
   inArray,
   semanticDocuments,
   technologies,
-} from "@matrixbase/database";
+} from "@matrix-base/database";
 import {
   AssistantAnswer,
   DataRevision,
   SemanticSearchResponse,
-} from "@matrixbase/schemas";
+} from "@matrix-base/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import {

@@ -1,7 +1,7 @@
-import { buttonVariants } from "@matrixbase/ui/components/button";
-import { Card } from "@matrixbase/ui/components/card";
-import { Skeleton } from "@matrixbase/ui/components/skeleton";
-import { cn } from "@matrixbase/ui/lib/utils";
+import { buttonVariants } from "@matrix-base/ui/components/button";
+import { Card } from "@matrix-base/ui/components/card";
+import { Skeleton } from "@matrix-base/ui/components/skeleton";
+import { cn } from "@matrix-base/ui/lib/utils";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";

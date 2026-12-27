@@ -1,5 +1,5 @@
-import { authUsers, createDatabase, sql } from "@matrixbase/database";
-import { ActorRoleSchema } from "@matrixbase/schemas";
+import { authUsers, createDatabase, sql } from "@matrix-base/database";
+import { ActorRoleSchema } from "@matrix-base/schemas";
 
 const [emailArg, roleArg] = process.argv.slice(2);
 if (!emailArg || !roleArg) {
