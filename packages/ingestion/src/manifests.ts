@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { canonicalJsonDumps } from "./canonical";
 import { type ManifestIssue, ManifestValidationError } from "./errors";
-import { HTTP_URL_PATTERN, SLUG_PATTERN } from "./normalize";
+import { deterministicUuid, SLUG_PATTERN } from "./normalize";
 
 const nonEmpty = z.string().trim().min(1);
 const slug = z
@@ -12,9 +13,7 @@ const slug = z
 const httpUrl = z
   .string()
   .trim()
-  .refine((value) => HTTP_URL_PATTERN.test(value), {
-    message: "Expected an HTTP(S) URL",
-  });
+  .pipe(z.url({ protocol: /^https?$/ }));
 const instant = z.string().trim().pipe(z.iso.datetime());
 const isoDate = z.string().trim().pipe(z.iso.date());
 const uuid = z.uuid();
@@ -62,6 +61,8 @@ export const GpuSpecsManifestSchema = z.strictObject({
   shaderCores: rawClaim.optional(),
   aiTops: rawClaim.optional(),
   rayTracingCores: rawClaim.optional(),
+  cpuCores: rawClaim.optional(),
+  fp4DensePflops: rawClaim.optional(),
 });
 
 export const GpuManifestSchema = z.strictObject({
@@ -94,16 +95,41 @@ export const ModelVariantManifestSchema = z.strictObject({
   contextTokens: normalizedClaim.optional(),
 });
 
-export const AiModelManifestSchema = z.strictObject({
-  source: ManifestSourceSchema,
-  aiModel: z.strictObject({
-    id: optionalId,
-    name: nonEmpty,
-    slug,
-    developer: nonEmpty,
-  }),
-  variants: z.array(ModelVariantManifestSchema),
-});
+export const AiModelManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    aiModel: z.strictObject({
+      id: optionalId,
+      name: nonEmpty,
+      slug,
+      developer: nonEmpty,
+    }),
+    variants: z.array(ModelVariantManifestSchema),
+  })
+  .superRefine((manifest, ctx) => {
+    const seenSlugs = new Set<string>();
+    const seenIds = new Set<string>();
+    manifest.variants.forEach((variant, index) => {
+      if (seenSlugs.has(variant.slug)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["variants", index, "slug"],
+          message: `Duplicate model variant slug: ${variant.slug}`,
+        });
+      }
+      seenSlugs.add(variant.slug);
+      const resolvedId =
+        variant.id ?? deterministicUuid("modelVariant", variant.slug);
+      if (seenIds.has(resolvedId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["variants", index, variant.id ? "id" : "slug"],
+          message: `Duplicate model variant identity: ${resolvedId}`,
+        });
+      }
+      seenIds.add(resolvedId);
+    });
+  });
 
 export const BenchmarkEnvironmentSchema = z.strictObject({
   os: nonEmpty,
@@ -128,28 +154,80 @@ export const BenchmarkResultManifestSchema = z
     environment: BenchmarkEnvironmentSchema,
   })
   .superRefine((value, ctx) => {
-    if (!value.hardwareSlug && !value.hardwareId) {
+    const hasHardwareSlug = value.hardwareSlug !== undefined;
+    const hasHardwareId = value.hardwareId !== undefined;
+    if (!hasHardwareSlug && !hasHardwareId) {
       ctx.addIssue({
         code: "custom",
         path: ["hardwareSlug"],
         message: "hardwareSlug or hardwareId is required",
       });
+    } else if (hasHardwareSlug && hasHardwareId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["hardwareId"],
+        message: "Provide either hardwareSlug or hardwareId, not both",
+      });
+    }
+    if (value.variantSlug !== undefined && value.variantId !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["variantId"],
+        message: "Provide either variantSlug or variantId, not both",
+      });
     }
   });
 
-export const BenchmarkManifestSchema = z.strictObject({
-  source: ManifestSourceSchema,
-  benchmark: z.strictObject({
-    id: optionalId,
-    name: nonEmpty,
-    slug,
-    version: nonEmpty,
-    metric: nonEmpty,
-    unit: nonEmpty,
-    higherIsBetter: z.boolean(),
-  }),
-  results: z.array(BenchmarkResultManifestSchema),
-});
+export const BenchmarkManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    benchmark: z.strictObject({
+      id: optionalId,
+      name: nonEmpty,
+      slug,
+      version: nonEmpty,
+      metric: nonEmpty,
+      unit: nonEmpty,
+      higherIsBetter: z.boolean(),
+    }),
+    results: z.array(BenchmarkResultManifestSchema),
+  })
+  .superRefine((manifest, ctx) => {
+    const benchmarkId =
+      manifest.benchmark.id ??
+      deterministicUuid("benchmark", manifest.benchmark.slug);
+    const seenResultIds = new Set<string>();
+    manifest.results.forEach((result, index) => {
+      const hardwareId =
+        result.hardwareId ??
+        deterministicUuid("hardware", result.hardwareSlug ?? "");
+      const variantId =
+        result.variantId ??
+        (result.variantSlug
+          ? deterministicUuid("modelVariant", result.variantSlug)
+          : undefined);
+      const environment = {
+        os: result.environment.os,
+        driver: result.environment.driver,
+        runtime: result.environment.runtime,
+        configuration: result.environment.configuration,
+      };
+      const resultId =
+        result.id ??
+        deterministicUuid(
+          "benchmarkResult",
+          `${benchmarkId}|${hardwareId}|${variantId ?? ""}|${result.scope}|${result.observedAt}|${canonicalJsonDumps(environment)}`,
+        );
+      if (seenResultIds.has(resultId)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["results", index, result.id ? "id" : "scope"],
+          message: `Duplicate benchmark result identity: ${resultId}`,
+        });
+      }
+      seenResultIds.add(resultId);
+    });
+  });
 
 export type ManifestSource = z.infer<typeof ManifestSourceSchema>;
 export type GpuSpecsManifest = z.infer<typeof GpuSpecsManifestSchema>;

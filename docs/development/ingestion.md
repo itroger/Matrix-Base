@@ -39,8 +39,8 @@ A GPU manifest contains `manufacturer`, `architecture`, `hardware` (`name`, `slu
 optional `releasedOn`), and `gpuSpecs`. Required GPU specs are `memory` (`rawValue`,
 `rawUnit`, optional explicit `normalizedUnit`) and `memoryType`. Optional claims are
 `busWidthBits`, `bandwidthGBps`, `baseClockMHz`, `boostClockMHz`, `boardPowerW`,
-`shaderCores`, `aiTops`, and `rayTracingCores`; each starts with `rawValue` and may
-carry `rawUnit`.
+`shaderCores`, `aiTops`, `rayTracingCores`, `cpuCores`, and `fp4DensePflops`; each
+starts with `rawValue` and may carry `rawUnit`.
 
 ### AI model manifests
 
@@ -53,15 +53,16 @@ provide an explicit normalized integer string for values such as `"9.24B"`.
 
 A benchmark manifest contains a `benchmark` definition (`name`, `slug`, `version`,
 `metric`, `unit`, `higherIsBetter`) and a `results` array. Every result requires
-`value` (`rawValue`, optional `rawUnit`), `scope`, `observedAt`, a hardware reference
-(`hardwareSlug` or `hardwareId`), an optional variant reference (`variantSlug` or
-`variantId`), and a complete `environment` object with non-empty `os`, `driver`,
-`runtime`, and `configuration` fields.
+`value` (`rawValue`, optional `rawUnit`), `scope`, `observedAt`, exactly one hardware
+reference (`hardwareSlug` or `hardwareId`), at most one variant reference
+(`variantSlug` or `variantId`), and a complete `environment` object with non-empty
+`os`, `driver`, `runtime`, and `configuration` fields.
 
 ## Validation and normalization rules
 
 - Manifest schemas are strict: unknown fields, missing required fields, blank strings,
-  invalid slugs, invalid URLs, and malformed timestamps fail validation.
+  invalid slugs, invalid URLs, malformed timestamps, duplicate variant/result
+  identities, and ambiguous references fail validation.
 - Binary memory units (`MiB`, `GiB`) convert with powers of 2; decimal units (`MB`,
   `GB`) convert with powers of 10. Unknown or ambiguous units fail closed.
 - `gpuSpecs.memory.normalizedUnit` may explicitly select the conversion unit while the

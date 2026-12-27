@@ -67,6 +67,10 @@ test("schema validation rejects missing fields, invalid formats, and incomplete 
   invalidUrl.source.url = "ftp://example.org/specs";
   expect(() => parseManifest(invalidUrl)).toThrow(ManifestValidationError);
 
+  const malformedUrl = structuredClone(gpuManifestFixture);
+  malformedUrl.source.url = "https://?";
+  expect(() => parseManifest(malformedUrl)).toThrow(ManifestValidationError);
+
   const blankEnvironment = structuredClone(benchmarkManifestFixture);
   const blankResult = blankEnvironment.results[0];
   if (!blankResult) throw new Error("Expected fixture result");
@@ -92,6 +96,54 @@ test("schema validation rejects missing fields, invalid formats, and incomplete 
   };
   delete missingHardware.results[0]?.hardwareSlug;
   expect(() => parseManifest(missingHardware)).toThrow(ManifestValidationError);
+
+  const ambiguousHardware = structuredClone(
+    benchmarkManifestFixture,
+  ) as unknown as {
+    results: Array<Record<string, unknown>>;
+  };
+  ambiguousHardware.results[0] = {
+    ...ambiguousHardware.results[0],
+    hardwareId: "00000000-0000-4000-8000-000000000999",
+  };
+  expect(() => parseManifest(ambiguousHardware)).toThrow(
+    ManifestValidationError,
+  );
+
+  const ambiguousVariant = structuredClone(
+    benchmarkManifestFixture,
+  ) as unknown as {
+    results: Array<Record<string, unknown>>;
+  };
+  ambiguousVariant.results[0] = {
+    ...ambiguousVariant.results[0],
+    variantId: "00000000-0000-4000-8000-000000000998",
+  };
+  expect(() => parseManifest(ambiguousVariant)).toThrow(
+    ManifestValidationError,
+  );
+});
+
+test("duplicate model variants and benchmark result identities are rejected", () => {
+  const duplicateVariants = structuredClone(
+    modelManifestFixture,
+  ) as unknown as { variants: Array<Record<string, unknown>> };
+  const firstVariant = duplicateVariants.variants[0];
+  if (!firstVariant) throw new Error("Expected fixture variant");
+  duplicateVariants.variants.push({ ...firstVariant });
+  expect(() => parseManifest(duplicateVariants)).toThrow(
+    ManifestValidationError,
+  );
+
+  const duplicateResults = structuredClone(
+    benchmarkManifestFixture,
+  ) as unknown as { results: Array<Record<string, unknown>> };
+  const firstResult = duplicateResults.results[0];
+  if (!firstResult) throw new Error("Expected fixture result");
+  duplicateResults.results.push({ ...firstResult });
+  expect(() => parseManifest(duplicateResults)).toThrow(
+    ManifestValidationError,
+  );
 });
 
 test("GPU revisions preserve provenance, exact units, and never invent optional specs", () => {
@@ -131,6 +183,28 @@ test("GPU revisions preserve provenance, exact units, and never invent optional 
   expect(fields.has("gpuSpecs.boostClockMHz")).toBe(false);
   expect(fields.has("gpuSpecs.shaderCores")).toBe(false);
   expect(fields.get("hardware.releasedOn")?.value).toBe("2026-01-10");
+});
+
+test("GPU revisions support CPU core and FP4 precision claims without inventing units", () => {
+  const manifest = structuredClone(gpuManifestFixture) as unknown as {
+    gpuSpecs: Record<string, unknown>;
+  };
+  manifest.gpuSpecs.cpuCores = { rawValue: "20", rawUnit: "cores" };
+  manifest.gpuSpecs.fp4DensePflops = { rawValue: "1.25", rawUnit: "PFLOPS" };
+  manifest.gpuSpecs.rayTracingCores = { rawValue: "380" };
+  const bundle = buildGpuRevisions(manifest);
+  const fields = new Map(
+    bundle.revisions.map((revision) => [
+      `${revision.entity}.${revision.field}`,
+      revision,
+    ]),
+  );
+  expect(fields.get("gpuSpecs.cpuCores")?.value).toBe(20);
+  expect(fields.get("gpuSpecs.cpuCores")?.rawUnit).toBe("cores");
+  expect(fields.get("gpuSpecs.fp4DensePflops")?.value).toBe(1.25);
+  expect(fields.get("gpuSpecs.fp4DensePflops")?.rawUnit).toBe("PFLOPS");
+  expect(fields.get("gpuSpecs.rayTracingCores")?.value).toBe(380);
+  expect(fields.get("gpuSpecs.rayTracingCores")?.rawUnit).toBeUndefined();
 });
 
 test("explicit normalized memory unit converts while preserving the raw unit", () => {

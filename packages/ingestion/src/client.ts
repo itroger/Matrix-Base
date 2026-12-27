@@ -39,6 +39,11 @@ function normalizeApiUrl(raw: string): string {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new ConfigurationError(`apiUrl must use HTTP(S): ${raw}`);
   }
+  if (parsed.search.length > 0 || parsed.hash.length > 0) {
+    throw new ConfigurationError(
+      `apiUrl must not include a query string or hash: ${raw}`,
+    );
+  }
   return trimmed.replace(/\/+$/, "");
 }
 
@@ -52,19 +57,29 @@ function requireToken(raw: string): string {
   return token;
 }
 
-async function fetchWithTimeout(
+interface TimedHttpResponse {
+  status: number;
+  text: string;
+}
+
+async function fetchTextWithTimeout(
   fetchImpl: FetchLike,
   url: string,
   init: RequestInit,
   timeoutMs: number,
   context: { entity?: string; field?: string },
-): Promise<Response> {
+): Promise<TimedHttpResponse> {
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort(new Error("Request timed out"));
   }, timeoutMs);
   try {
-    return await fetchImpl(url, { ...init, signal: controller.signal });
+    const response = await fetchImpl(url, {
+      ...init,
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    return { status: response.status, text };
   } catch (error) {
     throw new RevisionSubmissionError(`Ingestion request failed for ${url}`, {
       ...context,
@@ -158,7 +173,7 @@ async function fetchExistingRevision(
   timeoutMs: number,
 ): Promise<DataRevision | null> {
   const url = `${apiBaseUrl}/api/v1/revisions/${encodeURIComponent(revisionId)}`;
-  const response = await fetchWithTimeout(
+  const response = await fetchTextWithTimeout(
     fetchImpl,
     url,
     { method: "GET" },
@@ -166,8 +181,10 @@ async function fetchExistingRevision(
     {},
   );
   if (response.status !== 200) return null;
-  const text = await response.text();
-  return parseRevisionResponse(text, `existing revision ${revisionId}`);
+  return parseRevisionResponse(
+    response.text,
+    `existing revision ${revisionId}`,
+  );
 }
 
 function validatePayload(
@@ -203,11 +220,11 @@ export async function submitRevisions(
     options.fetchImpl ?? ((input, init) => fetch(input, init));
   const endpoint = `${apiBaseUrl}/api/v1/revisions`;
   const created: DataRevision[] = [];
+  const payloads = revisions.map(validatePayload);
 
-  for (const revision of revisions) {
-    const payload = validatePayload(revision);
+  for (const payload of payloads) {
     const context = `${payload.entity}.${payload.field}`;
-    const response = await fetchWithTimeout(
+    const response = await fetchTextWithTimeout(
       fetchImpl,
       endpoint,
       {
@@ -221,7 +238,7 @@ export async function submitRevisions(
       timeoutMs,
       { entity: payload.entity, field: payload.field },
     );
-    const text = await response.text();
+    const text = response.text;
 
     if (response.status === 201) {
       const parsed = parseRevisionResponse(

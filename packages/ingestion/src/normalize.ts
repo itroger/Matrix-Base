@@ -7,7 +7,6 @@ import {
 
 export const MATRIXBASE_NAMESPACE = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-export const HTTP_URL_PATTERN = /^https?:\/\/\S+$/i;
 
 export const MEMORY_UNIT_MULTIPLIERS = {
   B: 1n,
@@ -51,12 +50,26 @@ export function validateSlug(value: string): string {
 }
 
 export function validateHttpUrl(value: string): string {
-  if (typeof value !== "string" || !HTTP_URL_PATTERN.test(value)) {
+  if (typeof value !== "string") {
     throw new ValueValidationError(
       `Invalid HTTP(S) URL: ${JSON.stringify(value)}`,
     );
   }
-  return value;
+  const trimmed = value.trim();
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      parsed.hostname.length > 0
+    ) {
+      return trimmed;
+    }
+  } catch {
+    // Fall through to unified validation error.
+  }
+  throw new ValueValidationError(
+    `Invalid HTTP(S) URL: ${JSON.stringify(value)}`,
+  );
 }
 
 interface ExactDecimal {

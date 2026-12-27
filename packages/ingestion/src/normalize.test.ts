@@ -88,4 +88,5 @@ test("integer, float, slug and URL validation preserve precision and reject inva
   expect(() => validateHttpUrl("ftp://example.org")).toThrow(
     ValueValidationError,
   );
+  expect(() => validateHttpUrl("https://?")).toThrow(ValueValidationError);
 });

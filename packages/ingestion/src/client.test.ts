@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import type { CreateRevisionRequest, DataRevision } from "@matrixbase/schemas";
 import { type FetchLike, submitRevisions } from "./client";
-import { ConfigurationError, RevisionSubmissionError } from "./errors";
+import {
+  ConfigurationError,
+  RevisionSubmissionError,
+  RevisionValidationError,
+} from "./errors";
 import { buildGpuRevisions } from "./revisions";
 import { gpuManifestFixture } from "./test-fixtures";
 
@@ -80,6 +84,40 @@ test("submitRevisions requires configuration for live submission", async () => {
       fetchImpl,
     }),
   ).rejects.toBeInstanceOf(ConfigurationError);
+  await expect(
+    submitRevisions(bundle.revisions.slice(0, 1), {
+      apiUrl: "http://127.0.0.1:3080?debug=1",
+      token: "token-1234567890",
+      fetchImpl,
+    }),
+  ).rejects.toBeInstanceOf(ConfigurationError);
+  await expect(
+    submitRevisions(bundle.revisions.slice(0, 1), {
+      apiUrl: "http://127.0.0.1:3080#fragment",
+      token: "token-1234567890",
+      fetchImpl,
+    }),
+  ).rejects.toBeInstanceOf(ConfigurationError);
+  expect(called).toBe(false);
+});
+
+test("submitRevisions validates every payload before making network calls", async () => {
+  const bundle = buildGpuRevisions(gpuManifestFixture);
+  const target = bundle.revisions[0];
+  if (!target) throw new Error("Expected fixture revision");
+  let called = false;
+  const fetchImpl: FetchLike = async () => {
+    called = true;
+    return jsonResponse({}, 201);
+  };
+  const invalid = { ...target, field: "id" } as CreateRevisionRequest;
+  await expect(
+    submitRevisions([target, invalid], {
+      apiUrl: "http://127.0.0.1:3080",
+      token: "test-submitter-token-1234",
+      fetchImpl,
+    }),
+  ).rejects.toBeInstanceOf(RevisionValidationError);
   expect(called).toBe(false);
 });
 
@@ -203,6 +241,27 @@ test("submitRevisions fails closed on non-pending new revisions and network erro
       apiUrl: "http://127.0.0.1:3080",
       token: "test-submitter-token-1234",
       fetchImpl: networkFetch,
+    }),
+  ).rejects.toBeInstanceOf(RevisionSubmissionError);
+
+  const bodyTimeoutFetch: FetchLike = async (_url, init) => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        init?.signal?.addEventListener(
+          "abort",
+          () => controller.error(new Error("aborted")),
+          { once: true },
+        );
+      },
+    });
+    return new Response(stream, { status: 201 });
+  };
+  await expect(
+    submitRevisions([target], {
+      apiUrl: "http://127.0.0.1:3080",
+      token: "test-submitter-token-1234",
+      timeoutMs: 20,
+      fetchImpl: bodyTimeoutFetch,
     }),
   ).rejects.toBeInstanceOf(RevisionSubmissionError);
 });

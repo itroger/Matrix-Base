@@ -3,7 +3,8 @@ import {
   DataSource,
   type DomainEntityName,
 } from "@matrixbase/schemas";
-import { RevisionValidationError } from "./errors";
+import { canonicalFloatJson, canonicalJsonDumps } from "./canonical";
+import { ManifestValidationError, RevisionValidationError } from "./errors";
 import {
   type AiModelManifest,
   type BenchmarkManifest,
@@ -58,59 +59,6 @@ export type BenchmarkManifestBundle = IngestionBundle<
 export type ManifestBundle =
   GpuManifestBundle | ModelManifestBundle | BenchmarkManifestBundle;
 
-function escapeJsonString(value: string): string {
-  return JSON.stringify(value).replace(
-    /[\u007f-\uffff]/g,
-    (character) =>
-      `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-}
-
-/**
- * Serialize JSON with sorted keys and canonical formatting so deterministic
- * revision identifiers remain stable across runtimes.
- */
-function canonicalJsonDumps(
-  value: unknown,
-  options: { float?: boolean } = {},
-): string {
-  if (value === null) return "null";
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      throw new RevisionValidationError(
-        `Cannot serialize non-finite revision value: ${String(value)}`,
-      );
-    }
-    if (options.float && Number.isInteger(value)) {
-      return `${String(value)}.0`;
-    }
-    return String(value);
-  }
-  if (typeof value === "string") return escapeJsonString(value);
-  if (Array.isArray(value)) {
-    return `[${value.map((entry) => canonicalJsonDumps(entry)).join(", ")}]`;
-  }
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(
-      ([left], [right]) => (left < right ? -1 : left > right ? 1 : 0),
-    );
-    return `{${entries
-      .map(
-        ([key, entry]) =>
-          `${escapeJsonString(key)}: ${canonicalJsonDumps(entry)}`,
-      )
-      .join(", ")}}`;
-  }
-  throw new RevisionValidationError(
-    `Cannot serialize revision value of type ${typeof value}`,
-  );
-}
-
-function floatJson(value: number): string {
-  return canonicalJsonDumps(value, { float: true });
-}
-
 function buildSource(rawSource: ManifestSource): RevisionSource {
   const id =
     rawSource.id ??
@@ -118,7 +66,7 @@ function buildSource(rawSource: ManifestSource): RevisionSource {
       "source",
       `${rawSource.url}|${rawSource.retrievedAt}|${rawSource.locator}`,
     );
-  return DataSource.parse({
+  const parsed = DataSource.safeParse({
     id,
     kind: rawSource.kind,
     publisher: rawSource.publisher,
@@ -126,6 +74,17 @@ function buildSource(rawSource: ManifestSource): RevisionSource {
     retrievedAt: rawSource.retrievedAt,
     locator: rawSource.locator,
   });
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => ({
+      path: issue.path.map(String).join("."),
+      message: issue.message,
+    }));
+    throw new ManifestValidationError(
+      "Invalid source snapshot in manifest",
+      issues,
+    );
+  }
+  return parsed.data;
 }
 
 function buildRevision(options: {
@@ -330,7 +289,8 @@ function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
   const optionalIntFields = [
     ["busWidthBits", "bits"],
     ["shaderCores", undefined],
-    ["rayTracingCores", "TFLOPS"],
+    ["rayTracingCores", undefined],
+    ["cpuCores", undefined],
   ] as const;
   for (const [field, defaultUnit] of optionalIntFields) {
     const claim = specs[field];
@@ -355,6 +315,7 @@ function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
     ["boostClockMHz", "MHz"],
     ["boardPowerW", "W"],
     ["aiTops", "AI TOPS"],
+    ["fp4DensePflops", "PFLOPS"],
   ] as const;
   for (const [field, defaultUnit] of optionalFloatFields) {
     const claim = specs[field];
@@ -370,7 +331,7 @@ function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
         rawValue: claim.rawValue,
         ...(rawUnit === undefined ? {} : { rawUnit }),
         source,
-        canonicalValue: floatJson(value),
+        canonicalValue: canonicalFloatJson(value),
       }),
     );
   }
@@ -646,7 +607,7 @@ function buildBenchmarkBundle(
         rawValue: result.value.rawValue,
         rawUnit,
         source,
-        canonicalValue: floatJson(value),
+        canonicalValue: canonicalFloatJson(value),
       }),
       buildRevision({
         entity: "benchmarkResult",
