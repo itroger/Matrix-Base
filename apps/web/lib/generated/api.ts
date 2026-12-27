@@ -11,6 +11,8 @@ import type {
   AssistantAnswer,
   AssistantQuestion,
   AuthActorResponse,
+  CatalogBenchmarkItem,
+  CatalogBenchmarkListResponse,
   CatalogCpuListResponse,
   CatalogGpuItem,
   CatalogGpuListResponse,
@@ -21,12 +23,17 @@ import type {
   CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
+  CreateRevisionRequest,
   DataRevision,
+  GetApiV1JobsRunsParams,
   GetApiV1RevisionsParams,
   GetApiV1SearchParams,
   GetApiV1SearchSemanticParams,
   HealthResponse,
   JobRunListResponse,
+  PublishRecordRequest,
+  PublishRecordResponse,
+  ReviewDecisionRequest,
   RevisionListResponse,
   SearchResponse,
   SemanticSearchResponse,
@@ -71,6 +78,16 @@ const getHeaders = (
   >;
 };
 
+const jsonRequestOptions = <Method extends string>(
+  method: Method,
+  body: unknown,
+  headers: globalThis.Parameters<typeof getHeaders>[number],
+) => ({
+  method,
+  headers: getHeaders({ "Content-Type": "application/json" }, headers),
+  body: JSON.stringify(body),
+});
+
 export const getGetHealthUrl = () => {
   return `/health`;
 };
@@ -108,7 +125,7 @@ export const getGetApiV1StatusUrl = () => {
 };
 
 /**
- * @summary Live dependency status for PostgreSQL, Meilisearch and Valkey
+ * @summary Live dependency status for PostgreSQL, Meilisearch, Valkey and Matrix-Agent
  */
 export const getApiV1Status = async (
   options?: Parameters<typeof apiClient>[1],
@@ -212,6 +229,23 @@ export const getApiV1Revisions = async (
   });
 };
 
+export const getPostApiV1RevisionsUrl = () => {
+  return `/api/v1/revisions`;
+};
+
+/**
+ * @summary Submit a pending field revision with source provenance
+ */
+export const postApiV1Revisions = async (
+  createRevisionRequest: CreateRevisionRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DataRevision> => {
+  return apiClient<DataRevision>(getPostApiV1RevisionsUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", createRevisionRequest, options?.headers),
+  });
+};
+
 export const getGetApiV1RevisionsIdUrl = (id: string) => {
   return `/api/v1/revisions/${id}`;
 };
@@ -226,6 +260,41 @@ export const getApiV1RevisionsId = async (
   return apiClient<DataRevision>(getGetApiV1RevisionsIdUrl(id), {
     ...options,
     method: "GET",
+  });
+};
+
+export const getPostApiV1RevisionsIdReviewUrl = (id: string) => {
+  return `/api/v1/revisions/${id}/review`;
+};
+
+/**
+ * @summary Verify or reject a pending field revision (reviewer/admin)
+ */
+export const postApiV1RevisionsIdReview = async (
+  id: string,
+  reviewDecisionRequest: ReviewDecisionRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<DataRevision> => {
+  return apiClient<DataRevision>(getPostApiV1RevisionsIdReviewUrl(id), {
+    ...options,
+    ...jsonRequestOptions("POST", reviewDecisionRequest, options?.headers),
+  });
+};
+
+export const getPostApiV1PublishUrl = () => {
+  return `/api/v1/publish`;
+};
+
+/**
+ * @summary Atomically publish an entity from verified revision heads (reviewer/admin)
+ */
+export const postApiV1Publish = async (
+  publishRecordRequest: PublishRecordRequest,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<PublishRecordResponse> => {
+  return apiClient<PublishRecordResponse>(getPostApiV1PublishUrl(), {
+    ...options,
+    ...jsonRequestOptions("POST", publishRecordRequest, options?.headers),
   });
 };
 
@@ -327,6 +396,45 @@ export const getApiV1CatalogModelsSlug = async (
   });
 };
 
+export const getGetApiV1CatalogBenchmarksUrl = () => {
+  return `/api/v1/catalog/benchmarks`;
+};
+
+/**
+ * @summary List published benchmarks and their results
+ */
+export const getApiV1CatalogBenchmarks = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CatalogBenchmarkListResponse> => {
+  return apiClient<CatalogBenchmarkListResponse>(
+    getGetApiV1CatalogBenchmarksUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetApiV1CatalogBenchmarksSlugUrl = (slug: string) => {
+  return `/api/v1/catalog/benchmarks/${slug}`;
+};
+
+/**
+ * @summary Get a published benchmark by slug with results and verified provenance
+ */
+export const getApiV1CatalogBenchmarksSlug = async (
+  slug: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CatalogBenchmarkItem> => {
+  return apiClient<CatalogBenchmarkItem>(
+    getGetApiV1CatalogBenchmarksSlugUrl(slug),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
 export const getGetApiV1SearchUrl = (params: GetApiV1SearchParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -344,7 +452,7 @@ export const getGetApiV1SearchUrl = (params: GetApiV1SearchParams) => {
 };
 
 /**
- * @summary Full-text search across published hardware, AI models and benchmarks
+ * @summary Full-text search across published hardware, AI models, technologies and news
  */
 export const getApiV1Search = async (
   params: GetApiV1SearchParams,
@@ -356,17 +464,30 @@ export const getApiV1Search = async (
   });
 };
 
-export const getGetApiV1JobsRunsUrl = () => {
-  return `/api/v1/jobs/runs`;
+export const getGetApiV1JobsRunsUrl = (params?: GetApiV1JobsRunsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/v1/jobs/runs?${stringifiedParams}`
+    : `/api/v1/jobs/runs`;
 };
 
 /**
  * @summary List recent background job run records (admin)
  */
 export const getApiV1JobsRuns = async (
+  params?: GetApiV1JobsRunsParams,
   options?: Parameters<typeof apiClient>[1],
 ): Promise<JobRunListResponse> => {
-  return apiClient<JobRunListResponse>(getGetApiV1JobsRunsUrl(), {
+  return apiClient<JobRunListResponse>(getGetApiV1JobsRunsUrl(params), {
     ...options,
     method: "GET",
   });
@@ -419,12 +540,7 @@ export const postApiV1Assistant = async (
 ): Promise<AssistantAnswer> => {
   return apiClient<AssistantAnswer>(getPostApiV1AssistantUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders(
-      { "Content-Type": "application/json" },
-      options?.headers,
-    ),
-    body: JSON.stringify(assistantQuestion),
+    ...jsonRequestOptions("POST", assistantQuestion, options?.headers),
   });
 };
 
@@ -452,7 +568,7 @@ export const getGetApiV1CatalogTechnologiesSlugUrl = (slug: string) => {
 };
 
 /**
- * @summary Get a published technology by slug with related articles and provenance
+ * @summary Get a published technology by slug with verified field provenance
  */
 export const getApiV1CatalogTechnologiesSlug = async (
   slug: string,

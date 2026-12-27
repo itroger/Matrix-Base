@@ -35,7 +35,10 @@ export default async function Home() {
   const tModels = await getTranslations("Models");
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+    <main
+      id="main-content"
+      className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24"
+    >
       <div className="border-x border-border">
         {/* AI Model Hubs */}
         <section
@@ -131,7 +134,10 @@ export default async function Home() {
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/80 bg-secondary/60 p-1.5 transition-colors group-hover:bg-background">
-                    <HardwareTopicLogo topic={brand.topic} className="h-5 w-5" />
+                    <HardwareTopicLogo
+                      topic={brand.topic}
+                      className="h-5 w-5"
+                    />
                   </div>
                   <span className="truncate text-sm font-medium tracking-tight text-foreground">
                     {brand.name}

@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" fill="none">
+  <title>MatrixBase</title>
   <style>
     .matrix-ink { fill: #1e1d1a; }
     .matrix-accent { fill: #c86242; }

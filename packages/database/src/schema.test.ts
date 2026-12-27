@@ -19,6 +19,7 @@ import {
   gpuSpecs,
   hardware,
   hardwareKindEnum,
+  jobRuns,
   manufacturers,
   marketObservations,
   modelVariants,
@@ -126,4 +127,16 @@ test("semantic_documents uses configured 768-dimension vector column", () => {
   expect(getTableColumns(semanticDocuments).embedding.getSQLType()).toBe(
     "vector(768)",
   );
+});
+
+test("data_revisions.value and job_runs.result preserve JSON scalar strings without double-parsing", () => {
+  for (const column of [
+    getTableColumns(dataRevisions).value,
+    getTableColumns(jobRuns).result,
+  ]) {
+    expect(column.getSQLType()).toBe("jsonb");
+    expect(column.mapFromDriverValue("5.0")).toBe("5.0");
+    expect(column.mapFromDriverValue("true")).toBe("true");
+    expect(column.mapFromDriverValue(5)).toBe(5);
+  }
 });

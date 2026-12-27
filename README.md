@@ -71,12 +71,11 @@ bun run search:verify
 bun run data:audit
 bun run content:verify
 bun run jobs:verify
-bun run audit:verify
+bun run observability:verify
 bun run semantic:reindex
 bun run semantic:verify
 bun run ai:evaluate
 bun run status:verify
-bun run submission:verify
 bun run size:check
 bun run data:audit -- --strict
 bun run api:generate
@@ -100,7 +99,7 @@ bun run build
 bun run e2e
 ```
 
-The Playwright suite covers catalog browsing, side-by-side comparison, review, multi-domain submission, network loss during submission with idempotent retry, concurrent review conflict handling, anonymous/submitter permission boundaries, search/assistant dependency outage states and mobile viewport overflow. CI additionally runs `status:verify` and `submission:verify` in the integration job and `data:audit -- --strict` after E2E.
+The Playwright suite covers catalog browsing (home hubs, hardware, NVIDIA data center GPUs, and AI models), the assistant page and composer, theme and locale switching, live API status/search/semantic search health checks, grounded citation rendering with fail-closed 503 states, and mobile viewport overflow. CI runs `observability:verify` and `status:verify` in the integration job and `data:audit -- --strict` after E2E.
 
 Background jobs run in a separate worker process:
 
@@ -157,5 +156,9 @@ phase document for the initialization environment limitations.
 - [M14 distributed Valkey rate limiting, dependency status endpoint and graceful lifecycle](docs/phase-6-m14.md)
 - [M15 side-by-side hardware and AI model comparison workspace](docs/phase-6-m15.md)
 - [M16 multi-domain editorial submission workbench](docs/phase-6-m16.md)
+
+## Phase 7
+
+- [M17 system repair and CI recovery](docs/phase-7-m17.md)
 
 Operations and recovery documentation: [docs/operations.md](docs/operations.md).

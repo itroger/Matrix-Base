@@ -48,6 +48,7 @@ const reviewerActorId = "00000000-0000-4000-8000-000000001002";
 const database = createDatabase(connectionString);
 const app = createApp(database.ready, {
   catalog: createCatalogService(database.db),
+  rateLimit: { enabled: false },
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterActorId, role: "submitter" },

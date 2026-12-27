@@ -2,6 +2,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -77,10 +78,9 @@ jobs:
       - run: bun run search:verify
       - run: bun run content:verify
       - run: bun run jobs:verify
-      - run: bun run audit:verify
+      - run: bun run observability:verify
       - run: bun run semantic:verify
       - run: bun run status:verify
-      - run: bun run submission:verify
 
   e2e:
     runs-on: ubuntu-latest

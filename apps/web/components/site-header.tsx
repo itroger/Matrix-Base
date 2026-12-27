@@ -40,8 +40,7 @@ export function SiteHeader({
   }
 
   return (
-    <>
-      <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
         <div className="flex items-center gap-7">
           <Link
@@ -195,7 +194,6 @@ export function SiteHeader({
           </div>
         </div>
       )}
-      </header>
-    </>
+    </header>
   );
 }

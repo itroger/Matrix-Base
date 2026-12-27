@@ -59,6 +59,7 @@ const catalog = createCachedCatalogService(rawCatalog, {
 const app = createApp(database.ready, {
   catalog,
   search: searchIndex,
+  rateLimit: { enabled: false },
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },

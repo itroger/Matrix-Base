@@ -1,7 +1,6 @@
 "use client";
 
 import type { CatalogGpuItem } from "@matrixbase/schemas";
-import { Badge } from "@matrixbase/ui/components/badge";
 import { Card } from "@matrixbase/ui/components/card";
 import { Input } from "@matrixbase/ui/components/input";
 import { Select } from "@matrixbase/ui/components/select";

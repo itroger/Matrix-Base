@@ -12,8 +12,6 @@ export type GetApiV1SearchType =
 export const GetApiV1SearchType = {
   hardware: "hardware",
   aiModel: "aiModel",
-  benchmark: "benchmark",
   technology: "technology",
-  article: "article",
   marketObservation: "marketObservation",
 } as const;

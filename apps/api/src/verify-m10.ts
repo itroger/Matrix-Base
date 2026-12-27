@@ -1,29 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import {
-  createDatabase,
-  dataRevisions,
-  dataSources,
-  inArray,
-  jobRuns,
-  sql,
-} from "@matrixbase/database";
-import {
-  EvidenceArtifact,
-  EvidenceArtifactListResponse,
-  JobRunListResponse,
-} from "@matrixbase/schemas";
+import { createDatabase, inArray, jobRuns, sql } from "@matrixbase/database";
+import { JobRunListResponse } from "@matrixbase/schemas";
 import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
-import { ServiceError } from "./errors";
 import { createProductionJobs } from "./jobs";
 import { createCatalogService } from "./services/catalog-service";
-import {
-  createEvidenceService,
-  createLocalEvidenceStore,
-} from "./services/evidence-service";
 import { createJobRunReader, startJobRuntime } from "./services/job-queue";
 import {
   createMeilisearchClient,
@@ -56,18 +37,13 @@ const searchIndex = createSearchIndex({
     ...(Bun.env.MEILI_INDEX ? { indexUid: Bun.env.MEILI_INDEX } : {}),
   }),
 });
-const evidenceDir = await mkdtemp(join(tmpdir(), "matrixbase-evidence-m10-"));
-const evidenceStore = createLocalEvidenceStore(evidenceDir);
-const evidence = createEvidenceService({
-  db: database.db,
-  store: evidenceStore,
-});
 const jobRunReader = createJobRunReader(database.db);
 
 const app = createApp(database.ready, {
   catalog: rawCatalog,
   search: searchIndex,
   jobRuns: jobRunReader,
+  rateLimit: { enabled: false },
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },
@@ -80,8 +56,6 @@ const app = createApp(database.ready, {
 const suffix = crypto.randomUUID().slice(0, 8);
 const schema = `pgboss_verify_m10_${suffix}`;
 assert.match(schema, /^[a-z0-9_]+$/);
-const sourceId = crypto.randomUUID();
-let storedRevisionId: string | null = null;
 const retryQueue = `verify-retry-${suffix}`;
 const dlqQueue = `verify-dlq-${suffix}`;
 const jobIds: string[] = [];
@@ -106,120 +80,23 @@ async function waitFor<T>(
 }
 
 try {
-  // 1. Evidence artifacts: authenticated upload, public list/download, hashing.
-  const source = {
-    id: sourceId,
-    kind: "official",
-    publisher: "Verification Fixture",
-    url: "https://example.org/specs/verify-m10",
-    retrievedAt: "2026-01-01T00:00:00.000Z",
-    locator: "Evidence fixture",
-  };
-  const revisionResponse = await app.request("/api/v1/revisions", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${submitterToken}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      entity: "manufacturer",
-      recordId: crypto.randomUUID(),
-      field: "name",
-      value: "Verify M10 Corp",
-      rawValue: "Verify M10 Corp",
-      source,
-    }),
-  });
-  assert.equal(revisionResponse.status, 201);
-  const createdRevision = (await revisionResponse.json()) as { id: string };
-  assert.equal(createdRevision.id.length, 36);
-  storedRevisionId = createdRevision.id;
-
-  const payload = new TextEncoder().encode("verified raw evidence snapshot\n");
-  const expectedSha = new Bun.CryptoHasher("sha256")
-    .update(payload)
-    .digest("hex");
-
-  const unauthUpload = await app.request(
-    `/api/v1/revisions/${storedRevisionId}/evidence`,
-    {
-      method: "POST",
-      headers: { "content-type": "text/plain" },
-      body: payload,
-    },
+  // 1. Formally removed evidence HTTP routes return 404.
+  assert.equal(
+    (
+      await app.request(`/api/v1/revisions/${crypto.randomUUID()}/evidence`, {
+        method: "GET",
+      })
+    ).status,
+    404,
   );
-  assert.equal(unauthUpload.status, 401);
-
-  const upload = await app.request(
-    `/api/v1/revisions/${storedRevisionId}/evidence?filename=snapshot.txt`,
-    {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${submitterToken}`,
-        "content-type": "text/plain; charset=utf-8",
-      },
-      body: payload,
-    },
+  assert.equal(
+    (
+      await app.request(`/api/v1/evidence/${crypto.randomUUID()}`, {
+        method: "GET",
+      })
+    ).status,
+    404,
   );
-  assert.equal(upload.status, 201);
-  const artifact = EvidenceArtifact.parse(await upload.json());
-  assert.equal(artifact.revisionId, storedRevisionId);
-  assert.equal(artifact.sha256, expectedSha);
-  assert.equal(artifact.byteSize, payload.byteLength);
-  assert.equal(artifact.mediaType, "text/plain");
-  assert.equal(artifact.originalFilename, "snapshot.txt");
-
-  const missingRevisionUpload = await app.request(
-    `/api/v1/revisions/${crypto.randomUUID()}/evidence`,
-    {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${submitterToken}`,
-        "content-type": "text/plain",
-      },
-      body: "hello",
-    },
-  );
-  assert.equal(missingRevisionUpload.status, 404);
-
-  const listResponse = await app.request(
-    `/api/v1/revisions/${storedRevisionId}/evidence`,
-  );
-  assert.equal(listResponse.status, 200);
-  const listed = EvidenceArtifactListResponse.parse(await listResponse.json());
-  assert.equal(listed.items.length, 1);
-  assert.equal(listed.items[0]?.id, artifact.id);
-
-  const download = await app.request(`/api/v1/evidence/${artifact.id}`);
-  assert.equal(download.status, 200);
-  assert.equal(download.headers.get("content-type"), "text/plain");
-  assert.equal(download.headers.get("x-content-type-options"), "nosniff");
-  assert.match(
-    download.headers.get("content-disposition") ?? "",
-    /snapshot\.txt/,
-  );
-  assert.deepEqual(
-    new Uint8Array(await download.arrayBuffer()),
-    new Uint8Array(payload),
-  );
-
-  // Size limit is enforced fail-closed before storage writes.
-  const tinyEvidence = createEvidenceService({
-    db: database.db,
-    store: evidenceStore,
-    maxBytes: 4,
-  });
-  const oversize = await tinyEvidence
-    .upload(storedRevisionId, {
-      bytes: payload,
-      mediaType: "text/plain",
-    })
-    .catch((error: unknown) => error);
-  assert.ok(oversize instanceof ServiceError);
-  assert.equal(oversize.status, 413);
-  assert.equal(oversize.code, "EVIDENCE_TOO_LARGE");
-
-  console.log("M10 evidence object storage, hashing and API download OK");
 
   // 2. pg-boss background jobs: retries, dead-letter queue, schedules, run log.
   let retryAttempts = 0;
@@ -354,14 +231,5 @@ try {
   await database.db.execute(
     sql.raw(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`),
   );
-  if (storedRevisionId) {
-    await database.db
-      .delete(dataRevisions)
-      .where(inArray(dataRevisions.id, [storedRevisionId]));
-  }
-  await database.db
-    .delete(dataSources)
-    .where(inArray(dataSources.id, [sourceId]));
-  await rm(evidenceDir, { recursive: true, force: true });
   await database.close();
 }

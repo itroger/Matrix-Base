@@ -12,8 +12,6 @@ export type GetApiV1SearchSemanticType =
 export const GetApiV1SearchSemanticType = {
   hardware: "hardware",
   aiModel: "aiModel",
-  benchmark: "benchmark",
   technology: "technology",
-  article: "article",
   marketObservation: "marketObservation",
 } as const;

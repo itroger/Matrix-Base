@@ -23,6 +23,7 @@ const reviewerId = crypto.randomUUID();
 
 const app = createApp(database.ready, {
   catalog: createCatalogService(database.db),
+  rateLimit: { enabled: false },
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },

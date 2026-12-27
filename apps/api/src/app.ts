@@ -2,8 +2,11 @@ import {
   AssistantQuestion,
   buildOpenApiDocument,
   CatalogQualityReport,
+  CreateRevisionRequest,
   HealthResponse,
   JobRunQuery,
+  PublishRecordRequest,
+  ReviewDecisionRequest,
   RevisionQuery,
   SearchQuery,
   SlugParam,
@@ -377,6 +380,35 @@ export function createApp(
       const items = await catalog.listRevisions(parsed.data);
       return c.json({ items }, 200);
     })
+    .post("/api/v1/revisions", async (c) => {
+      await requireRole(c, resolveActor, ["submitter", "reviewer", "admin"]);
+      const catalog = requireCatalog(options.catalog);
+      const body = await parseJsonBody(c, CreateRevisionRequest);
+      const created = await catalog.submitRevision(body);
+      return c.json(created, 201);
+    })
+    .post("/api/v1/revisions/:id/review", async (c) => {
+      const actor = await requireRole(c, resolveActor, ["reviewer", "admin"]);
+      const catalog = requireCatalog(options.catalog);
+      const parsedId = UuidParam.safeParse(c.req.param("id"));
+      if (!parsedId.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Revision ID must be a valid UUID",
+        );
+      }
+      const body = await parseJsonBody(c, ReviewDecisionRequest);
+      const updated = await catalog.reviewRevision(parsedId.data, body, actor);
+      return c.json(updated, 200);
+    })
+    .post("/api/v1/publish", async (c) => {
+      await requireRole(c, resolveActor, ["reviewer", "admin"]);
+      const catalog = requireCatalog(options.catalog);
+      const body = await parseJsonBody(c, PublishRecordRequest);
+      const published = await catalog.publishRecord(body.entity, body.recordId);
+      return c.json(published, 200);
+    })
     .get("/api/v1/jobs/runs", async (c) => {
       await requireRole(c, resolveActor, ["admin"]);
       if (!options.jobRuns) {
@@ -465,6 +497,24 @@ export function createApp(
         );
       }
       const item = await catalog.getCatalogModelBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    })
+    .get("/api/v1/catalog/benchmarks", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogBenchmarks();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/benchmarks/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid benchmark slug format",
+        );
+      }
+      const item = await catalog.getCatalogBenchmarkBySlug(parsedSlug.data);
       return c.json(item, 200);
     })
     .get("/api/v1/catalog/technologies", async (c) => {

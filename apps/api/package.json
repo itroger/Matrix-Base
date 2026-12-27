@@ -15,7 +15,7 @@
     "verify:m8": "bun src/verify-m8.ts",
     "verify:m9": "bun src/verify-m9.ts",
     "verify:m10": "bun src/verify-m10.ts",
-    "verify:m11": "bun src/verify-m11.ts",
+    "verify:observability": "bun src/verify-observability.ts",
     "verify:m12": "bun src/verify-m12.ts",
     "import:m10": "bun src/import-m10.ts",
     "worker": "bun --env-file=../../.env src/worker.ts"

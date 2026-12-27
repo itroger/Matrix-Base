@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   date,
   doublePrecision,
   foreignKey,
@@ -20,6 +21,21 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const SEMANTIC_EMBEDDING_DIMENSIONS = 768;
+
+// Bun.SQL natively decodes PostgreSQL jsonb columns into JS values. Using
+// Drizzle's default PgJsonb causes JSON.parse to run a second time on strings
+// such as "5.0", corrupting them into numbers.
+const bunJsonb = customType<{ data: unknown; driverData: unknown }>({
+  dataType() {
+    return "jsonb";
+  },
+  toDriver(value) {
+    return JSON.stringify(value);
+  },
+  fromDriver(value) {
+    return value;
+  },
+});
 
 export interface BenchmarkEnvironment {
   os: string;
@@ -697,7 +713,7 @@ export const dataRevisions = pgTable(
     entity: domainEntityEnum("entity").notNull(),
     recordId: uuid("record_id").notNull(),
     field: text("field").notNull(),
-    value: jsonb("value").notNull(),
+    value: bunJsonb("value").notNull(),
     sourceId: uuid("source_id")
       .notNull()
       .references(() => dataSources.id, { onDelete: "restrict" }),
@@ -866,7 +882,7 @@ export const jobRuns = pgTable(
     status: text("status").notNull().default("running"),
     attempt: integer("attempt").notNull().default(1),
     payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
-    result: jsonb("result"),
+    result: bunJsonb("result"),
     error: text("error"),
     startedAt: timestamp("started_at", { withTimezone: true })
       .notNull()

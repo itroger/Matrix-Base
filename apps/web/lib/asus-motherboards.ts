@@ -1068,4 +1068,3 @@ export function getAsusMotherboardDetailSpecs(
     specialFeatures,
   };
 }
-

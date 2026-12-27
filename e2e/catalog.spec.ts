@@ -22,7 +22,7 @@ test.describe("catalog browsing and presentation", () => {
 
     await page.goto("/hardware/nvidia/data-center-gpu");
     await expect(
-      page.getByRole("link", { name: "B200", exact: true }),
+      page.getByRole("link", { name: /^B200(\s+SXM)?$/ }),
     ).toBeVisible();
 
     await page.goto("/models");

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import {
-  articles,
   createDatabase,
   dataRevisions,
   dataSources,
@@ -9,7 +8,6 @@ import {
   technologies,
 } from "@matrixbase/database";
 import {
-  CatalogArticleItem,
   CatalogMarketObservationItem,
   CatalogTechnologyItem,
   SearchResponse,
@@ -63,6 +61,7 @@ const catalog = createCachedCatalogService(rawCatalog, {
 const app = createApp(database.ready, {
   catalog,
   search: searchIndex,
+  rateLimit: { enabled: false },
   resolveActor: createBearerActorResolver(
     JSON.stringify({
       [submitterToken]: { actorId: submitterId, role: "submitter" },
@@ -72,12 +71,10 @@ const app = createApp(database.ready, {
 });
 
 const technologyId = crypto.randomUUID();
-const articleId = crypto.randomUUID();
 const observationId = crypto.randomUUID();
 const sourceId = crypto.randomUUID();
 const suffix = technologyId.slice(0, 8);
 const technologySlug = `verify-hbm-tech-${suffix}`;
-const articleSlug = `verify-hbm-article-${suffix}`;
 const observationSlug = `verify-market-observation-${suffix}`;
 const createdRevisionIds: string[] = [];
 
@@ -165,10 +162,10 @@ async function search(query: string) {
   return SearchResponse.parse(await response.json());
 }
 
-const articleBody = [
-  "## Verified MDX Heading",
+const observationBody = [
+  "### Observation Note",
   "",
-  "This article uses **verified MDX** content with a GFM table.",
+  "This note uses **verified MDX** content with a GFM table.",
   "",
   "| Feature | Detail |",
   "| --- | --- |",
@@ -191,43 +188,29 @@ try {
     ],
   ]);
 
-  const articleRevisions = await verifyAndPublish("article", articleId, [
-    ["title", `Verify HBM Article ${suffix}`, `Verify HBM Article ${suffix}`],
-    ["slug", articleSlug, articleSlug],
+  const observationRevisions = await verifyAndPublish(
+    "marketObservation",
+    observationId,
     [
-      "summary",
-      "Verified MDX article fixture.",
-      "Verified MDX article fixture.",
+      [
+        "title",
+        `Verify Market Observation ${suffix}`,
+        `Verify Market Observation ${suffix}`,
+      ],
+      ["slug", observationSlug, observationSlug],
+      ["topic", "AI accelerators", "AI accelerators"],
+      [
+        "summary",
+        "Verified market observation fixture.",
+        "Verified market observation fixture.",
+      ],
+      ["body", observationBody, observationBody],
+      ["analyst", "Verification Analyst", "Verification Analyst"],
+      ["observedOn", "2026-02-03", "2026-02-03"],
     ],
-    ["body", articleBody, articleBody],
-    ["author", "Verification Fixture", "Verification Fixture"],
-    ["publishedOn", "2026-02-01", "2026-02-01"],
-    ["technologyId", technologyId, technologyId],
-  ]);
+  );
 
-  await verifyAndPublish("marketObservation", observationId, [
-    [
-      "title",
-      `Verify Market Observation ${suffix}`,
-      `Verify Market Observation ${suffix}`,
-    ],
-    ["slug", observationSlug, observationSlug],
-    ["topic", "AI accelerators", "AI accelerators"],
-    [
-      "summary",
-      "Verified market observation fixture.",
-      "Verified market observation fixture.",
-    ],
-    [
-      "body",
-      "### Observation Note\n\n- Point one\n- Point two",
-      "### Observation Note\n\n- Point one\n- Point two",
-    ],
-    ["analyst", "Verification Analyst", "Verification Analyst"],
-    ["observedOn", "2026-02-03", "2026-02-03"],
-  ]);
-
-  // 1. Catalog content API: technologies list/detail with related articles.
+  // 1. Catalog content API: technologies list/detail with provenance.
   const techListResponse = await app.request("/api/v1/catalog/technologies");
   assert.equal(techListResponse.status, 200);
   const techList = (await techListResponse.json()) as {
@@ -243,41 +226,24 @@ try {
     await techDetailResponse.json(),
   );
   assert.equal(techDetail.technology.id, technologyId);
-  assert.ok(techDetail.articles.some((article) => article.id === articleId));
   assert.ok(techDetail.provenance?.name);
 
-  // 2. Articles list/detail with exact MDX body and linked technology.
-  const articleListResponse = await app.request("/api/v1/catalog/articles");
-  assert.equal(articleListResponse.status, 200);
-  const articleList = (await articleListResponse.json()) as {
-    items: { id: string; body: string }[];
-  };
-  assert.ok(
-    articleList.items.some(
-      (item) => item.id === articleId && item.body === articleBody,
-    ),
-  );
+  // 2. Removed articles endpoints remain 404.
+  assert.equal((await app.request("/api/v1/catalog/articles")).status, 404);
 
-  const articleDetailResponse = await app.request(
-    `/api/v1/catalog/articles/${articleSlug}`,
-  );
-  assert.equal(articleDetailResponse.status, 200);
-  const articleDetail = CatalogArticleItem.parse(
-    await articleDetailResponse.json(),
-  );
-  assert.equal(articleDetail.article.body, articleBody);
-  assert.equal(articleDetail.technology?.id, technologyId);
-  assert.ok(articleDetail.provenance?.body);
-
-  // 3. Market observations list/detail with provenance.
+  // 3. Market observations (news) list/detail with provenance.
   const observationListResponse = await app.request(
     "/api/v1/catalog/market-observations",
   );
   assert.equal(observationListResponse.status, 200);
   const observationList = (await observationListResponse.json()) as {
-    items: { id: string }[];
+    items: { id: string; body: string }[];
   };
-  assert.ok(observationList.items.some((item) => item.id === observationId));
+  assert.ok(
+    observationList.items.some(
+      (item) => item.id === observationId && item.body === observationBody,
+    ),
+  );
 
   const observationDetailResponse = await app.request(
     `/api/v1/catalog/market-observations/${observationSlug}`,
@@ -287,19 +253,11 @@ try {
     await observationDetailResponse.json(),
   );
   assert.equal(observationDetail.observation.id, observationId);
+  assert.equal(observationDetail.observation.body, observationBody);
   assert.ok(observationDetail.provenance?.body);
 
-  // 4. Search index includes reviewed content and type filters isolate it.
+  // 4. Search index includes reviewed content and routes news to /news/:slug.
   await searchIndex.reindex();
-  const articleSearch = await search(
-    `q=${encodeURIComponent(articleSlug)}&type=article`,
-  );
-  const articleHit = articleSearch.items.find(
-    (item) => item.recordId === articleId,
-  );
-  assert.ok(articleHit, "Expected article hit after reindex");
-  assert.equal(articleHit.href, `/articles/${articleSlug}`);
-
   const observationSearch = await search(
     `q=${encodeURIComponent(observationSlug)}&type=marketObservation`,
   );
@@ -307,7 +265,7 @@ try {
     (item) => item.recordId === observationId,
   );
   assert.ok(observationHit, "Expected market observation hit after reindex");
-  assert.equal(observationHit.href, `/market-observations/${observationSlug}`);
+  assert.equal(observationHit.href, `/news/${observationSlug}`);
 
   const technologySearch = await search(
     `q=${encodeURIComponent(technologySlug)}&type=technology`,
@@ -319,14 +277,14 @@ try {
   assert.equal(technologyHit.href, `/technologies/${technologySlug}`);
 
   // 5. Superseding the MDX body incrementally updates searchable content.
-  const updatedBody = `${articleBody}\nIncremental token: verify-m9-${suffix}.`;
+  const updatedBody = `${observationBody}\nIncremental token: verify-m9-${suffix}.`;
   const updatedBodyRevision = await submitField(
-    "article",
-    articleId,
+    "marketObservation",
+    observationId,
     "body",
     updatedBody,
     updatedBody,
-    { supersedesId: articleRevisions.body },
+    { supersedesId: observationRevisions.body },
   );
   const verifyBody = await app.request(
     `/api/v1/revisions/${updatedBodyRevision}/review`,
@@ -340,50 +298,52 @@ try {
     },
   );
   assert.equal(verifyBody.status, 200);
-  const republishArticle = await app.request("/api/v1/publish", {
+  const republishObservation = await app.request("/api/v1/publish", {
     method: "POST",
     headers: {
       authorization: `Bearer ${reviewerToken}`,
       "content-type": "application/json",
     },
-    body: JSON.stringify({ entity: "article", recordId: articleId }),
+    body: JSON.stringify({
+      entity: "marketObservation",
+      recordId: observationId,
+    }),
   });
-  assert.equal(republishArticle.status, 200);
+  assert.equal(republishObservation.status, 200);
 
   const updatedSearch = await search(
-    `q=${encodeURIComponent(`verify-m9-${suffix}`)}&type=article`,
+    `q=${encodeURIComponent(`verify-m9-${suffix}`)}&type=marketObservation`,
   );
   assert.ok(
-    updatedSearch.items.some((item) => item.recordId === articleId),
-    "Expected incremental publish to refresh indexed article body",
+    updatedSearch.items.some((item) => item.recordId === observationId),
+    "Expected incremental publish to refresh indexed market observation body",
   );
-  const updatedArticleResponse = await app.request(
-    `/api/v1/catalog/articles/${articleSlug}`,
+  const updatedObservationResponse = await app.request(
+    `/api/v1/catalog/market-observations/${observationSlug}`,
   );
-  const updatedArticle = CatalogArticleItem.parse(
-    await updatedArticleResponse.json(),
+  const updatedObservation = CatalogMarketObservationItem.parse(
+    await updatedObservationResponse.json(),
   );
-  assert.equal(updatedArticle.article.body, updatedBody);
-  assert.equal(updatedArticle.provenance?.body, updatedBodyRevision);
+  assert.equal(updatedObservation.observation.body, updatedBody);
+  assert.equal(updatedObservation.provenance?.body, updatedBodyRevision);
 
   // 6. Cached content catalog reads populate Valkey.
   if (cache) {
-    await app.request("/api/v1/catalog/articles");
+    await app.request("/api/v1/catalog/market-observations");
     const generation = (await cache.get(`${cacheNamespace}:gen`)) ?? "0";
     const cachedEntry = await cache.get(
-      `${cacheNamespace}:g${generation}:articles`,
+      `${cacheNamespace}:g${generation}:market-observations`,
     );
     assert.ok(
       cachedEntry,
-      "Expected article catalog list to populate Valkey cache",
+      "Expected market observations catalog list to populate Valkey cache",
     );
   }
 
   console.log(
-    "M9 content domains, MDX catalog API, provenance, search sync and cache OK",
+    "M9 content domains (technology & news), provenance, search sync and cache OK",
   );
 } finally {
-  await database.db.delete(articles).where(inArray(articles.id, [articleId]));
   await database.db
     .delete(marketObservations)
     .where(inArray(marketObservations.id, [observationId]));

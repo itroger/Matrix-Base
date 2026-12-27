@@ -528,6 +528,10 @@ export function createCatalogService(db: Database): CatalogService {
                 manufacturerId: data.manufacturerId,
                 kind: data.kind,
                 releasedOn: data.releasedOn ?? null,
+                displayName: data.displayName ?? null,
+                officialUrl: data.officialUrl ?? null,
+                launchPrice: data.launchPrice ?? null,
+                sortOrder: data.sortOrder ?? null,
                 updatedAt: now,
               })
               .onConflictDoUpdate({
@@ -538,6 +542,18 @@ export function createCatalogService(db: Database): CatalogService {
                   manufacturerId: data.manufacturerId,
                   kind: data.kind,
                   releasedOn: data.releasedOn ?? null,
+                  ...(data.displayName !== undefined
+                    ? { displayName: data.displayName }
+                    : {}),
+                  ...(data.officialUrl !== undefined
+                    ? { officialUrl: data.officialUrl }
+                    : {}),
+                  ...(data.launchPrice !== undefined
+                    ? { launchPrice: data.launchPrice }
+                    : {}),
+                  ...(data.sortOrder !== undefined
+                    ? { sortOrder: data.sortOrder }
+                    : {}),
                   updatedAt: now,
                 },
               });
@@ -561,6 +577,8 @@ export function createCatalogService(db: Database): CatalogService {
                 shaderCores: data.shaderCores ?? null,
                 aiTops: data.aiTops ?? null,
                 rayTracingCores: data.rayTracingCores ?? null,
+                cpuCores: data.cpuCores ?? null,
+                fp4DensePflops: data.fp4DensePflops ?? null,
                 updatedAt: now,
               })
               .onConflictDoUpdate({
@@ -577,6 +595,12 @@ export function createCatalogService(db: Database): CatalogService {
                   shaderCores: data.shaderCores ?? null,
                   aiTops: data.aiTops ?? null,
                   rayTracingCores: data.rayTracingCores ?? null,
+                  ...(data.cpuCores !== undefined
+                    ? { cpuCores: data.cpuCores }
+                    : {}),
+                  ...(data.fp4DensePflops !== undefined
+                    ? { fp4DensePflops: data.fp4DensePflops }
+                    : {}),
                   updatedAt: now,
                 },
               });

@@ -43,15 +43,18 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.openapi).toBe("3.1.0");
   expect(spec.paths["/api/v1/docs"]).toBeDefined();
   expect(spec.paths["/api/v1/auth/me"]).toBeDefined();
-  expect(spec.paths["/api/v1/revisions"]).toBeDefined();
-  expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeUndefined();
-  expect(spec.paths["/api/v1/publish"]).toBeUndefined();
+  expect(spec.paths["/api/v1/revisions"]).toMatchObject({
+    get: expect.any(Object),
+    post: expect.any(Object),
+  });
+  expect(spec.paths["/api/v1/revisions/{id}/review"]).toBeDefined();
+  expect(spec.paths["/api/v1/publish"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/quality"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/gpus"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/models"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/models/{slug}"]).toBeDefined();
-  expect(spec.paths["/api/v1/catalog/benchmarks"]).toBeUndefined();
-  expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeUndefined();
+  expect(spec.paths["/api/v1/catalog/benchmarks"]).toBeDefined();
+  expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/technologies"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/technologies/{slug}"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/articles"]).toBeUndefined();
@@ -66,8 +69,15 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/jobs/runs"]).toBeDefined();
   expect(spec.paths["/api/v1/revisions/{id}/comments"]).toBeUndefined();
   expect(spec.paths["/api/v1/audit"]).toBeUndefined();
+  expect(spec.paths["/api/v1/submissions"]).toBeUndefined();
   expect(spec.paths["/api/v1/search/semantic"]).toBeDefined();
   expect(spec.paths["/api/v1/assistant"]).toBeDefined();
+  expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
+  expect(spec.components.schemas.ReviewDecisionRequest).toBeDefined();
+  expect(spec.components.schemas.PublishRecordRequest).toBeDefined();
+  expect(spec.components.schemas.PublishRecordResponse).toBeDefined();
+  expect(spec.components.schemas.CatalogBenchmarkListResponse).toBeDefined();
+  expect(spec.components.schemas.CatalogBenchmarkItem).toBeDefined();
   expect(spec.components.schemas.CatalogQualityReport).toBeDefined();
   expect(spec.components.schemas.CatalogModelListResponse).toBeDefined();
   expect(spec.components.schemas.CatalogTechnologyItem).toBeDefined();
@@ -94,19 +104,14 @@ test("unknown route returns a JSON 404", async () => {
 
 test("removed catalog and workflow endpoints are not exposed", async () => {
   for (const path of [
-    "/api/v1/catalog/benchmarks",
-    "/api/v1/catalog/benchmarks/fixture",
     "/api/v1/catalog/articles",
     "/api/v1/catalog/articles/fixture",
   ]) {
     expect((await app.request(path)).status).toBe(404);
   }
   for (const [method, path] of [
-    ["POST", "/api/v1/revisions"],
     ["POST", "/api/v1/submissions"],
     ["GET", "/api/v1/audit"],
-    ["POST", "/api/v1/revisions/fixture/review"],
-    ["POST", "/api/v1/publish"],
     ["GET", "/api/v1/revisions/fixture/evidence"],
     ["POST", "/api/v1/revisions/fixture/evidence"],
     ["GET", "/api/v1/evidence/fixture"],
@@ -115,6 +120,255 @@ test("removed catalog and workflow endpoints are not exposed", async () => {
   ] as const) {
     expect((await app.request(path, { method })).status).toBe(404);
   }
+});
+
+test("governance and benchmark endpoints enforce RBAC, validation and error mapping", async () => {
+  const submitterToken = "gov-submitter-token-123456";
+  const reviewerToken = "gov-reviewer-token-1234567";
+  const revisionId = crypto.randomUUID();
+  const recordId = crypto.randomUUID();
+  const source = {
+    id: crypto.randomUUID(),
+    kind: "official" as const,
+    publisher: "Fixture Vendor",
+    url: "https://example.org/specs",
+    retrievedAt: "2026-01-01T00:00:00.000Z",
+    locator: "Table 1",
+  };
+  const pendingRevision = {
+    id: revisionId,
+    entity: "manufacturer" as const,
+    recordId,
+    field: "name",
+    value: "Fixture Corp",
+    source,
+    rawValue: "Fixture Corp",
+    review: { status: "pending" as const },
+  };
+  let failReviewConflict = false;
+  let failPublishIncomplete = false;
+  const catalog = {
+    async submitRevision() {
+      return pendingRevision;
+    },
+    async reviewRevision(
+      _id: string,
+      decision: { decision: "verify" | "reject"; reason?: string },
+      reviewer: { actorId: string },
+    ) {
+      if (failReviewConflict) {
+        throw new ServiceError(409, "TERMINAL_STATUS", "Already reviewed");
+      }
+      return {
+        ...pendingRevision,
+        review:
+          decision.decision === "verify"
+            ? {
+                status: "verified" as const,
+                reviewerId: reviewer.actorId,
+                verifiedAt: "2026-01-02T00:00:00.000Z",
+              }
+            : {
+                status: "rejected" as const,
+                reviewerId: reviewer.actorId,
+                rejectedAt: "2026-01-02T00:00:00.000Z",
+                reason: decision.reason ?? "Rejected",
+              },
+      };
+    },
+    async publishRecord(entity: string, id: string) {
+      if (failPublishIncomplete) {
+        throw new ServiceError(
+          422,
+          "INCOMPLETE_EVIDENCE",
+          "Missing verified fields",
+        );
+      }
+      return {
+        entity,
+        recordId: id,
+        record: { id, name: "Fixture Corp", slug: "fixture-corp" },
+        provenance: { name: revisionId },
+      };
+    },
+    async listCatalogBenchmarks() {
+      return [];
+    },
+    async getCatalogBenchmarkBySlug(slug: string) {
+      throw new ServiceError(
+        404,
+        "BENCHMARK_NOT_FOUND",
+        `Benchmark ${slug} not found`,
+      );
+    },
+  } as unknown as CatalogService;
+
+  const govApp = createApp(async () => true, {
+    catalog,
+    rateLimit: { enabled: false },
+    resolveActor: createBearerActorResolver(
+      JSON.stringify({
+        [submitterToken]: { actorId: crypto.randomUUID(), role: "submitter" },
+        [reviewerToken]: { actorId: crypto.randomUUID(), role: "reviewer" },
+      }),
+    ),
+  });
+
+  // Unauthenticated writes fail closed
+  expect(
+    (await govApp.request("/api/v1/revisions", { method: "POST" })).status,
+  ).toBe(401);
+  expect(
+    (
+      await govApp.request(`/api/v1/revisions/${revisionId}/review`, {
+        method: "POST",
+      })
+    ).status,
+  ).toBe(401);
+  expect(
+    (await govApp.request("/api/v1/publish", { method: "POST" })).status,
+  ).toBe(401);
+
+  // Submitter can submit pending revisions, but cannot review or publish
+  const createRes = await govApp.request("/api/v1/revisions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${submitterToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      id: revisionId,
+      entity: "manufacturer",
+      recordId,
+      field: "name",
+      value: "Fixture Corp",
+      rawValue: "Fixture Corp",
+      source,
+    }),
+  });
+  expect(createRes.status).toBe(201);
+  expect(await createRes.json()).toMatchObject({
+    id: revisionId,
+    review: { status: "pending" },
+  });
+
+  expect(
+    (
+      await govApp.request(`/api/v1/revisions/${revisionId}/review`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${submitterToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ decision: "verify" }),
+      })
+    ).status,
+  ).toBe(403);
+  expect(
+    (
+      await govApp.request("/api/v1/publish", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${submitterToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ entity: "manufacturer", recordId }),
+      })
+    ).status,
+  ).toBe(403);
+
+  // Validation errors return 400
+  expect(
+    (
+      await govApp.request("/api/v1/revisions/not-a-uuid/review", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${reviewerToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ decision: "verify" }),
+      })
+    ).status,
+  ).toBe(400);
+  expect(
+    (
+      await govApp.request("/api/v1/catalog/benchmarks/Bad_Slug", {
+        method: "GET",
+      })
+    ).status,
+  ).toBe(400);
+
+  // Reviewer verify and publish succeed
+  const verifyRes = await govApp.request(
+    `/api/v1/revisions/${revisionId}/review`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${reviewerToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ decision: "verify" }),
+    },
+  );
+  expect(verifyRes.status).toBe(200);
+  expect(await verifyRes.json()).toMatchObject({
+    id: revisionId,
+    review: { status: "verified" },
+  });
+
+  const publishRes = await govApp.request("/api/v1/publish", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${reviewerToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ entity: "manufacturer", recordId }),
+  });
+  expect(publishRes.status).toBe(200);
+  expect(await publishRes.json()).toMatchObject({
+    entity: "manufacturer",
+    recordId,
+    provenance: { name: revisionId },
+  });
+
+  // ServiceError status mapping (409 / 422 / 404)
+  failReviewConflict = true;
+  expect(
+    (
+      await govApp.request(`/api/v1/revisions/${revisionId}/review`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${reviewerToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ decision: "reject", reason: "late" }),
+      })
+    ).status,
+  ).toBe(409);
+
+  failPublishIncomplete = true;
+  expect(
+    (
+      await govApp.request("/api/v1/publish", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${reviewerToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ entity: "manufacturer", recordId }),
+      })
+    ).status,
+  ).toBe(422);
+
+  // Public benchmark catalog endpoints
+  const benchList = await govApp.request("/api/v1/catalog/benchmarks");
+  expect(benchList.status).toBe(200);
+  expect(await benchList.json()).toEqual({ items: [] });
+
+  const benchMissing = await govApp.request(
+    "/api/v1/catalog/benchmarks/missing-bench",
+  );
+  expect(benchMissing.status).toBe(404);
 });
 
 test("readiness requires a successful database probe", async () => {

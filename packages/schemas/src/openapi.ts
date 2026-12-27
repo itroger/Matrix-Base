@@ -4,6 +4,8 @@ import {
   AssistantAnswer,
   AssistantQuestion,
   AuthActorResponse,
+  CatalogBenchmarkItem,
+  CatalogBenchmarkListResponse,
   CatalogCpuItem,
   CatalogCpuListResponse,
   CatalogGpuItem,
@@ -15,7 +17,11 @@ import {
   CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
+  CreateRevisionRequest,
   JobRunListResponse,
+  PublishRecordRequest,
+  PublishRecordResponse,
+  ReviewDecisionRequest,
   RevisionListResponse,
   SearchResponse,
   SemanticSearchResponse,
@@ -83,6 +89,10 @@ export function buildOpenApiDocument() {
         ApiErrorResponse: toSchema(ApiErrorResponse),
         AuthActorResponse: toSchema(AuthActorResponse),
         DataRevision: toSchema(DataRevision),
+        CreateRevisionRequest: toSchema(CreateRevisionRequest),
+        ReviewDecisionRequest: toSchema(ReviewDecisionRequest),
+        PublishRecordRequest: toSchema(PublishRecordRequest),
+        PublishRecordResponse: toSchema(PublishRecordResponse),
         RevisionListResponse: toSchema(RevisionListResponse),
         CatalogGpuItem: toSchema(CatalogGpuItem),
         CatalogQualityReport: toSchema(CatalogQualityReport),
@@ -91,6 +101,8 @@ export function buildOpenApiDocument() {
         CatalogCpuListResponse: toSchema(CatalogCpuListResponse),
         CatalogModelItem: toSchema(CatalogModelItem),
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
+        CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
+        CatalogBenchmarkListResponse: toSchema(CatalogBenchmarkListResponse),
         CatalogTechnologyItem: toSchema(CatalogTechnologyItem),
         CatalogTechnologyListResponse: toSchema(CatalogTechnologyListResponse),
         CatalogMarketObservationItem: toSchema(CatalogMarketObservationItem),
@@ -133,7 +145,7 @@ export function buildOpenApiDocument() {
       "/api/v1/status": {
         get: {
           summary:
-            "Live dependency status for PostgreSQL, Meilisearch and Valkey",
+            "Live dependency status for PostgreSQL, Meilisearch, Valkey and Matrix-Agent",
           responses: {
             "200": {
               description:
@@ -225,6 +237,60 @@ export function buildOpenApiDocument() {
             },
           },
         },
+        post: {
+          summary: "Submit a pending field revision with source provenance",
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CreateRevisionRequest" },
+              },
+            },
+          },
+          responses: {
+            "201": {
+              description: "Pending revision created",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DataRevision" },
+                },
+              },
+            },
+            "400": {
+              description: "Validation error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "403": {
+              description: "Submitter, reviewer or admin role required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "409": {
+              description: "Source snapshot or revision conflict",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+          },
+        },
       },
       "/api/v1/revisions/{id}": {
         get: {
@@ -247,6 +313,137 @@ export function buildOpenApiDocument() {
               },
             },
             "404": { description: "Revision not found" },
+          },
+        },
+      },
+      "/api/v1/revisions/{id}/review": {
+        post: {
+          summary: "Verify or reject a pending field revision (reviewer/admin)",
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
+          parameters: [
+            {
+              name: "id",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+          ],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ReviewDecisionRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Terminal review decision recorded",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/DataRevision" },
+                },
+              },
+            },
+            "400": {
+              description: "Validation error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "403": {
+              description: "Reviewer or admin role required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "404": {
+              description: "Revision not found",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "409": {
+              description: "Terminal status, chronology or stale predecessor",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/publish": {
+        post: {
+          summary:
+            "Atomically publish an entity from verified revision heads (reviewer/admin)",
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/PublishRecordRequest" },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Record published with field-level provenance",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/PublishRecordResponse",
+                  },
+                },
+              },
+            },
+            "400": {
+              description: "Validation error",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "401": {
+              description: "Authentication required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "403": {
+              description: "Reviewer or admin role required",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
+            "422": {
+              description: "Verified evidence is incomplete or invalid",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
+                },
+              },
+            },
           },
         },
       },
@@ -367,10 +564,52 @@ export function buildOpenApiDocument() {
           },
         },
       },
+      "/api/v1/catalog/benchmarks": {
+        get: {
+          summary: "List published benchmarks and their results",
+          responses: {
+            "200": {
+              description: "Published benchmark catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogBenchmarkListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/benchmarks/{slug}": {
+        get: {
+          summary:
+            "Get a published benchmark by slug with results and verified provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published benchmark record",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/CatalogBenchmarkItem" },
+                },
+              },
+            },
+            "404": { description: "Benchmark not found" },
+          },
+        },
+      },
       "/api/v1/search": {
         get: {
           summary:
-            "Full-text search across published hardware, AI models and benchmarks",
+            "Full-text search across published hardware, AI models, technologies and news",
           parameters: [
             {
               name: "q",
@@ -386,9 +625,7 @@ export function buildOpenApiDocument() {
                 enum: [
                   "hardware",
                   "aiModel",
-                  "benchmark",
                   "technology",
-                  "article",
                   "marketObservation",
                 ],
               },
@@ -445,13 +682,42 @@ export function buildOpenApiDocument() {
       "/api/v1/jobs/runs": {
         get: {
           summary: "List recent background job run records (admin)",
-          security: [{ bearerAuth: [] }],
+          security: [{ bearerAuth: [] }, { sessionCookie: [] }],
+          parameters: [
+            { name: "queue", in: "query", schema: { type: "string" } },
+            {
+              name: "status",
+              in: "query",
+              schema: {
+                type: "string",
+                enum: ["running", "succeeded", "failed"],
+              },
+            },
+            {
+              name: "limit",
+              in: "query",
+              schema: {
+                type: "integer",
+                minimum: 1,
+                maximum: 100,
+                default: 20,
+              },
+            },
+          ],
           responses: {
             "200": {
               description: "Recent job runs ordered newest first",
               content: {
                 "application/json": {
                   schema: { $ref: "#/components/schemas/JobRunListResponse" },
+                },
+              },
+            },
+            "400": {
+              description: "Invalid job run query parameters",
+              content: {
+                "application/json": {
+                  schema: { $ref: "#/components/schemas/ApiErrorResponse" },
                 },
               },
             },
@@ -479,9 +745,7 @@ export function buildOpenApiDocument() {
                 enum: [
                   "hardware",
                   "aiModel",
-                  "benchmark",
                   "technology",
-                  "article",
                   "marketObservation",
                 ],
               },
@@ -569,7 +833,7 @@ export function buildOpenApiDocument() {
       "/api/v1/catalog/technologies/{slug}": {
         get: {
           summary:
-            "Get a published technology by slug with related articles and provenance",
+            "Get a published technology by slug with verified field provenance",
           parameters: [
             {
               name: "slug",

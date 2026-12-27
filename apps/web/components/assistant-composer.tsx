@@ -57,6 +57,10 @@ export function AssistantComposer({
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
+    if (value.length === 0) {
+      el.style.height = "auto";
+      return;
+    }
     autoResize(el);
   }, [value, textareaRef]);
 

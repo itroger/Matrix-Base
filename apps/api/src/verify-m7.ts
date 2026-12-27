@@ -43,6 +43,7 @@ const serviceActorId = "00000000-0000-4000-8000-000000000701";
 
 const app = createApp(database.ready, {
   catalog: createCatalogService(database.db),
+  rateLimit: { enabled: false },
   resolveActor: createCompositeActorResolver([
     createBetterAuthActorResolver(auth),
     createBearerActorResolver(

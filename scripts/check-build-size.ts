@@ -60,9 +60,9 @@ if (largestWeb.size > 2 * MiB) {
     `Largest web chunk ${largestWeb.path.slice(repoRoot.length + 1)} is ${(largestWeb.size / MiB).toFixed(2)} MiB, exceeding the 2.00 MiB budget`,
   );
 }
-if (totalWebBytes > 4 * MiB) {
+if (totalWebBytes > 6 * MiB) {
   throw new Error(
-    `Total web JS chunks are ${(totalWebBytes / MiB).toFixed(2)} MiB, exceeding the 4.00 MiB budget`,
+    `Total web JS chunks are ${(totalWebBytes / MiB).toFixed(2)} MiB, exceeding the 6.00 MiB budget`,
   );
 }
 

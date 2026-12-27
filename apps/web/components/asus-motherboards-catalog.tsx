@@ -51,9 +51,8 @@ export function AsusMotherboardsCatalog({
   return (
     <section className="mt-8 space-y-5" aria-label={t("asusMotherboardsTitle")}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
+        <fieldset
+          className="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
           aria-label={t("asusSeriesColumn")}
         >
           {(["ALL", ...ASUS_MOTHERBOARD_SERIES] as const).map((series) => {
@@ -62,6 +61,7 @@ export function AsusMotherboardsCatalog({
               <button
                 key={series}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedSeries(series)}
                 className={cn(
                   "rounded-md border px-3 py-1.5 text-xs font-semibold tracking-wide transition-colors",
@@ -74,11 +74,10 @@ export function AsusMotherboardsCatalog({
               </button>
             );
           })}
-        </div>
+        </fieldset>
 
-        <div
-          className="flex items-center gap-2"
-          role="group"
+        <fieldset
+          className="m-0 flex min-w-0 items-center gap-2 border-0 p-0"
           aria-label={t("asusPlatformColumn")}
         >
           {(["ALL", "Intel", "AMD"] as const).map((platform) => {
@@ -93,6 +92,7 @@ export function AsusMotherboardsCatalog({
               <button
                 key={platform}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setSelectedPlatform(platform)}
                 className={cn(
                   "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
@@ -105,7 +105,7 @@ export function AsusMotherboardsCatalog({
               </button>
             );
           })}
-        </div>
+        </fieldset>
       </div>
 
       <Card className="overflow-hidden rounded-sm border-white/10 bg-[#12161e] text-white">
