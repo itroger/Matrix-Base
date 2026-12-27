@@ -121,12 +121,7 @@ test("Matrix-Base runtime sources, scripts, and .env.example contain no AI SDK i
       false,
     );
     for (const envVar of FORBIDDEN_ENV_VARS) {
-      const pattern =
-        rel === "apps/api/src/services/ai-config.ts"
-          ? new RegExp(
-              `(?:Bun|process)\\.env\\.${envVar}\\b|\\benv\\.${envVar}\\b`,
-            )
-          : new RegExp(`\\b${envVar}\\b`);
+      const pattern = new RegExp(`\\b${envVar}\\b`);
       expect(
         pattern.test(content),
         `${rel} must not reference legacy env var ${envVar}`,

@@ -2,10 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createDatabase, semanticDocuments } from "@matrixbase/database";
 import { ServiceError } from "./errors";
-import {
-  findDeprecatedAiEnvVars,
-  resolveAiRuntimeConfig,
-} from "./services/ai-config";
+import { resolveAiRuntimeConfig } from "./services/ai-config";
 import {
   type AssistantEvalResult,
   collectStrictFailures,
@@ -64,12 +61,6 @@ try {
   });
   const searchIndex = createSearchIndex({ catalog, meili });
   const runtimeConfig = resolveAiRuntimeConfig();
-  const deprecatedEnvVars = findDeprecatedAiEnvVars(Bun.env);
-  if (deprecatedEnvVars.length > 0) {
-    console.warn(
-      `Warning: deprecated AI env vars configured: ${deprecatedEnvVars.join(", ")}`,
-    );
-  }
   const agentConfig = resolveMatrixAgentConfig(Bun.env);
   const agentClient = agentConfig
     ? createMatrixAgentClient(agentConfig)
@@ -385,7 +376,6 @@ try {
       assistantRan,
       assistant: assistantMetrics,
       runtimeConfig,
-      deprecatedEnvVars,
       ...(gatewayHealthy !== undefined ? { gatewayHealthy } : {}),
       ...(embeddingModelCheck ? { embeddingModelCheck } : {}),
       ...(chatModelCheck ? { chatModelCheck } : {}),
