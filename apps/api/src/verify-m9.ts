@@ -228,10 +228,7 @@ try {
   assert.equal(techDetail.technology.id, technologyId);
   assert.ok(techDetail.provenance?.name);
 
-  // 2. Removed articles endpoints remain 404.
-  assert.equal((await app.request("/api/v1/catalog/articles")).status, 404);
-
-  // 3. Market observations (news) list/detail with provenance.
+  // 2. Market observations (news) list/detail with provenance.
   const observationListResponse = await app.request(
     "/api/v1/catalog/market-observations",
   );

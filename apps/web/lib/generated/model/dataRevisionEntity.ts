@@ -19,6 +19,5 @@ export const DataRevisionEntity = {
   benchmark: "benchmark",
   benchmarkResult: "benchmarkResult",
   technology: "technology",
-  article: "article",
   marketObservation: "marketObservation",
 } as const;

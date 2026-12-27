@@ -106,12 +106,6 @@ function makeInner() {
     async getCatalogTechnologyBySlug() {
       throw new Error("not expected");
     },
-    async listCatalogArticles() {
-      return [];
-    },
-    async getCatalogArticleBySlug() {
-      throw new Error("not expected");
-    },
     async listCatalogMarketObservations() {
       return [];
     },

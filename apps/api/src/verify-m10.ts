@@ -80,25 +80,7 @@ async function waitFor<T>(
 }
 
 try {
-  // 1. Formally removed evidence HTTP routes return 404.
-  assert.equal(
-    (
-      await app.request(`/api/v1/revisions/${crypto.randomUUID()}/evidence`, {
-        method: "GET",
-      })
-    ).status,
-    404,
-  );
-  assert.equal(
-    (
-      await app.request(`/api/v1/evidence/${crypto.randomUUID()}`, {
-        method: "GET",
-      })
-    ).status,
-    404,
-  );
-
-  // 2. pg-boss background jobs: retries, dead-letter queue, schedules, run log.
+  // 1. pg-boss background jobs: retries, dead-letter queue, schedules, run log.
   let retryAttempts = 0;
   runtime = await startJobRuntime({
     connectionString,

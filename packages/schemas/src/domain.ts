@@ -106,17 +106,6 @@ export const Technology = z.strictObject({
   summary: name,
 });
 
-export const Article = z.strictObject({
-  id,
-  title: name,
-  slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
-  summary: name,
-  body: name,
-  author: name,
-  publishedOn: z.iso.date(),
-  technologyId: id.optional(),
-});
-
 export const MarketObservation = z.strictObject({
   id,
   title: name,
@@ -147,7 +136,6 @@ const entities = {
   benchmark: Benchmark,
   benchmarkResult: BenchmarkResult,
   technology: Technology,
-  article: Article,
   marketObservation: MarketObservation,
 };
 const review = z.discriminatedUnion("status", [
@@ -203,5 +191,4 @@ export const DataRevision = z
 export type DataRevision = z.infer<typeof DataRevision>;
 export type GpuSpecs = z.infer<typeof GpuSpecs>;
 export type Technology = z.infer<typeof Technology>;
-export type Article = z.infer<typeof Article>;
 export type MarketObservation = z.infer<typeof MarketObservation>;

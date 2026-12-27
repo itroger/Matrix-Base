@@ -57,19 +57,12 @@ test("GET /api/v1/openapi.json exposes OpenAPI 3.1 contract", async () => {
   expect(spec.paths["/api/v1/catalog/benchmarks/{slug}"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/technologies"]).toBeDefined();
   expect(spec.paths["/api/v1/catalog/technologies/{slug}"]).toBeDefined();
-  expect(spec.paths["/api/v1/catalog/articles"]).toBeUndefined();
-  expect(spec.paths["/api/v1/catalog/articles/{slug}"]).toBeUndefined();
   expect(spec.paths["/api/v1/catalog/market-observations"]).toBeDefined();
   expect(
     spec.paths["/api/v1/catalog/market-observations/{slug}"],
   ).toBeDefined();
   expect(spec.paths["/api/v1/search"]).toBeDefined();
-  expect(spec.paths["/api/v1/revisions/{id}/evidence"]).toBeUndefined();
-  expect(spec.paths["/api/v1/evidence/{id}"]).toBeUndefined();
   expect(spec.paths["/api/v1/jobs/runs"]).toBeDefined();
-  expect(spec.paths["/api/v1/revisions/{id}/comments"]).toBeUndefined();
-  expect(spec.paths["/api/v1/audit"]).toBeUndefined();
-  expect(spec.paths["/api/v1/submissions"]).toBeUndefined();
   expect(spec.paths["/api/v1/search/semantic"]).toBeDefined();
   expect(spec.paths["/api/v1/assistant"]).toBeDefined();
   expect(spec.components.schemas.CreateRevisionRequest).toBeDefined();
@@ -100,26 +93,6 @@ test("unknown route returns a JSON 404", async () => {
   const response = await app.request("/missing");
   expect(response.status).toBe(404);
   expect(await response.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
-});
-
-test("removed catalog and workflow endpoints are not exposed", async () => {
-  for (const path of [
-    "/api/v1/catalog/articles",
-    "/api/v1/catalog/articles/fixture",
-  ]) {
-    expect((await app.request(path)).status).toBe(404);
-  }
-  for (const [method, path] of [
-    ["POST", "/api/v1/submissions"],
-    ["GET", "/api/v1/audit"],
-    ["GET", "/api/v1/revisions/fixture/evidence"],
-    ["POST", "/api/v1/revisions/fixture/evidence"],
-    ["GET", "/api/v1/evidence/fixture"],
-    ["GET", "/api/v1/revisions/fixture/comments"],
-    ["POST", "/api/v1/revisions/fixture/comments"],
-  ] as const) {
-    expect((await app.request(path, { method })).status).toBe(404);
-  }
 });
 
 test("governance and benchmark endpoints enforce RBAC, validation and error mapping", async () => {
@@ -790,7 +763,6 @@ test("catalog quality endpoint fails closed when unconfigured and returns a vali
       benchmarks: 0,
       benchmarkResults: 0,
       technologies: 0,
-      articles: 0,
       marketObservations: 0,
     },
     completeness: [

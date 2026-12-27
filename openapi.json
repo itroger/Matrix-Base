@@ -142,7 +142,6 @@
               "benchmark",
               "benchmarkResult",
               "technology",
-              "article",
               "marketObservation"
             ]
           },
@@ -304,7 +303,6 @@
               "benchmark",
               "benchmarkResult",
               "technology",
-              "article",
               "marketObservation"
             ]
           },
@@ -429,7 +427,6 @@
               "benchmark",
               "benchmarkResult",
               "technology",
-              "article",
               "marketObservation"
             ]
           },
@@ -458,7 +455,6 @@
               "benchmark",
               "benchmarkResult",
               "technology",
-              "article",
               "marketObservation"
             ]
           },
@@ -515,7 +511,6 @@
                     "benchmark",
                     "benchmarkResult",
                     "technology",
-                    "article",
                     "marketObservation"
                   ]
                 },
@@ -989,11 +984,6 @@
                 "minimum": 0,
                 "maximum": 9007199254740991
               },
-              "articles": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
               "marketObservations": {
                 "type": "integer",
                 "minimum": 0,
@@ -1007,7 +997,6 @@
               "benchmarks",
               "benchmarkResults",
               "technologies",
-              "articles",
               "marketObservations"
             ],
             "additionalProperties": false
@@ -2986,59 +2975,6 @@
             "required": ["id", "name", "slug", "category", "summary"],
             "additionalProperties": false
           },
-          "articles": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "title": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "slug": {
-                  "type": "string",
-                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
-                },
-                "summary": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "body": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "author": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "publishedOn": {
-                  "type": "string",
-                  "format": "date",
-                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                },
-                "technologyId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                }
-              },
-              "required": [
-                "id",
-                "title",
-                "slug",
-                "summary",
-                "body",
-                "author",
-                "publishedOn"
-              ],
-              "additionalProperties": false
-            }
-          },
           "provenance": {
             "type": "object",
             "propertyNames": {
@@ -3051,7 +2987,7 @@
             }
           }
         },
-        "required": ["technology", "articles"],
+        "required": ["technology"],
         "additionalProperties": false
       },
       "CatalogTechnologyListResponse": {

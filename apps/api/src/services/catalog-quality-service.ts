@@ -208,13 +208,12 @@ export function createCatalogQualityService(
       if (allProvenance) recordsWithFullProvenance += 1;
     }
 
-    const [gpus, models, benchmarks, technologies, articles, observations] =
+    const [gpus, models, benchmarks, technologies, observations] =
       await Promise.all([
         catalog.listCatalogGpus(),
         catalog.listCatalogModels(),
         catalog.listCatalogBenchmarks(),
         catalog.listCatalogTechnologies(),
-        catalog.listCatalogArticles(),
         catalog.listCatalogMarketObservations(),
       ]);
 
@@ -400,29 +399,6 @@ export function createCatalogQualityService(
         },
       ]);
     }
-    for (const article of articles) {
-      addRecord("article", article.id, [
-        { field: "title", optional: false, present: Boolean(article.title) },
-        { field: "slug", optional: false, present: Boolean(article.slug) },
-        {
-          field: "summary",
-          optional: false,
-          present: Boolean(article.summary),
-        },
-        { field: "body", optional: false, present: Boolean(article.body) },
-        { field: "author", optional: false, present: Boolean(article.author) },
-        {
-          field: "publishedOn",
-          optional: false,
-          present: Boolean(article.publishedOn),
-        },
-        {
-          field: "technologyId",
-          optional: true,
-          present: article.technologyId !== undefined,
-        },
-      ]);
-    }
     for (const observation of observations) {
       addRecord("marketObservation", observation.id, [
         {
@@ -517,7 +493,6 @@ export function createCatalogQualityService(
       UNION ALL SELECT 'benchmark', max(updated_at) FROM benchmarks
       UNION ALL SELECT 'benchmarkResult', max(created_at) FROM benchmark_results
       UNION ALL SELECT 'technology', max(updated_at) FROM technologies
-      UNION ALL SELECT 'article', max(updated_at) FROM articles
       UNION ALL SELECT 'marketObservation', max(updated_at) FROM market_observations
     `);
     const byEntity = extractRows(freshnessResult).map((row) => ({
@@ -644,7 +619,6 @@ export function createCatalogQualityService(
           0,
         ),
         technologies: technologies.length,
-        articles: articles.length,
         marketObservations: observations.length,
       },
       completeness,

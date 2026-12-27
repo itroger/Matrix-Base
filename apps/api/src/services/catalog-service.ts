@@ -2,7 +2,6 @@ import {
   aiModels,
   and,
   architectures,
-  articles,
   benchmarkResults,
   benchmarks,
   cpuSpecs,
@@ -22,8 +21,6 @@ import {
   technologies,
 } from "@matrixbase/database";
 import {
-  type Article,
-  type CatalogArticleItem,
   type CatalogBenchmarkItem,
   type CatalogBenchmarkResultEntry,
   type CatalogCpuItem,
@@ -66,8 +63,6 @@ export interface CatalogService {
   getCatalogBenchmarkBySlug(slug: string): Promise<CatalogBenchmarkItem>;
   listCatalogTechnologies(): Promise<Technology[]>;
   getCatalogTechnologyBySlug(slug: string): Promise<CatalogTechnologyItem>;
-  listCatalogArticles(): Promise<Article[]>;
-  getCatalogArticleBySlug(slug: string): Promise<CatalogArticleItem>;
   listCatalogMarketObservations(): Promise<MarketObservation[]>;
   getCatalogMarketObservationBySlug(
     slug: string,
@@ -77,7 +72,6 @@ export interface CatalogService {
 type RevisionRow = typeof dataRevisions.$inferSelect;
 type SourceRow = typeof dataSources.$inferSelect;
 type TechnologyRow = typeof technologies.$inferSelect;
-type ArticleRow = typeof articles.$inferSelect;
 type MarketObservationRow = typeof marketObservations.$inferSelect;
 
 function jsonbParam(value: unknown) {
@@ -91,19 +85,6 @@ function toTechnology(row: TechnologyRow): Technology {
     slug: row.slug,
     category: row.category,
     summary: row.summary,
-  };
-}
-
-function toArticle(row: ArticleRow): Article {
-  return {
-    id: row.id,
-    title: row.title,
-    slug: row.slug,
-    summary: row.summary,
-    body: row.body,
-    author: row.author,
-    publishedOn: row.publishedOn,
-    ...(row.technologyId !== null ? { technologyId: row.technologyId } : {}),
   };
 }
 
@@ -731,36 +712,6 @@ export function createCatalogService(db: Database): CatalogService {
                   slug: data.slug,
                   category: data.category,
                   summary: data.summary,
-                  updatedAt: now,
-                },
-              });
-            break;
-          }
-          case "article": {
-            const data = domainEntities.article.parse(parsed.data);
-            await tx
-              .insert(articles)
-              .values({
-                id: data.id,
-                title: data.title,
-                slug: data.slug,
-                summary: data.summary,
-                body: data.body,
-                author: data.author,
-                publishedOn: data.publishedOn,
-                technologyId: data.technologyId ?? null,
-                updatedAt: now,
-              })
-              .onConflictDoUpdate({
-                target: articles.id,
-                set: {
-                  title: data.title,
-                  slug: data.slug,
-                  summary: data.summary,
-                  body: data.body,
-                  author: data.author,
-                  publishedOn: data.publishedOn,
-                  technologyId: data.technologyId ?? null,
                   updatedAt: now,
                 },
               });
@@ -1557,11 +1508,6 @@ export function createCatalogService(db: Database): CatalogService {
           "Technology record not found",
         );
       }
-      const relatedArticles = await db
-        .select()
-        .from(articles)
-        .where(eq(articles.technologyId, row.id))
-        .orderBy(desc(articles.publishedOn), articles.slug);
       const verified = await db
         .select()
         .from(dataRevisions)
@@ -1578,56 +1524,6 @@ export function createCatalogService(db: Database): CatalogService {
       }
       return {
         technology: toTechnology(row),
-        articles: relatedArticles.map(toArticle),
-        provenance,
-      };
-    },
-
-    async listCatalogArticles() {
-      const rows = await db
-        .select()
-        .from(articles)
-        .orderBy(desc(articles.publishedOn), articles.slug);
-      return rows.map(toArticle);
-    },
-
-    async getCatalogArticleBySlug(slug) {
-      const [row] = await db
-        .select()
-        .from(articles)
-        .where(eq(articles.slug, slug));
-      if (!row) {
-        throw new ServiceError(
-          404,
-          "ARTICLE_NOT_FOUND",
-          "Article record not found",
-        );
-      }
-      let technology: Technology | undefined;
-      if (row.technologyId !== null) {
-        const [techRow] = await db
-          .select()
-          .from(technologies)
-          .where(eq(technologies.id, row.technologyId));
-        if (techRow) technology = toTechnology(techRow);
-      }
-      const verified = await db
-        .select()
-        .from(dataRevisions)
-        .where(
-          and(
-            eq(dataRevisions.entity, "article"),
-            eq(dataRevisions.recordId, row.id),
-            eq(dataRevisions.status, "verified"),
-          ),
-        );
-      const provenance: Record<string, string> = {};
-      for (const [field, rev] of resolveVerifiedHeads(verified)) {
-        provenance[field] = rev.id;
-      }
-      return {
-        article: toArticle(row),
-        ...(technology ? { technology } : {}),
         provenance,
       };
     },

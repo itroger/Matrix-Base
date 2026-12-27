@@ -41,10 +41,5 @@ export type CatalogQualityReportPublished = {
    * @minimum 0
    * @maximum 9007199254740991
    */
-  articles: number;
-  /**
-   * @minimum 0
-   * @maximum 9007199254740991
-   */
   marketObservations: number;
 };

@@ -63,7 +63,6 @@ export const domainEntityEnum = pgEnum("domain_entity", [
   "benchmark",
   "benchmarkResult",
   "technology",
-  "article",
   "marketObservation",
 ]);
 
@@ -593,42 +592,6 @@ export const technologies = pgTable(
   ],
 );
 
-export const articles = pgTable(
-  "articles",
-  {
-    id: uuid("id").primaryKey(),
-    title: text("title").notNull(),
-    slug: text("slug").notNull().unique(),
-    summary: text("summary").notNull(),
-    body: text("body").notNull(),
-    author: text("author").notNull(),
-    publishedOn: date("published_on", { mode: "string" }).notNull(),
-    technologyId: uuid("technology_id").references(() => technologies.id, {
-      onDelete: "restrict",
-    }),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    index("articles_technology_id_idx").on(table.technologyId),
-    check("articles_title_non_empty", sql`length(btrim(${table.title})) > 0`),
-    check(
-      "articles_slug_format",
-      sql`${table.slug} ~ ${sql.raw(`'${slugPattern}'`)}`,
-    ),
-    check(
-      "articles_summary_non_empty",
-      sql`length(btrim(${table.summary})) > 0`,
-    ),
-    check("articles_body_non_empty", sql`length(btrim(${table.body})) > 0`),
-    check("articles_author_non_empty", sql`length(btrim(${table.author})) > 0`),
-  ],
-);
-
 export const marketObservations = pgTable(
   "market_observations",
   {
@@ -798,81 +761,6 @@ export const dataRevisions = pgTable(
   ],
 );
 
-export const contentSubmissions = pgTable(
-  "content_submissions",
-  {
-    id: uuid("id").primaryKey(),
-    idempotencyKey: text("idempotency_key").notNull(),
-    entity: domainEntityEnum("entity").notNull(),
-    recordId: uuid("record_id").notNull(),
-    sourceId: uuid("source_id")
-      .notNull()
-      .references(() => dataSources.id, { onDelete: "restrict" }),
-    requestHash: text("request_hash").notNull(),
-    revisionIds: jsonb("revision_ids").$type<string[]>().notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    uniqueIndex("content_submissions_idempotency_key_unique").on(
-      table.idempotencyKey,
-    ),
-    index("content_submissions_record_idx").on(table.entity, table.recordId),
-    index("content_submissions_source_id_idx").on(table.sourceId),
-    check(
-      "content_submissions_idempotency_key_non_empty",
-      sql`length(btrim(${table.idempotencyKey})) > 0`,
-    ),
-    check(
-      "content_submissions_request_hash_sha256",
-      sql`${table.requestHash} ~ '^[0-9a-f]{64}$'`,
-    ),
-    check(
-      "content_submissions_revision_ids_non_empty",
-      sql`jsonb_array_length(${table.revisionIds}) > 0`,
-    ),
-  ],
-);
-
-export const evidenceArtifacts = pgTable(
-  "evidence_artifacts",
-  {
-    id: uuid("id").primaryKey(),
-    revisionId: uuid("revision_id")
-      .notNull()
-      .references(() => dataRevisions.id, { onDelete: "cascade" }),
-    storageKey: text("storage_key").notNull().unique(),
-    sha256: text("sha256").notNull(),
-    byteSize: bigint("byte_size", { mode: "number" }).notNull(),
-    mediaType: text("media_type").notNull(),
-    originalFilename: text("original_filename"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    index("evidence_artifacts_revision_id_idx").on(table.revisionId),
-    check(
-      "evidence_artifacts_storage_key_non_empty",
-      sql`length(btrim(${table.storageKey})) > 0`,
-    ),
-    check(
-      "evidence_artifacts_sha256_format",
-      sql`${table.sha256} ~ '^[0-9a-f]{64}$'`,
-    ),
-    check("evidence_artifacts_byte_size_positive", sql`${table.byteSize} > 0`),
-    check(
-      "evidence_artifacts_media_type_non_empty",
-      sql`length(btrim(${table.mediaType})) > 0`,
-    ),
-    check(
-      "evidence_artifacts_filename_non_empty",
-      sql`${table.originalFilename} IS NULL OR length(btrim(${table.originalFilename})) > 0`,
-    ),
-  ],
-);
-
 export const jobRuns = pgTable(
   "job_runs",
   {
@@ -914,76 +802,6 @@ export const jobRuns = pgTable(
   ],
 );
 
-export const revisionComments = pgTable(
-  "revision_comments",
-  {
-    id: uuid("id").primaryKey(),
-    revisionId: uuid("revision_id")
-      .notNull()
-      .references(() => dataRevisions.id, { onDelete: "cascade" }),
-    authorId: uuid("author_id").notNull(),
-    authorRole: text("author_role").notNull(),
-    body: text("body").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    index("revision_comments_revision_id_idx").on(table.revisionId),
-    index("revision_comments_created_at_idx").on(table.createdAt),
-    check(
-      "revision_comments_author_role_valid",
-      sql`${table.authorRole} IN ('submitter', 'reviewer', 'admin')`,
-    ),
-    check(
-      "revision_comments_body_non_empty",
-      sql`length(btrim(${table.body})) > 0 AND char_length(${table.body}) <= 4000`,
-    ),
-  ],
-);
-
-export const auditEvents = pgTable(
-  "audit_events",
-  {
-    id: uuid("id").primaryKey(),
-    actorId: uuid("actor_id").notNull(),
-    actorRole: text("actor_role").notNull(),
-    action: text("action").notNull(),
-    targetType: text("target_type").notNull(),
-    targetId: text("target_id").notNull(),
-    summary: text("summary").notNull(),
-    details: jsonb("details"),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (table) => [
-    index("audit_events_created_at_idx").on(table.createdAt),
-    index("audit_events_action_idx").on(table.action),
-    index("audit_events_target_id_idx").on(table.targetId),
-    check(
-      "audit_events_actor_role_valid",
-      sql`${table.actorRole} IN ('submitter', 'reviewer', 'admin')`,
-    ),
-    check(
-      "audit_events_action_non_empty",
-      sql`length(btrim(${table.action})) > 0`,
-    ),
-    check(
-      "audit_events_target_type_non_empty",
-      sql`length(btrim(${table.targetType})) > 0`,
-    ),
-    check(
-      "audit_events_target_id_non_empty",
-      sql`length(btrim(${table.targetId})) > 0`,
-    ),
-    check(
-      "audit_events_summary_non_empty",
-      sql`length(btrim(${table.summary})) > 0`,
-    ),
-  ],
-);
-
 export const semanticDocuments = pgTable(
   "semantic_documents",
   {
@@ -1009,7 +827,7 @@ export const semanticDocuments = pgTable(
     index("semantic_documents_record_id_idx").on(table.recordId),
     check(
       "semantic_documents_type_valid",
-      sql`${table.type} IN ('hardware', 'aiModel', 'benchmark', 'technology', 'article', 'marketObservation')`,
+      sql`${table.type} IN ('hardware', 'aiModel', 'benchmark', 'technology', 'marketObservation')`,
     ),
     check(
       "semantic_documents_title_non_empty",
@@ -1131,15 +949,10 @@ export const schema = {
   benchmarks,
   benchmarkResults,
   technologies,
-  articles,
   marketObservations,
   dataSources,
   dataRevisions,
-  contentSubmissions,
-  evidenceArtifacts,
   jobRuns,
-  revisionComments,
-  auditEvents,
   semanticDocuments,
   authUsers,
   authSessions,

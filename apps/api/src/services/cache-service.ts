@@ -1,6 +1,4 @@
 import {
-  CatalogArticleItem,
-  CatalogArticleListResponse,
   CatalogBenchmarkItem,
   CatalogBenchmarkListResponse,
   CatalogCpuListResponse,
@@ -237,18 +235,6 @@ export function createCachedCatalogService(
         decodeWithSchema(CatalogTechnologyItem),
         (item) => item,
         () => inner.getCatalogTechnologyBySlug(slug),
-      ),
-
-    listCatalogArticles: () =>
-      cachedList("articles", CatalogArticleListResponse, () =>
-        inner.listCatalogArticles(),
-      ),
-    getCatalogArticleBySlug: (slug) =>
-      readThrough(
-        `article:${slug}`,
-        decodeWithSchema(CatalogArticleItem),
-        (item) => item,
-        () => inner.getCatalogArticleBySlug(slug),
       ),
 
     listCatalogMarketObservations: () =>

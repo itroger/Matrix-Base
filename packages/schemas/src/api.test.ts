@@ -68,7 +68,7 @@ test("SearchQuery trims terms, coerces pagination, and rejects invalid filters",
   expect(SearchQuery.parse({ q: "hbm", type: "technology" }).type).toBe(
     "technology",
   );
-  expect(SearchQuery.safeParse({ q: "hbm", type: "article" }).success).toBe(
+  expect(SearchQuery.safeParse({ q: "hbm", type: "unknown" }).success).toBe(
     false,
   );
   expect(SearchQuery.safeParse({ q: "hbm", type: "benchmark" }).success).toBe(

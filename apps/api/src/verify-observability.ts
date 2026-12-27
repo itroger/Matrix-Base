@@ -148,20 +148,6 @@ try {
   const detail = CatalogTechnologyItem.parse(await readResponse.json());
   assert.equal(detail.technology.id, technologyId);
 
-  // 2. Formally removed workflow endpoints must return 404 NOT_FOUND.
-  for (const [method, path] of [
-    ["GET", "/api/v1/audit"],
-    ["POST", "/api/v1/submissions"],
-    ["GET", `/api/v1/revisions/${primaryRevisionId}/comments`],
-    ["POST", `/api/v1/revisions/${primaryRevisionId}/comments`],
-    ["GET", `/api/v1/revisions/${primaryRevisionId}/evidence`],
-    ["POST", `/api/v1/revisions/${primaryRevisionId}/evidence`],
-    ["GET", `/api/v1/evidence/${crypto.randomUUID()}`],
-  ] as const) {
-    const res = await app.request(path, { method });
-    assert.equal(res.status, 404, `Expected 404 for ${method} ${path}`);
-  }
-
   // 3. Structured request logs include method, path, status, durationMs and traceId.
   const reviewLog = logEntries.find(
     (entry) => entry.path === `/api/v1/revisions/${primaryRevisionId}/review`,
@@ -183,7 +169,7 @@ try {
   assert.equal(readLog.status, 200);
 
   console.log(
-    "Observability verification OK: request IDs, security headers, structured logs and removed-route 404s",
+    "Observability verification OK: request IDs, security headers and structured logs",
   );
 } finally {
   await database.db

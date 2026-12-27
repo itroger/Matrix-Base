@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createDatabase, type Database, sql } from "@matrixbase/database";
@@ -76,80 +76,6 @@ async function tableFingerprints(db: Database): Promise<TableFingerprint[]> {
   return fingerprints;
 }
 
-async function listFiles(
-  root: string,
-): Promise<{ files: number; bytes: number }> {
-  let files = 0;
-  let bytes = 0;
-  async function walk(dir: string): Promise<void> {
-    const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-    for (const entry of entries) {
-      const fullPath = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(fullPath);
-      } else if (entry.isFile()) {
-        files += 1;
-        bytes += (await stat(fullPath)).size;
-      }
-    }
-  }
-  await walk(root);
-  return { files, bytes };
-}
-
-async function verifyEvidenceArchive(): Promise<{
-  mode: "local" | "s3" | "skipped";
-  files: number;
-  bytes: number;
-  archiveVerified: boolean;
-  archiveBytes: number;
-}> {
-  if (Bun.env.EVIDENCE_S3_ENDPOINT && Bun.env.EVIDENCE_S3_BUCKET) {
-    return {
-      mode: "s3",
-      files: 0,
-      bytes: 0,
-      archiveVerified: false,
-      archiveBytes: 0,
-    };
-  }
-  const evidenceDir = resolve(
-    repoRoot,
-    Bun.env.EVIDENCE_STORE_DIR ?? ".matrixbase/evidence",
-  );
-  const source = await listFiles(evidenceDir);
-  if (source.files === 0) {
-    return {
-      mode: "skipped",
-      files: 0,
-      bytes: 0,
-      archiveVerified: true,
-      archiveBytes: 0,
-    };
-  }
-  const archivePath = join(tempDir, "evidence.tar.gz");
-  const restoreDir = join(tempDir, "evidence-restored");
-  runCommand("tar", ["-czf", archivePath, "-C", evidenceDir, "."]);
-  runCommand("mkdir", ["-p", restoreDir]);
-  runCommand("tar", ["-xzf", archivePath, "-C", restoreDir]);
-  const restored = await listFiles(restoreDir);
-  const archiveBytes = (await stat(archivePath)).size;
-  const archiveVerified =
-    restored.files === source.files && restored.bytes === source.bytes;
-  if (!archiveVerified) {
-    throw new Error(
-      `Evidence archive verification failed: source ${source.files} files/${source.bytes} bytes, restored ${restored.files} files/${restored.bytes} bytes`,
-    );
-  }
-  return {
-    mode: "local",
-    files: source.files,
-    bytes: source.bytes,
-    archiveVerified,
-    archiveBytes,
-  };
-}
-
 let restoreCreated = false;
 let sourceConnection: ReturnType<typeof createDatabase> | undefined;
 let sourceDb: Database | undefined;
@@ -158,8 +84,6 @@ let restoreDatabase: Database | undefined;
 let resultPayload: Record<string, unknown> | undefined;
 
 try {
-  const evidence = await verifyEvidenceArchive();
-
   runCommand("pg_dump", [
     "--format=custom",
     "--no-owner",
@@ -267,7 +191,6 @@ try {
     migrationsIdempotent: true,
     constraintsVerified: true,
     pgvectorInstalled: true,
-    evidence,
   };
 } finally {
   await restoreConnection?.close().catch(() => undefined);
@@ -303,12 +226,6 @@ if (json) {
     restoreDatabase: string;
     tablesCompared: number;
     rowsCompared: number;
-    evidence: {
-      mode: string;
-      files: number;
-      bytes: number;
-      archiveVerified: boolean;
-    };
   };
   console.log("MatrixBase backup/restore drill PASSED");
   console.log(`- Started: ${report.startedAt}`);
@@ -324,7 +241,4 @@ if (json) {
     "- Migrations re-applied idempotently and storage constraints verified",
   );
   console.log("- pgvector extension present after restore");
-  console.log(
-    `- Evidence archive: mode=${report.evidence.mode}, files=${report.evidence.files}, bytes=${report.evidence.bytes}, archiveVerified=${report.evidence.archiveVerified}`,
-  );
 }

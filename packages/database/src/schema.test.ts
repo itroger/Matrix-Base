@@ -4,14 +4,12 @@ import {
   actorRoleEnum,
   aiModels,
   architectures,
-  articles,
   authAccounts,
   authSessions,
   authUsers,
   authVerifications,
   benchmarkResults,
   benchmarks,
-  contentSubmissions,
   dataRevisions,
   dataSourceKindEnum,
   dataSources,
@@ -30,7 +28,7 @@ import {
   technologies,
 } from "./schema";
 
-test("exports all M2 domain tables and enums with expected SQL names", () => {
+test("exports all domain tables and enums with expected SQL names", () => {
   const tableNames = [
     manufacturers,
     architectures,
@@ -41,11 +39,9 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     benchmarks,
     benchmarkResults,
     technologies,
-    articles,
     marketObservations,
     dataSources,
     dataRevisions,
-    contentSubmissions,
   ].map((table) => getTableName(table));
 
   expect(tableNames).toEqual([
@@ -58,11 +54,9 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "benchmarks",
     "benchmark_results",
     "technologies",
-    "articles",
     "market_observations",
     "data_sources",
     "data_revisions",
-    "content_submissions",
   ]);
 
   expect(hardwareKindEnum.enumValues).toEqual(["gpu", "cpu", "npu"]);
@@ -82,7 +76,6 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "benchmark",
     "benchmarkResult",
     "technology",
-    "article",
     "marketObservation",
   ]);
   expect(reviewStatusEnum.enumValues).toEqual([
@@ -101,7 +94,7 @@ test("exports all M2 domain tables and enums with expected SQL names", () => {
     "auth_accounts",
     "auth_verifications",
   ]);
-  expect(Object.keys(schema)).toHaveLength(28);
+  expect(Object.keys(schema)).toHaveLength(23);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

@@ -130,8 +130,6 @@ function makeCatalog(overrides: Partial<CatalogService> = {}): CatalogService {
     getCatalogBenchmarkBySlug: unexpected("getCatalogBenchmarkBySlug"),
     listCatalogTechnologies: async () => [],
     getCatalogTechnologyBySlug: unexpected("getCatalogTechnologyBySlug"),
-    listCatalogArticles: async () => [],
-    getCatalogArticleBySlug: unexpected("getCatalogArticleBySlug"),
     listCatalogMarketObservations: async () => [],
     getCatalogMarketObservationBySlug: unexpected(
       "getCatalogMarketObservationBySlug",

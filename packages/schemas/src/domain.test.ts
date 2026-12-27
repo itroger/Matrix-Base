@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import {
-  Article,
   BenchmarkResult,
   DataRevision,
   GpuSpecs,
@@ -74,25 +73,6 @@ test("content domains require MDX bodies, slugs, and ISO dates", () => {
     false,
   );
 
-  const article = {
-    id: id(),
-    title: "Understanding HBM",
-    slug: "understanding-hbm",
-    summary: "How stacked DRAM changes accelerator design.",
-    body: "## Stacking\n\nHBM uses **stacked DRAM** with wider interfaces.",
-    author: "MatrixBase Editorial",
-    publishedOn: "2026-02-01",
-    technologyId: technology.id,
-  };
-  expect(Article.safeParse(article).success).toBe(true);
-  expect(Article.safeParse({ ...article, body: "   " }).success).toBe(false);
-  expect(Article.safeParse({ ...article, slug: "Bad Slug" }).success).toBe(
-    false,
-  );
-  expect(
-    Article.safeParse({ ...article, publishedOn: "2026-13-40" }).success,
-  ).toBe(false);
-
   const observation = {
     id: id(),
     title: "Accelerator Memory Pricing",
@@ -110,11 +90,11 @@ test("content domains require MDX bodies, slugs, and ISO dates", () => {
 
   const bodyRevision = {
     ...revision,
-    entity: "article",
-    recordId: article.id,
-    field: "body",
-    value: article.body,
-    rawValue: article.body,
+    entity: "technology",
+    recordId: technology.id,
+    field: "summary",
+    value: technology.summary,
+    rawValue: technology.summary,
   };
   expect(DataRevision.safeParse(bodyRevision).success).toBe(true);
   expect(

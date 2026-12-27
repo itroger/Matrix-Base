@@ -2,7 +2,6 @@ import { z } from "zod";
 import {
   AiModel,
   Architecture,
-  Article,
   Benchmark,
   BenchmarkResult,
   CpuSpecs,
@@ -61,7 +60,6 @@ export const domainEntities = {
   benchmark: Benchmark,
   benchmarkResult: BenchmarkResult,
   technology: Technology,
-  article: Article,
   marketObservation: MarketObservation,
 } as const;
 
@@ -106,87 +104,6 @@ export const CreateRevisionRequest = z
     }
   });
 export type CreateRevisionRequest = z.infer<typeof CreateRevisionRequest>;
-
-export const SubmissionEntitySchema = z.enum([
-  "article",
-  "technology",
-  "marketObservation",
-]);
-export type SubmissionEntity = z.infer<typeof SubmissionEntitySchema>;
-
-export const SubmissionField = z.strictObject({
-  field: name,
-  value: z.json(),
-  rawValue: name.optional(),
-  rawUnit: name.optional(),
-});
-export type SubmissionField = z.infer<typeof SubmissionField>;
-
-function derivedRawValue(field: SubmissionField): string {
-  if (field.rawValue !== undefined) return field.rawValue.trim();
-  if (typeof field.value === "string") return field.value.trim();
-  return (JSON.stringify(field.value) ?? "").trim();
-}
-
-export const CreateSubmissionRequest = z
-  .strictObject({
-    idempotencyKey: z
-      .string()
-      .trim()
-      .min(8)
-      .max(128)
-      .regex(/^[a-zA-Z0-9._-]+$/),
-    entity: SubmissionEntitySchema,
-    fields: z.array(SubmissionField).min(1).max(50),
-    source: DataSource,
-  })
-  .superRefine((request, ctx) => {
-    const seen = new Set<string>();
-    const entityFields: Record<string, z.ZodType> =
-      domainEntities[request.entity].shape;
-    request.fields.forEach((entry, index) => {
-      if (seen.has(entry.field)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["fields", index, "field"],
-          message: "Duplicate field in submission",
-        });
-      }
-      seen.add(entry.field);
-      if (!Object.hasOwn(entityFields, entry.field) || entry.field === "id") {
-        ctx.addIssue({
-          code: "custom",
-          path: ["fields", index, "field"],
-          message: "Expected a mutable domain field",
-        });
-      } else if (!entityFields[entry.field]?.safeParse(entry.value).success) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["fields", index, "value"],
-          message: "Value must match the domain field",
-        });
-      }
-      if (!derivedRawValue(entry)) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["fields", index, "rawValue"],
-          message: "Raw value must not be empty",
-        });
-      }
-    });
-  });
-export type CreateSubmissionRequest = z.infer<typeof CreateSubmissionRequest>;
-
-export const CreateSubmissionResponse = z.strictObject({
-  submissionId: id,
-  idempotencyKey: name,
-  entity: SubmissionEntitySchema,
-  recordId: id,
-  sourceId: id,
-  revisions: z.array(DataRevision),
-  replayed: z.boolean(),
-});
-export type CreateSubmissionResponse = z.infer<typeof CreateSubmissionResponse>;
 
 export const ReviewDecisionRequest = z.discriminatedUnion("decision", [
   z.strictObject({
@@ -307,24 +224,9 @@ export type CatalogTechnologyListResponse = z.infer<
 
 export const CatalogTechnologyItem = z.strictObject({
   technology: Technology,
-  articles: z.array(Article),
   provenance: z.record(z.string(), id).optional(),
 });
 export type CatalogTechnologyItem = z.infer<typeof CatalogTechnologyItem>;
-
-export const CatalogArticleListResponse = z.strictObject({
-  items: z.array(Article),
-});
-export type CatalogArticleListResponse = z.infer<
-  typeof CatalogArticleListResponse
->;
-
-export const CatalogArticleItem = z.strictObject({
-  article: Article,
-  technology: Technology.optional(),
-  provenance: z.record(z.string(), id).optional(),
-});
-export type CatalogArticleItem = z.infer<typeof CatalogArticleItem>;
 
 export const CatalogMarketObservationListResponse = z.strictObject({
   items: z.array(MarketObservation),
@@ -499,24 +401,6 @@ export type AssistantStreamCancelledEvent = z.infer<
   typeof AssistantStreamCancelledEvent
 >;
 
-export const EvidenceArtifact = z.strictObject({
-  id,
-  revisionId: id,
-  sha256: z.string().regex(/^[0-9a-f]{64}$/),
-  byteSize: z.int().positive(),
-  mediaType: name,
-  originalFilename: name.optional(),
-  createdAt: instant,
-});
-export type EvidenceArtifact = z.infer<typeof EvidenceArtifact>;
-
-export const EvidenceArtifactListResponse = z.strictObject({
-  items: z.array(EvidenceArtifact),
-});
-export type EvidenceArtifactListResponse = z.infer<
-  typeof EvidenceArtifactListResponse
->;
-
 export const JobRunStatusSchema = z.enum(["running", "succeeded", "failed"]);
 export type JobRunStatus = z.infer<typeof JobRunStatusSchema>;
 
@@ -545,55 +429,6 @@ export const JobRunListResponse = z.strictObject({
   items: z.array(JobRun),
 });
 export type JobRunListResponse = z.infer<typeof JobRunListResponse>;
-
-export const RevisionComment = z.strictObject({
-  id,
-  revisionId: id,
-  authorId: id,
-  authorRole: ActorRoleSchema,
-  body: z.string().trim().min(1).max(4000),
-  createdAt: instant,
-});
-export type RevisionComment = z.infer<typeof RevisionComment>;
-
-export const CreateRevisionCommentRequest = z.strictObject({
-  body: z.string().trim().min(1).max(4000),
-});
-export type CreateRevisionCommentRequest = z.infer<
-  typeof CreateRevisionCommentRequest
->;
-
-export const RevisionCommentListResponse = z.strictObject({
-  items: z.array(RevisionComment),
-});
-export type RevisionCommentListResponse = z.infer<
-  typeof RevisionCommentListResponse
->;
-
-export const AuditEvent = z.strictObject({
-  id,
-  actorId: id,
-  actorRole: ActorRoleSchema,
-  action: name,
-  targetType: name,
-  targetId: name,
-  summary: name,
-  details: z.record(z.string(), z.json()).optional(),
-  createdAt: instant,
-});
-export type AuditEvent = z.infer<typeof AuditEvent>;
-
-export const AuditQuery = z.strictObject({
-  action: name.optional(),
-  targetId: name.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-});
-export type AuditQuery = z.infer<typeof AuditQuery>;
-
-export const AuditEventListResponse = z.strictObject({
-  items: z.array(AuditEvent),
-});
-export type AuditEventListResponse = z.infer<typeof AuditEventListResponse>;
 
 export const ApiErrorResponse = z.strictObject({
   error: z.strictObject({
@@ -704,7 +539,6 @@ export const CatalogQualityReport = z.strictObject({
     benchmarks: z.int().nonnegative(),
     benchmarkResults: z.int().nonnegative(),
     technologies: z.int().nonnegative(),
-    articles: z.int().nonnegative(),
     marketObservations: z.int().nonnegative(),
   }),
   completeness: z.array(CatalogQualityCompleteness),

@@ -40,7 +40,7 @@ try {
     console.log("MatrixBase catalog data quality report");
     console.log(`Generated: ${report.generatedAt}`);
     console.log(
-      `Published: GPUs=${report.published.gpus}, AI models=${report.published.aiModels} (variants=${report.published.modelVariants}), benchmarks=${report.published.benchmarks} (results=${report.published.benchmarkResults}), technologies=${report.published.technologies}, articles=${report.published.articles}, market observations=${report.published.marketObservations}`,
+      `Published: GPUs=${report.published.gpus}, AI models=${report.published.aiModels} (variants=${report.published.modelVariants}), benchmarks=${report.published.benchmarks} (results=${report.published.benchmarkResults}), technologies=${report.published.technologies}, market observations=${report.published.marketObservations}`,
     );
     console.log("\nCompleteness:");
     for (const entity of report.completeness) {
