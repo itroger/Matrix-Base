@@ -19,7 +19,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 
-export const SEMANTIC_EMBEDDING_DIMENSIONS = 1536;
+export const SEMANTIC_EMBEDDING_DIMENSIONS = 768;
 
 export interface BenchmarkEnvironment {
   os: string;

@@ -71,6 +71,13 @@
       "when": 1797869343575,
       "tag": "0009_elite_hellion",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798355629018,
+      "tag": "0010_wandering_patriot",
+      "breakpoints": true
     }
   ]
 }

@@ -23,7 +23,9 @@ import {
   marketObservations,
   modelVariants,
   reviewStatusEnum,
+  SEMANTIC_EMBEDDING_DIMENSIONS,
   schema,
+  semanticDocuments,
   technologies,
 } from "./schema";
 
@@ -116,4 +118,12 @@ test("gpu_specs primary key is hardware_id and enforces GPU hardware kind", () =
   const columns = getTableColumns(gpuSpecs);
   expect(columns.hardwareId.primary).toBe(true);
   expect(columns.hardwareKind.default).toBe("gpu");
+});
+
+test("semantic_documents uses configured 768-dimension vector column", () => {
+  expect(SEMANTIC_EMBEDDING_DIMENSIONS).toBe(768);
+  expect(getTableName(semanticDocuments)).toBe("semantic_documents");
+  expect(getTableColumns(semanticDocuments).embedding.getSQLType()).toBe(
+    "vector(768)",
+  );
 });

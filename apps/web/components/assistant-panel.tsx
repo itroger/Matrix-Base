@@ -100,7 +100,7 @@ export function AssistantPanel() {
                     setQuestion(example);
                     mutation.mutate(example);
                   }}
-                  className="h-auto whitespace-normal py-1.5 text-left text-xs font-normal text-muted-foreground hover:text-foreground"
+                  className="h-auto max-w-full shrink whitespace-normal py-1.5 text-left text-xs font-normal text-muted-foreground hover:text-foreground"
                 >
                   {example}
                 </Button>

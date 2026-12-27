@@ -2,8 +2,6 @@ import { defineConfig, devices } from "@playwright/test";
 import {
   E2E_API_ORIGIN,
   E2E_API_PORT,
-  E2E_SUBMITTER_ID,
-  E2E_SUBMITTER_TOKEN,
   E2E_WEB_ORIGIN,
   mergedEnv,
 } from "./e2e/helpers";
@@ -36,12 +34,6 @@ export default defineConfig({
         API_BASE_URL: E2E_API_ORIGIN,
         BETTER_AUTH_URL: E2E_WEB_ORIGIN,
         BETTER_AUTH_TRUSTED_ORIGINS: `${E2E_WEB_ORIGIN},http://127.0.0.1:${E2E_WEB_ORIGIN.split(":").pop()}`,
-        REVIEWER_TOKENS: JSON.stringify({
-          [E2E_SUBMITTER_TOKEN]: {
-            actorId: E2E_SUBMITTER_ID,
-            role: "submitter",
-          },
-        }),
       },
     },
     {

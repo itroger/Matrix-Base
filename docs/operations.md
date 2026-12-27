@@ -97,7 +97,7 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
    bun run semantic:reindex
    bun run db:verify
    bun run search:verify     # optional fixture test; cleans up after itself
-   bun run semantic:verify   # optional semantic/assistant fixture test
+   bun run semantic:verify   # optional semantic/assistant verification against published records (uses configured EMBEDDING_PROVIDER)
    ```
 
 6. Start API/worker, check `GET /ready` returns `200`, `GET /api/v1/catalog/gpus` returns published records, and evidence downloads match stored SHA-256 checksums (`GET /api/v1/evidence/:id`).
@@ -133,14 +133,15 @@ Recorded local drill results (2026-12-20 UTC, local Compose PostgreSQL 18 + pgve
 
 ## AI production readiness, cost and rate-limit verification
 
-Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-1536`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `MATRIX_AGENT_URL`, `MATRIX_AGENT_TOKEN`, and `AI_MODEL` are configured.
+Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-768`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `MATRIX_AGENT_URL`, `MATRIX_AGENT_TOKEN`, and `AI_MODEL` are configured.
 
 Production configuration checklist:
 
 1. Configure the Matrix-Agent AI Gateway and neural embedding model:
    - `MATRIX_AGENT_URL=http://127.0.0.1:8787` (gateway origin only, no `/v1` suffix) and `MATRIX_AGENT_TOKEN`
    - `EMBEDDING_PROVIDER=matrix-agent`
-   - `AI_EMBEDDING_MODEL=openai:text-embedding-3-small` (or another `provider:model` producing 1536-dimension vectors; dimensions are validated on every embed call)
+   - `AI_EMBEDDING_MODEL=local-embedding:mlx-community/embeddinggemma-2-8bit` (or another `provider:model` producing 768-dimension vectors; dimensions are validated on every embed call)
+   - Note: upgrading through migration `0010` (`vector(1536)` → `vector(768)`) truncates `semantic_documents`; run `bun run semantic:reindex` immediately after `bun run db:migrate`.
 2. Configure the assistant model and cost controls:
    - `AI_MODEL=openai:gpt-4o-mini` (explicit `provider:model`)
    - `AI_MAX_OUTPUT_TOKENS=400` caps each completion
@@ -180,4 +181,4 @@ The report is also available from `GET /api/v1/catalog/quality`. It queries Post
 - **Freshness**: latest published record update per entity/table, latest verified revision timestamp, and latest source retrieval timestamp.
 - **Derived index consistency**: Meilisearch document count, missing/extra/content-mismatch IDs compared with freshly built published search documents; semantic pgvector document set and embedding model name compared with the configured embedding provider (`bun run semantic:reindex` / `bun run search:reindex` fix drift).
 
-Run `bun run data:audit -- --strict` after imports, restores, deployments and periodically in production monitoring. Strict mode fails when Meilisearch or semantic pgvector is out of sync with published PostgreSQL records or when no GPU/model/benchmark records are published. E2E cleanup now rebuilds both derived indexes after deleting fixtures so test runs do not leave stale search/semantic records behind.
+Run `bun run data:audit -- --strict` after imports, restores, deployments and periodically in production monitoring. Strict mode fails when Meilisearch or semantic pgvector is out of sync with published PostgreSQL records or when no GPU/model/benchmark records are published.

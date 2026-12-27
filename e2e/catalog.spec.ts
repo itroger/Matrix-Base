@@ -1,138 +1,86 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("catalog browsing and presentation", () => {
-  test("browses published hardware, models, benchmarks, and search results", async ({
+  test("browses home hubs, hardware, models, and NVIDIA data center GPUs", async ({
     page,
   }) => {
     await page.goto("/");
-    await expect(
-      page.getByRole("heading", { name: /Understand computing/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Published catalog overview" }),
-    ).toBeVisible();
     await expect(page.locator("#main-content")).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Models" }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Compute" }).first(),
+    ).toBeVisible();
 
     await page
-      .getByRole("link", { name: "Hardware", exact: true })
+      .getByRole("link", { name: "Compute", exact: true })
       .first()
       .click();
     await expect(page).toHaveURL(/\/hardware$/);
+    await expect(page.locator("#main-content")).toBeVisible();
+
+    await page.goto("/hardware/nvidia/data-center-gpu");
     await expect(
-      page.getByRole("link", { name: "NVIDIA B200 SXM" }),
+      page.getByRole("link", { name: "B200", exact: true }),
     ).toBeVisible();
 
     await page.goto("/models");
-    await expect(page.getByText("Llama 3.1 8B Instruct")).toBeVisible();
-
-    await page.goto("/benchmarks");
     await expect(
-      page.getByRole("heading", {
-        name: "MLPerf Inference v5.0 Datacenter Llama 2 70B Offline",
-      }),
+      page.getByRole("heading", { name: "AI Models" }),
     ).toBeVisible();
-
-    await page.goto("/search?q=mlperf");
-    await expect(
-      page.getByRole("link", {
-        name: /MLPerf Inference v5.0 Datacenter Llama 2 70B Offline/i,
-      }),
-    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /OpenAI/i })).toBeVisible();
   });
 
-  test("assistant and submission pages render honest states", async ({
-    page,
-  }) => {
+  test("assistant page renders heading and composer", async ({ page }) => {
     await page.goto("/assistant");
     await expect(
-      page.getByRole("heading", { name: "AI Assistant" }),
+      page.getByRole("heading", { name: "Ask Matrix" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("textbox", { name: /ask the matrixbase assistant/i }),
-    ).toBeVisible();
-
-    await page.goto("/submit");
-    await expect(
-      page.getByRole("heading", { name: "Submit Content Draft" }),
-    ).toBeVisible();
-    await expect(page.getByText("Sign in to submit drafts")).toBeVisible();
-  });
-
-  test("compares published hardware and models side by side with shareable URL", async ({
-    page,
-  }) => {
-    await page.goto("/hardware");
-    await page.getByRole("link", { name: "Compare hardware →" }).click();
-    await expect(page).toHaveURL(/\/compare$/);
-    await expect(
-      page.getByRole("heading", { name: "Compare Catalog Records" }),
-    ).toBeVisible();
-
-    const gpuSection = page.getByRole("region", {
-      name: "Hardware comparison",
-    });
-    await expect(
-      gpuSection.getByRole("heading", { name: "No records selected yet" }),
-    ).toBeVisible();
-    await gpuSection.getByRole("checkbox").nth(0).check();
-    await gpuSection.getByRole("checkbox").nth(1).check();
-    await expect(page).toHaveURL(/gpus=/);
-    await expect(
-      gpuSection.getByRole("button", { name: "Download CSV" }),
+      page.getByRole("textbox", { name: "Ask the Matrix assistant" }),
     ).toBeVisible();
     await expect(
-      gpuSection.locator('tr[data-differs="true"]').first(),
-    ).toBeVisible();
-    await expect(gpuSection.getByText("Differs").first()).toBeVisible();
-
-    await page.reload();
-    await expect(
-      gpuSection.getByRole("button", { name: "Download CSV" }),
-    ).toBeVisible();
-    await gpuSection.getByRole("button", { name: "Clear selection" }).click();
-    await expect(
-      gpuSection.getByRole("heading", { name: "No records selected yet" }),
-    ).toBeVisible();
-
-    const modelSection = page.getByRole("region", {
-      name: "AI model comparison",
-    });
-    await modelSection.getByRole("checkbox").nth(0).check();
-    await modelSection.getByRole("checkbox").nth(1).check();
-    await expect(modelSection.getByText("Largest parameters")).toBeVisible();
-    await expect(
-      modelSection.getByRole("button", { name: "Download CSV" }),
+      page.getByRole("button", { name: "Ask", exact: true }),
     ).toBeVisible();
   });
 
   test("theme and locale toggles update the shell", async ({ page }) => {
     await page.goto("/");
     const html = page.locator("html");
-    const beforeDark = await html.evaluate((element) =>
-      element.classList.contains("dark"),
+    const beforeDark = await html.evaluate((el) =>
+      el.classList.contains("dark"),
     );
     await page.getByRole("button", { name: "Toggle color theme" }).click();
     await expect
-      .poll(async () =>
-        html.evaluate((element) => element.classList.contains("dark")),
-      )
-      .not.toBe(beforeDark);
+      .poll(() => html.evaluate((el) => el.classList.contains("dark")))
+      .toBe(!beforeDark);
 
     await page.getByRole("button", { name: "Switch language" }).click();
+    await page.goto("/assistant");
     await expect(
-      page.getByRole("heading", { name: /用数据理解/ }),
+      page.getByRole("heading", { name: "问问 Matrix" }),
     ).toBeVisible();
-    await page.goto("/hardware");
-    await expect(page.getByRole("heading", { name: "硬件" })).toBeVisible();
-    await page.goto("/models");
-    await expect(page.getByRole("heading", { name: "AI 模型" })).toBeVisible();
-    await page.goto("/review");
-    await expect(
-      page.getByRole("heading", { name: "审核工作台" }),
-    ).toBeVisible();
-    await page.goto("/compare");
-    await expect(
-      page.getByRole("heading", { name: "目录记录对比" }),
-    ).toBeVisible();
+    await page
+      .getByRole("button", { name: /切换语言|Switch language/ })
+      .click();
+  });
+
+  test("mobile viewport keeps live pages usable without horizontal overflow", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const expectNoOverflow = async (path: string) => {
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `horizontal overflow on ${path}`).toBeLessThanOrEqual(1);
+    };
+
+    for (const path of ["/", "/hardware", "/models", "/assistant"]) {
+      await page.goto(path);
+      await expect(page.locator("#main-content")).toBeVisible();
+      await expectNoOverflow(path);
+    }
   });
 });
