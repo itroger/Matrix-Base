@@ -18,6 +18,7 @@ import {
 } from "./services/assistant-service";
 import { createCatalogService } from "./services/catalog-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
+import { resolveMatrixAgentConfig } from "./services/matrix-agent-client";
 import {
   collectPublishedSearchDocuments,
   createMeilisearchClient,
@@ -167,9 +168,7 @@ try {
 
   // 4. Grounded assistant answer accuracy and citation reliability.
   const assistantConfigured = Boolean(
-    Bun.env.AI_ASSISTANT_BASE_URL?.trim()
-      ? Bun.env.AI_ASSISTANT_API_KEY
-      : (Bun.env.AI_API_KEY ?? Bun.env.OPENAI_API_KEY),
+    resolveMatrixAgentConfig(Bun.env) && Bun.env.AI_MODEL?.trim(),
   );
   let assistantRan = false;
   let assistantMetrics = computeAssistantMetrics([]);
@@ -280,7 +279,7 @@ try {
     `Embedding provider: ${provider.name} (productionReady=${provider.productionReady}, dimensions=${provider.dimensions}, probeOk=${embeddingProbeOk}, latencyMs=${probeLatencyMs.toFixed(2)}, indexedDocs=${semanticRows.length})`,
   );
   console.log(
-    `Runtime config: model=${Bun.env.AI_MODEL ?? "gpt-4o-mini"}, maxOutputTokens=${runtimeConfig.maxOutputTokens}, assistantRateLimitPerMinute=${runtimeConfig.assistantRateLimitPerMinute}, pricingConfigured=${runtimeConfig.pricingConfigured}, inputCostPer1M=${runtimeConfig.inputCostPer1M}, outputCostPer1M=${runtimeConfig.outputCostPer1M}`,
+    `Runtime config: model=${Bun.env.AI_MODEL ?? "unconfigured"}, maxOutputTokens=${runtimeConfig.maxOutputTokens}, assistantRateLimitPerMinute=${runtimeConfig.assistantRateLimitPerMinute}, pricingConfigured=${runtimeConfig.pricingConfigured}, inputCostPer1M=${runtimeConfig.inputCostPer1M}, outputCostPer1M=${runtimeConfig.outputCostPer1M}`,
   );
   console.log(
     `Keyword search: evaluated=${keywordMetrics.evaluated}, recall@5=${keywordMetrics.recallAt5.toFixed(3)}, MRR@5=${keywordMetrics.mrrAt5.toFixed(3)}, skipped=${skippedSearch.length}`,

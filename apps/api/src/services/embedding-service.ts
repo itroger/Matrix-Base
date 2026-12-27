@@ -1,6 +1,10 @@
-import { createOpenAI } from "@ai-sdk/openai";
 import { SEMANTIC_EMBEDDING_DIMENSIONS } from "@matrixbase/database";
-import { embedMany } from "ai";
+import {
+  createMatrixAgentClient,
+  type MatrixAgentClient,
+  parseExplicitModel,
+  resolveMatrixAgentConfig,
+} from "./matrix-agent-client";
 
 export const EMBEDDING_DIMENSIONS = SEMANTIC_EMBEDDING_DIMENSIONS;
 
@@ -25,7 +29,7 @@ function fnv1a(text: string): number {
 /**
  * Deterministic offline hashing embedding provider used for local development,
  * CI and tests. It captures token/unigram/bigram overlap in a fixed-size vector;
- * production deployments should configure the Vercel AI SDK embedding provider.
+ * production deployments should configure EMBEDDING_PROVIDER=matrix-agent.
  */
 export function createLocalHashEmbeddingProvider(
   dimensions = EMBEDDING_DIMENSIONS,
@@ -73,46 +77,38 @@ export function createLocalHashEmbeddingProvider(
   };
 }
 
-export function createAiSdkEmbeddingProvider(options: {
-  apiKey: string;
-  baseURL?: string;
+const MAX_EMBEDDING_BATCH = 256;
+
+export function createMatrixAgentEmbeddingProvider(options: {
+  client: MatrixAgentClient;
   model: string;
   dimensions?: number;
-  localService?: boolean;
+  fallbackMinSimilarity?: number;
 }): EmbeddingProvider {
+  const target = parseExplicitModel(options.model);
   const dimensions = options.dimensions ?? EMBEDDING_DIMENSIONS;
-  const provider = createOpenAI({
-    apiKey: options.apiKey,
-    ...(options.baseURL ? { baseURL: options.baseURL } : {}),
-  });
-  const model = provider.embedding(options.model);
   return {
-    name: `ai-sdk:${options.model}:${dimensions}`,
+    name: `matrix-agent:${target.provider}:${target.model}:${dimensions}`,
     dimensions,
     productionReady: true,
+    ...(options.fallbackMinSimilarity !== undefined
+      ? { fallbackMinSimilarity: options.fallbackMinSimilarity }
+      : {}),
     async embed(texts) {
       if (texts.length === 0) return [];
-      const { embeddings } = await embedMany({
-        model,
-        values: texts,
-        ...(options.localService
-          ? {
-              maxRetries: 0,
-              abortSignal: AbortSignal.timeout(
-                texts.length === 1 ? 4000 : 120000,
-              ),
-            }
-          : {}),
-        dimensions,
-      });
-      for (const embedding of embeddings) {
-        if (embedding.length !== dimensions) {
-          throw new Error(
-            `Embedding model returned ${embedding.length} dimensions; expected ${dimensions}`,
-          );
-        }
+      const vectors: number[][] = [];
+      for (let start = 0; start < texts.length; start += MAX_EMBEDDING_BATCH) {
+        const chunk = texts.slice(start, start + MAX_EMBEDDING_BATCH);
+        const result = await options.client.createEmbeddings({
+          provider: target.provider,
+          model: target.model,
+          input: chunk,
+          dimensions,
+          timeoutMs: chunk.length === 1 ? 10_000 : 120_000,
+        });
+        vectors.push(...result.data);
       }
-      return embeddings;
+      return vectors;
     },
   };
 }
@@ -125,62 +121,20 @@ export function createEmbeddingProviderFromEnv(
     return createLocalHashEmbeddingProvider();
   }
   if (choice === "matrix-agent") {
-    const baseURL = (
-      env.AI_EMBEDDING_BASE_URL || "http://127.0.0.1:8084/v1"
-    ).replace(/\/+$/, "");
-    const defaultModel = "mlx-community/embeddinggemma-2-8bit";
-    const model = env.AI_EMBEDDING_MODEL || defaultModel;
-    const apiKey = env.AI_EMBEDDING_API_KEY || "local-mlx";
-    const sdk = createAiSdkEmbeddingProvider({
-      apiKey,
-      baseURL,
-      model,
-      localService: true,
-    });
-    return {
-      ...sdk,
-      ...(model === defaultModel ? { fallbackMinSimilarity: 0.72 } : {}),
-      name: `matrix-agent:${model}:${sdk.dimensions}`,
-      async embed(texts) {
-        if (!texts.length) return [];
-        // MLX echoes the requested model in /embeddings even if another is loaded.
-        const response = await fetch(`${baseURL}/models`, {
-          headers: { Authorization: `Bearer ${apiKey}` },
-          signal: AbortSignal.timeout(3000),
-        });
-        if (!response.ok)
-          throw new Error("Matrix-Agent embedding service unavailable");
-        const models = (await response.json()) as { data: { id: string }[] };
-        if (!models.data.some((entry) => entry.id === model)) {
-          throw new Error(`Matrix-Agent is not serving ${model}`);
-        }
-        const vectors = await sdk.embed(texts);
-        if (
-          vectors.length !== texts.length ||
-          vectors.some(
-            (vector) =>
-              !vector.every(Number.isFinite) ||
-              !vector.some((value) => value !== 0),
-          )
-        )
-          throw new Error("Invalid Matrix-Agent embeddings");
-        return vectors;
-      },
-    };
-  }
-  if (choice === "ai-sdk" || choice === "openai") {
-    const apiKey =
-      env.AI_EMBEDDING_API_KEY ?? env.AI_API_KEY ?? env.OPENAI_API_KEY;
-    if (!apiKey) {
+    const agentConfig = resolveMatrixAgentConfig(env);
+    if (!agentConfig) {
       throw new Error(
-        "EMBEDDING_PROVIDER=ai-sdk requires AI_EMBEDDING_API_KEY, AI_API_KEY, or OPENAI_API_KEY",
+        "EMBEDDING_PROVIDER=matrix-agent requires MATRIX_AGENT_URL and MATRIX_AGENT_TOKEN",
       );
     }
-    return createAiSdkEmbeddingProvider({
-      apiKey,
-      ...(env.AI_BASE_URL ? { baseURL: env.AI_BASE_URL } : {}),
-      model: env.AI_EMBEDDING_MODEL ?? "text-embedding-3-small",
+    const defaultModel = "local-embedding:mlx-community/embeddinggemma-2-8bit";
+    const model = env.AI_EMBEDDING_MODEL?.trim() || defaultModel;
+    const client = createMatrixAgentClient(agentConfig);
+    return createMatrixAgentEmbeddingProvider({
+      client,
+      model,
       dimensions: EMBEDDING_DIMENSIONS,
+      ...(model === defaultModel ? { fallbackMinSimilarity: 0.72 } : {}),
     });
   }
   throw new Error(`Unsupported EMBEDDING_PROVIDER: ${choice}`);

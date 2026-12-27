@@ -210,68 +210,82 @@ test("assistant reports model token usage and estimated cost for cited answers",
   ]);
 });
 
-test("Matrix-Agent uses Responses API with its own credentials", async () => {
-  const requests: string[] = [];
+test("Matrix-Agent uses gateway /v1/responses with its own credentials and fails closed without AI_MODEL", async () => {
+  const requests: Array<{
+    path: string;
+    auth: string;
+    body: Record<string, unknown>;
+  }> = [];
+  const usageEvents: AssistantUsage[] = [];
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
-      const body = (await request.json()) as { model: string };
-      requests.push(
-        new URL(request.url).pathname,
-        request.headers.get("authorization") ?? "",
-        body.model,
-      );
+      const body = (await request.json()) as Record<string, unknown>;
+      requests.push({
+        path: new URL(request.url).pathname,
+        auth: request.headers.get("authorization") ?? "",
+        body,
+      });
       return Response.json({
         id: "resp_1",
-        object: "response",
-        created_at: 1700000000,
+        provider: body.provider,
         model: body.model,
-        status: "completed",
-        output: [
-          {
-            id: "msg_1",
-            type: "message",
-            role: "assistant",
-            status: "completed",
-            content: [
-              {
-                type: "output_text",
-                text: "Stacked DRAM [1].",
-                annotations: [],
-              },
-            ],
-          },
-        ],
+        text: "Stacked DRAM [1].",
+        stopReason: "stop",
         usage: {
-          input_tokens: 10,
-          output_tokens: 5,
-          total_tokens: 15,
+          inputTokens: 10,
+          outputTokens: 5,
+          totalTokens: 15,
         },
       });
     },
   });
   try {
+    const search: SearchService = {
+      async search({ q, limit, offset }) {
+        return { query: q, items: [hit], total: 1, limit, offset };
+      },
+    };
+    const withoutModel = createAssistantServiceFromEnv({
+      env: {
+        MATRIX_AGENT_URL: server.url.href,
+        MATRIX_AGENT_TOKEN: "gateway-secret-token",
+      },
+      search,
+    });
+    const missing = await withoutModel
+      .ask("HBM")
+      .catch((error: unknown) => error);
+    expect(missing).toBeInstanceOf(ServiceError);
+    expect((missing as ServiceError).status).toBe(503);
+    expect((missing as ServiceError).code).toBe("AI_UNAVAILABLE");
+
     const assistant = createAssistantServiceFromEnv({
       env: {
-        AI_ASSISTANT_BASE_URL: new URL("/v1", server.url).href,
-        AI_ASSISTANT_API_KEY: "local-mlx",
-        AI_API_KEY: "unused",
-        AI_MODEL: "local-model",
+        MATRIX_AGENT_URL: server.url.href,
+        MATRIX_AGENT_TOKEN: "gateway-secret-token",
+        AI_MODEL: "mlx-vlm:local-model",
       },
-      search: {
-        async search({ q, limit, offset }) {
-          return { query: q, items: [hit], total: 1, limit, offset };
-        },
-      },
-      onUsage: () => {},
+      search,
+      onUsage: (usage) => usageEvents.push(usage),
     });
     expect((await assistant.ask("HBM")).grounded).toBe(true);
-    expect(requests).toEqual([
-      "/v1/responses",
-      "Bearer local-mlx",
-      "local-model",
-    ]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.path).toBe("/v1/responses");
+    expect(requests[0]?.auth).toBe("Bearer gateway-secret-token");
+    expect(requests[0]?.body).toMatchObject({
+      provider: "mlx-vlm",
+      model: "local-model",
+      stream: false,
+    });
+    expect(usageEvents[0]).toMatchObject({
+      model: "mlx-vlm:local-model",
+      inputTokens: 10,
+      outputTokens: 5,
+      totalTokens: 15,
+      citationValid: true,
+    });
   } finally {
     server.stop(true);
   }
@@ -344,4 +358,63 @@ test("local duplicate requests share generation until the source changes", async
   summary = "Updated";
   await ask();
   expect(generations).toBe(3);
+});
+
+test("cloud AI_MODEL disables local GPU shortcut and invalid AI_MODEL fails fast", async () => {
+  const gpu = {
+    ...hit,
+    type: "hardware" as const,
+    title: "NVIDIA B200 SXM",
+    subtitle: "NVIDIA · NVIDIA Blackwell",
+    summary: "180 GB HBM3e",
+  };
+  let calls = 0;
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      calls++;
+      const body = (await request.json()) as Record<string, unknown>;
+      return Response.json({
+        id: "resp_cloud",
+        provider: body.provider,
+        model: body.model,
+        text: "NVIDIA B200 SXM has 180 GB HBM3e [1].",
+        stopReason: "stop",
+        usage: { inputTokens: 8, outputTokens: 8, totalTokens: 16 },
+      });
+    },
+  });
+  try {
+    const search: SearchService = {
+      async search({ q, limit, offset }) {
+        return { query: q, items: [gpu], total: 1, limit, offset };
+      },
+    };
+    expect(() =>
+      createAssistantServiceFromEnv({
+        env: {
+          MATRIX_AGENT_URL: server.url.href,
+          MATRIX_AGENT_TOKEN: "gateway-secret-token",
+          AI_MODEL: "gpt-4o-mini",
+        },
+        search,
+      }),
+    ).toThrow(/provider:model/);
+
+    const assistant = createAssistantServiceFromEnv({
+      env: {
+        MATRIX_AGENT_URL: server.url.href,
+        MATRIX_AGENT_TOKEN: "gateway-secret-token",
+        AI_MODEL: "openai:gpt-4o-mini",
+      },
+      search,
+      onUsage: () => {},
+    });
+    const answer = await assistant.ask("NVIDIA B200 SXM 的显存容量是多少？");
+    expect(answer.grounded).toBe(true);
+    expect(calls).toBe(1);
+  } finally {
+    server.stop(true);
+  }
 });

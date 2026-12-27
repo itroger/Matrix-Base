@@ -1,9 +1,13 @@
-import { createOpenAI } from "@ai-sdk/openai";
 import type { AssistantAnswer, SearchHit } from "@matrixbase/schemas";
-import { generateText, type LanguageModel } from "ai";
 import { ServiceError } from "../errors";
 import { emitJsonLog } from "../observability";
 import { estimateAiCostUsd, resolveAiRuntimeConfig } from "./ai-config";
+import {
+  createMatrixAgentClient,
+  type MatrixAgentClient,
+  parseExplicitModel,
+  resolveMatrixAgentConfig,
+} from "./matrix-agent-client";
 import type { SearchService } from "./search-service";
 
 export interface AssistantTokenUsage {
@@ -293,19 +297,20 @@ export function createAssistantService(
   };
 }
 
-export function createAiSdkGenerator(options: {
-  model: LanguageModel;
+export function createMatrixAgentGenerator(options: {
+  client: MatrixAgentClient;
+  model: string;
   maxOutputTokens?: number;
   timeoutMs?: number;
 }): AssistantGenerator {
+  const target = parseExplicitModel(options.model);
   return async ({ system, prompt }) => {
-    const result = await generateText({
-      model: options.model,
-      ...(options.timeoutMs
-        ? { abortSignal: AbortSignal.timeout(options.timeoutMs), maxRetries: 0 }
-        : {}),
+    const result = await options.client.createResponse({
+      provider: target.provider,
+      model: target.model,
       system,
-      prompt,
+      input: prompt,
+      ...(options.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
       ...(options.maxOutputTokens !== undefined
         ? { maxOutputTokens: options.maxOutputTokens }
         : {}),
@@ -313,9 +318,9 @@ export function createAiSdkGenerator(options: {
     return {
       text: result.text,
       usage: {
-        inputTokens: result.usage.inputTokens ?? undefined,
-        outputTokens: result.usage.outputTokens ?? undefined,
-        totalTokens: result.usage.totalTokens ?? undefined,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        totalTokens: result.usage.totalTokens,
       },
     };
   };
@@ -327,21 +332,15 @@ export function createAssistantServiceFromEnv(options: {
   onUsage?: (usage: AssistantUsage) => void;
 }): AssistantService {
   const env = options.env ?? Bun.env;
-  const assistantURL = env.AI_ASSISTANT_BASE_URL?.trim();
-  const apiKey = assistantURL
-    ? env.AI_ASSISTANT_API_KEY
-    : (env.AI_API_KEY ?? env.OPENAI_API_KEY);
-  if (!apiKey) {
+  const agentConfig = resolveMatrixAgentConfig(env);
+  const rawModel = env.AI_MODEL?.trim();
+  if (!agentConfig || !rawModel) {
     return createAssistantService({ search: options.search });
   }
+  const target = parseExplicitModel(rawModel);
   const config = resolveAiRuntimeConfig(env);
   const timeout = Number(env.AI_ASSISTANT_TIMEOUT_MS || env.REQUEST_TIMEOUT_MS);
-  const baseURL = assistantURL || env.AI_BASE_URL;
-  const provider = createOpenAI({
-    apiKey,
-    ...(baseURL ? { baseURL } : {}),
-  });
-  const modelId = env.AI_MODEL ?? "gpt-4o-mini";
+  const client = createMatrixAgentClient(agentConfig);
   const onUsage =
     options.onUsage ??
     ((usage: AssistantUsage) => {
@@ -349,21 +348,18 @@ export function createAssistantServiceFromEnv(options: {
     });
   return createAssistantService({
     search: options.search,
-    optimizeLocal: Boolean(assistantURL),
-    model: modelId,
+    optimizeLocal: target.provider === "mlx-vlm",
+    model: rawModel,
     pricing: {
       inputCostPer1M: config.inputCostPer1M,
       outputCostPer1M: config.outputCostPer1M,
     },
     onUsage,
-    generate: createAiSdkGenerator({
-      ...(assistantURL
-        ? {
-            timeoutMs:
-              Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 30_000,
-          }
-        : {}),
-      model: provider.responses(modelId),
+    generate: createMatrixAgentGenerator({
+      client,
+      model: rawModel,
+      timeoutMs:
+        Number.isSafeInteger(timeout) && timeout > 0 ? timeout : 30_000,
       maxOutputTokens: config.maxOutputTokens,
     }),
   });

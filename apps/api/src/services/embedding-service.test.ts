@@ -48,59 +48,143 @@ test("embedding provider selection fails closed for invalid configuration", () =
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "local" }).name,
   ).toContain("local-hash");
   expect(() =>
+    createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "matrix-agent" }),
+  ).toThrow(/MATRIX_AGENT_URL/);
+  expect(() =>
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "ai-sdk" }),
-  ).toThrow(/AI_EMBEDDING_API_KEY/);
+  ).toThrow(/Unsupported EMBEDDING_PROVIDER/);
   expect(() =>
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "unknown" }),
   ).toThrow(/Unsupported EMBEDDING_PROVIDER/);
-  const aiSdk = createEmbeddingProviderFromEnv({
-    EMBEDDING_PROVIDER: "ai-sdk",
-    AI_EMBEDDING_API_KEY: "test-key",
-    AI_EMBEDDING_MODEL: "text-embedding-3-small",
+  const gateway = createEmbeddingProviderFromEnv({
+    EMBEDDING_PROVIDER: "matrix-agent",
+    MATRIX_AGENT_URL: "http://127.0.0.1:8787",
+    MATRIX_AGENT_TOKEN: "gateway-secret-token",
+    AI_EMBEDDING_MODEL: "openai:text-embedding-3-small",
   });
-  expect(aiSdk.name).toBe(
-    `ai-sdk:text-embedding-3-small:${EMBEDDING_DIMENSIONS}`,
+  expect(gateway.name).toBe(
+    `matrix-agent:openai:text-embedding-3-small:${EMBEDDING_DIMENSIONS}`,
   );
-  expect(aiSdk.productionReady).toBe(true);
+  expect(gateway.productionReady).toBe(true);
+  expect(gateway.fallbackMinSimilarity).toBeUndefined();
+
+  const defaultLocal = createEmbeddingProviderFromEnv({
+    EMBEDDING_PROVIDER: "matrix-agent",
+    MATRIX_AGENT_URL: "http://127.0.0.1:8787",
+    MATRIX_AGENT_TOKEN: "gateway-secret-token",
+  });
+  expect(defaultLocal.name).toBe(
+    `matrix-agent:local-embedding:mlx-community/embeddinggemma-2-8bit:${EMBEDDING_DIMENSIONS}`,
+  );
+  expect(defaultLocal.fallbackMinSimilarity).toBe(0.72);
 });
 
-test("Matrix-Agent isolates credentials and rejects model changes and zero vectors", async () => {
-  let model = "mlx-community/embeddinggemma-2-8bit";
-  let valid = true;
-  const requests: string[] = [];
+test("Matrix-Agent embedding provider calls /v1/embeddings and propagates failures", async () => {
+  let mode: "ok" | "unavailable" | "zero" | "bad-dim" = "ok";
+  const requests: Array<{
+    path: string;
+    auth: string | null;
+    body: Record<string, unknown>;
+  }> = [];
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
-    fetch(request) {
+    async fetch(request) {
       const path = new URL(request.url).pathname;
-      requests.push(`${path} ${request.headers.get("authorization")}`);
-      if (path === "/v1/models")
-        return Response.json({ data: [{ id: model }] });
-      const embedding = Array(EMBEDDING_DIMENSIONS).fill(0);
-      if (valid) embedding[0] = 1;
-      return Response.json({ data: [{ index: 0, embedding }] });
+      const body = (await request.json()) as Record<string, unknown>;
+      requests.push({
+        path,
+        auth: request.headers.get("authorization"),
+        body,
+      });
+      if (mode === "unavailable") {
+        return Response.json(
+          { error: { code: "EMBEDDING_UNAVAILABLE", message: "offline" } },
+          { status: 503 },
+        );
+      }
+      const dims = mode === "bad-dim" ? 4 : EMBEDDING_DIMENSIONS;
+      const embedding = Array(dims).fill(0);
+      if (mode !== "zero") embedding[0] = 1;
+      return Response.json({
+        provider: body.provider,
+        model: body.model,
+        dimensions: dims,
+        normalized: true,
+        data: [embedding],
+      });
     },
   });
   try {
     const provider = createEmbeddingProviderFromEnv({
       EMBEDDING_PROVIDER: "matrix-agent",
-      AI_EMBEDDING_BASE_URL: new URL("/v1/", server.url).href,
-      AI_API_KEY: "unused",
+      MATRIX_AGENT_URL: server.url.href,
+      MATRIX_AGENT_TOKEN: "gateway-secret-token",
     });
     expect((await provider.embed(["显存"]))[0]).toHaveLength(
       EMBEDDING_DIMENSIONS,
     );
-    expect(requests).toEqual([
-      "/v1/models Bearer local-mlx",
-      "/v1/embeddings Bearer local-mlx",
-    ]);
-    valid = false;
-    await expect(provider.embed(["GPU"])).rejects.toThrow(
-      /Invalid Matrix-Agent/,
-    );
-    model = "different-model";
-    await expect(provider.embed(["GPU"])).rejects.toThrow(/not serving/);
-    expect(requests.at(-1)).toContain("/models");
+    expect(requests[0]).toEqual({
+      path: "/v1/embeddings",
+      auth: "Bearer gateway-secret-token",
+      body: {
+        provider: "local-embedding",
+        model: "mlx-community/embeddinggemma-2-8bit",
+        input: ["显存"],
+        dimensions: EMBEDDING_DIMENSIONS,
+      },
+    });
+
+    mode = "zero";
+    await expect(provider.embed(["GPU"])).rejects.toThrow(/all zeros/);
+
+    mode = "bad-dim";
+    await expect(provider.embed(["GPU"])).rejects.toThrow(/dimensions/);
+
+    mode = "unavailable";
+    await expect(provider.embed(["GPU"])).rejects.toThrow(/offline/);
+  } finally {
+    server.stop(true);
+  }
+});
+
+test("Matrix-Agent embedding provider splits batches larger than 256 items", async () => {
+  const batchSizes: number[] = [];
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const body = (await request.json()) as {
+        provider: string;
+        model: string;
+        input: string[];
+      };
+      batchSizes.push(body.input.length);
+      return Response.json({
+        provider: body.provider,
+        model: body.model,
+        dimensions: EMBEDDING_DIMENSIONS,
+        normalized: true,
+        data: body.input.map((item) => {
+          const vec = Array(EMBEDDING_DIMENSIONS).fill(0);
+          vec[0] = Number(item) + 1;
+          return vec;
+        }),
+      });
+    },
+  });
+  try {
+    const provider = createEmbeddingProviderFromEnv({
+      EMBEDDING_PROVIDER: "matrix-agent",
+      MATRIX_AGENT_URL: server.url.href,
+      MATRIX_AGENT_TOKEN: "gateway-secret-token",
+    });
+    const inputs = Array.from({ length: 300 }, (_, i) => String(i));
+    const vectors = await provider.embed(inputs);
+    expect(batchSizes).toEqual([256, 44]);
+    expect(vectors).toHaveLength(300);
+    expect(vectors[0]?.[0]).toBe(1);
+    expect(vectors[299]?.[0]).toBe(300);
   } finally {
     server.stop(true);
   }
