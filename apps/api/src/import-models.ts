@@ -39,8 +39,8 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is required to import verified AI models");
 }
 
-const submitterToken = "m6-model-ingestion-submitter-0001";
-const reviewerToken = "m6-model-primary-reviewer-0002";
+const submitterToken = "model-model-ingestion-submitter-0001";
+const reviewerToken = "model-model-primary-reviewer-0002";
 const submitterActorId = "00000000-0000-4000-8000-000000000601";
 const reviewerActorId = "00000000-0000-4000-8000-000000000602";
 
@@ -205,7 +205,7 @@ try {
   CatalogBenchmarkListResponse.parse(await benchRes.json());
 
   console.log(
-    `M6 verified AI model import succeeded: ${bundles.length} manifests, ${verifiedNow} newly verified revisions, ${alreadyVerified} already verified, ${catalog.items.length} published AI models.`,
+    `AI model verified AI model import succeeded: ${bundles.length} manifests, ${verifiedNow} newly verified revisions, ${alreadyVerified} already verified, ${catalog.items.length} published AI models.`,
   );
 } finally {
   server.stop(true);

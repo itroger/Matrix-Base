@@ -1,6 +1,12 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalPassThroughEnv": ["DATABASE_URL", "API_PORT", "WEB_PORT", "NO_PROXY"],
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "API_PORT",
+    "WEB_PORT",
+    "NO_PROXY",
+    "AI_ASSISTANT_TIMEOUT_MS"
+  ],
   "tasks": {
     "dev": {
       "cache": false,

@@ -27,18 +27,18 @@ import { createCatalogService } from "./services/catalog-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M7 verification");
+  throw new Error("DATABASE_URL is required for Auth verification");
 }
 
 const database = createDatabase(connectionString);
 const auth = createMatrixBaseAuth({
   db: database.db,
-  secret: "m7-verification-ephemeral-secret-key-0123456789",
+  secret: "auth-verification-ephemeral-secret-key-0123456789",
   baseURL: "http://localhost:3080",
   trustedOrigins: ["http://localhost:3000", "http://localhost:3080"],
 });
 
-const serviceToken = "m7-service-submitter-token-0001";
+const serviceToken = "auth-service-submitter-token-0001";
 const serviceActorId = "00000000-0000-4000-8000-000000000701";
 
 const app = createApp(database.ready, {
@@ -56,7 +56,7 @@ const app = createApp(database.ready, {
 });
 
 const suffix = crypto.randomUUID().slice(0, 8);
-const testEmail = `m7-reviewer-${suffix}@matrixbase.test`;
+const testEmail = `auth-reviewer-${suffix}@matrixbase.test`;
 const fixtureManufacturerId = crypto.randomUUID();
 const fixtureSourceId = crypto.randomUUID();
 let createdUserId: string | null = null;
@@ -101,7 +101,7 @@ try {
           origin: "http://localhost:3000",
         },
         body: JSON.stringify({
-          name: "M7 Verification User",
+          name: "Auth Verification User",
           email: testEmail,
           password: "StrongTestPassword!2026",
         }),
@@ -146,8 +146,8 @@ try {
   const sourcePayload = {
     id: fixtureSourceId,
     kind: "official",
-    publisher: "M7 Fixture Vendor",
-    url: "https://example.org/m7-fixture",
+    publisher: "Auth Fixture Vendor",
+    url: "https://example.org/auth-fixture",
     retrievedAt: "2026-12-20T12:00:00Z",
     locator: "Header",
   };
@@ -175,9 +175,9 @@ try {
     return rev;
   };
 
-  const validNameRev = await submitWithCookie("name", `M7 Vendor ${suffix}`);
+  const validNameRev = await submitWithCookie("name", `Auth Vendor ${suffix}`);
   const wrongNameRev = await submitWithCookie("name", `Wrong Claim ${suffix}`);
-  const slugRev = await submitWithCookie("slug", `m7-vendor-${suffix}`);
+  const slugRev = await submitWithCookie("slug", `auth-vendor-${suffix}`);
 
   const forbiddenReview = await app.request(
     `http://localhost:3080/api/v1/revisions/${validNameRev.id}/review`,
@@ -297,7 +297,7 @@ try {
   }
 
   console.log(
-    "M7 Better Auth session RBAC, privilege-escalation guard, review, and publication OK",
+    "Auth Better Auth session RBAC, privilege-escalation guard, review, and publication OK",
   );
 } finally {
   await database.db

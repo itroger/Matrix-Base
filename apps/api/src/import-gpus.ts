@@ -39,8 +39,8 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is required to import verified GPU records");
 }
 
-const submitterToken = "m5-ingestion-submitter-token-0001";
-const reviewerToken = "m5-primary-source-reviewer-token-0002";
+const submitterToken = "gpu-ingestion-submitter-token-0001";
+const reviewerToken = "gpu-primary-source-reviewer-token-0002";
 const submitterActorId = "00000000-0000-4000-8000-000000000501";
 const reviewerActorId = "00000000-0000-4000-8000-000000000502";
 

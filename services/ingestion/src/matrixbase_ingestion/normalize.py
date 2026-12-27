@@ -1,4 +1,4 @@
-"""Deterministic unit normalization and validation helpers following M1 rules."""
+"""Deterministic unit normalization and validation helpers."""
 
 from __future__ import annotations
 

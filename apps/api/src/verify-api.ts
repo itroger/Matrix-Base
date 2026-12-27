@@ -16,8 +16,8 @@ import { createCatalogService } from "./services/catalog-service";
 const connectionString = Bun.env.DATABASE_URL ?? "";
 const database = createDatabase(connectionString);
 
-const submitterToken = "verify-m3-submitter-token-0001";
-const reviewerToken = "verify-m3-reviewer-token-0002";
+const submitterToken = "verify-api-submitter-token-0001";
+const reviewerToken = "verify-api-reviewer-token-0002";
 const submitterId = crypto.randomUUID();
 const reviewerId = crypto.randomUUID();
 
@@ -263,7 +263,7 @@ try {
   assert.equal(updatedDetail.specs.boardPowerW, 455);
   assert.equal(updatedDetail.provenance.boardPowerW, powerRev2);
 
-  console.log("M3 end-to-end API, review workflow and atomic publication OK");
+  console.log("API end-to-end API, review workflow and atomic publication OK");
 } finally {
   // Clean up synthetic test records in reverse dependency order
   await database.db

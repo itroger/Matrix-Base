@@ -58,7 +58,7 @@ async function readSse(
   }
 }
 
-const TOKEN = "verify-m19-gateway-token-012345";
+const TOKEN = "verify-streaming-gateway-token-012345";
 const MODEL_TTFT_MS = 50;
 const sampleHit = {
   type: "hardware" as const,
@@ -325,7 +325,7 @@ try {
   const RUNS = 20;
 
   for (let i = 0; i < RUNS; i++) {
-    const reqId = `m19-lat-${i}`;
+    const reqId = `stream-lat-${i}`;
     let firstDeltaReceivedAt: number | undefined;
     let completedMetrics:
       | {
@@ -406,7 +406,7 @@ try {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Request-Id": "m19-stop-test",
+        "X-Request-Id": "stream-stop-test",
       },
       body: JSON.stringify({ question: "[MODE:pause] hold stream" }),
       signal: abortCtrl.signal,
@@ -446,7 +446,7 @@ try {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Request-Id": "m19-utf8-test",
+        "X-Request-Id": "stream-utf8-test",
       },
       body: JSON.stringify({ question: "[MODE:utf8] 显存容量？" }),
     }),
@@ -473,7 +473,7 @@ try {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Request-Id": "m19-invalid-citation",
+        "X-Request-Id": "stream-invalid-citation",
       },
       body: JSON.stringify({ question: "[MODE:invalid-citation] test" }),
     }),
@@ -504,7 +504,7 @@ try {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Request-Id": `m19-${tag}`,
+            "X-Request-Id": `stream-${tag}`,
           },
           body: JSON.stringify({ question: `[MODE:${tag}] isolate` }),
         }),
@@ -543,7 +543,7 @@ try {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Request-Id": "m19-multiturn",
+        "X-Request-Id": "stream-multiturn",
       },
       body: JSON.stringify({
         question: "[MODE:latency] What about its bandwidth?",
@@ -560,7 +560,7 @@ try {
     JSON.stringify({ check: "multi_turn_history_forwarding", status: "PASS" }),
   );
 
-  console.log("M19 streaming verification PASSED");
+  console.log("SSE streaming verification PASSED");
 } finally {
   if (previousBaseUrl === undefined) {
     delete process.env.API_BASE_URL;

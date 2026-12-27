@@ -40,8 +40,8 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is required to import verified benchmarks");
 }
 
-const submitterToken = "m10-benchmark-submitter-token-0001";
-const reviewerToken = "m10-benchmark-reviewer-token-0002";
+const submitterToken = "benchmark-benchmark-submitter-token-0001";
+const reviewerToken = "benchmark-benchmark-reviewer-token-0002";
 const submitterActorId = "00000000-0000-4000-8000-000000001001";
 const reviewerActorId = "00000000-0000-4000-8000-000000001002";
 

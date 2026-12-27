@@ -13,16 +13,16 @@ import {
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M10 verification");
+  throw new Error("DATABASE_URL is required for Jobs verification");
 }
 const meiliUrl = Bun.env.MEILI_URL;
 if (!meiliUrl) {
-  throw new Error("MEILI_URL is required for M10 verification");
+  throw new Error("MEILI_URL is required for Jobs verification");
 }
 
-const submitterToken = "verify-m10-submitter-token-0001";
-const reviewerToken = "verify-m10-reviewer-token-0002";
-const adminToken = "verify-m10-admin-token-0003";
+const submitterToken = "verify-jobs-submitter-token-0001";
+const reviewerToken = "verify-jobs-reviewer-token-0002";
+const adminToken = "verify-jobs-admin-token-0003";
 const submitterId = "00000000-0000-4000-8000-000000001001";
 const reviewerId = "00000000-0000-4000-8000-000000001002";
 const adminId = "00000000-0000-4000-8000-000000001003";
@@ -54,7 +54,7 @@ const app = createApp(database.ready, {
 });
 
 const suffix = crypto.randomUUID().slice(0, 8);
-const schema = `pgboss_verify_m10_${suffix}`;
+const schema = `pgboss_verify_jobs_${suffix}`;
 assert.match(schema, /^[a-z0-9_]+$/);
 const retryQueue = `verify-retry-${suffix}`;
 const dlqQueue = `verify-dlq-${suffix}`;
@@ -201,7 +201,7 @@ try {
   assert.ok(runsPayload.items.some((run) => run.id === reindexRun.id));
 
   console.log(
-    "M10 pg-boss worker retries, dead-letter queue, schedules and job_runs audit OK",
+    "Jobs pg-boss worker retries, dead-letter queue, schedules and job_runs audit OK",
   );
 } finally {
   if (runtime) {

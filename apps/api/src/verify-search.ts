@@ -25,15 +25,15 @@ import {
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M8 verification");
+  throw new Error("DATABASE_URL is required for Search verification");
 }
 const meiliUrl = Bun.env.MEILI_URL;
 if (!meiliUrl) {
-  throw new Error("MEILI_URL is required for M8 verification");
+  throw new Error("MEILI_URL is required for Search verification");
 }
 
-const submitterToken = "verify-m8-submitter-token-0001";
-const reviewerToken = "verify-m8-reviewer-token-0002";
+const submitterToken = "verify-search-submitter-token-0001";
+const reviewerToken = "verify-search-reviewer-token-0002";
 const submitterId = "00000000-0000-4000-8000-000000000801";
 const reviewerId = "00000000-0000-4000-8000-000000000802";
 
@@ -48,7 +48,7 @@ const searchIndex = createSearchIndex({ catalog: rawCatalog, meili });
 const cache: CacheStore | undefined = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
-const cacheNamespace = "matrixbase:verify-m8";
+const cacheNamespace = "matrixbase:verify-search";
 const catalog = createCachedCatalogService(rawCatalog, {
   cache,
   namespace: cacheNamespace,
@@ -312,7 +312,7 @@ try {
   }
 
   console.log(
-    "M8 search indexing, type filters, incremental publish sync and Valkey cache OK",
+    "Search search indexing, type filters, incremental publish sync and Valkey cache OK",
   );
 } finally {
   await database.db

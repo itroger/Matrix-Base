@@ -341,9 +341,7 @@ try {
       throw error;
     });
 
-  console.log(
-    "PostgreSQL M2 storage constraints OK (all fixtures rolled back)",
-  );
+  console.log("PostgreSQL storage constraints OK (all fixtures rolled back)");
 } finally {
   await sql.close();
 }

@@ -31,15 +31,15 @@ import { createSemanticService } from "./services/semantic-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M12 verification");
+  throw new Error("DATABASE_URL is required for Semantic verification");
 }
 const meiliUrl = Bun.env.MEILI_URL;
 if (!meiliUrl) {
-  throw new Error("MEILI_URL is required for M12 verification");
+  throw new Error("MEILI_URL is required for Semantic verification");
 }
 
-const submitterToken = "verify-m12-submitter-token-0001";
-const reviewerToken = "verify-m12-reviewer-token-0002";
+const submitterToken = "verify-semantic-submitter-token-0001";
+const reviewerToken = "verify-semantic-reviewer-token-0002";
 const submitterId = "00000000-0000-4000-8000-000000001201";
 const reviewerId = "00000000-0000-4000-8000-000000001202";
 
@@ -63,15 +63,15 @@ const semanticService = createSemanticService({
 const suffix = crypto.randomUUID().slice(0, 8);
 const technologyId = crypto.randomUUID();
 const sourceId = crypto.randomUUID();
-const technologySlug = `verify-m12-tech-${suffix}`;
-const technologyName = `Verify M12 Semantic ${suffix}`;
+const technologySlug = `verify-semantic-tech-${suffix}`;
+const technologyName = `Verify Semantic Semantic ${suffix}`;
 const createdRevisionIds: string[] = [];
 
 const source = {
   id: sourceId,
   kind: "official" as const,
   publisher: "Verification Fixture",
-  url: "https://example.org/specs/verify-m12",
+  url: "https://example.org/specs/verify-semantic",
   retrievedAt: "2026-01-01T00:00:00.000Z",
   locator: "Table 12",
 };
@@ -293,7 +293,7 @@ try {
   assert.equal(unconfiguredRes.status, 503);
 
   console.log(
-    `M12 semantic search & assistant verified (${firstReindex.documents} docs, ${embeddingProvider.name}, ${EMBEDDING_DIMENSIONS} dims)`,
+    `Semantic semantic search & assistant verified (${firstReindex.documents} docs, ${embeddingProvider.name}, ${EMBEDDING_DIMENSIONS} dims)`,
   );
 } finally {
   await database.db

@@ -27,15 +27,15 @@ import {
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M9 verification");
+  throw new Error("DATABASE_URL is required for Content verification");
 }
 const meiliUrl = Bun.env.MEILI_URL;
 if (!meiliUrl) {
-  throw new Error("MEILI_URL is required for M9 verification");
+  throw new Error("MEILI_URL is required for Content verification");
 }
 
-const submitterToken = "verify-m9-submitter-token-0001";
-const reviewerToken = "verify-m9-reviewer-token-0002";
+const submitterToken = "verify-content-submitter-token-0001";
+const reviewerToken = "verify-content-reviewer-token-0002";
 const submitterId = "00000000-0000-4000-8000-000000000901";
 const reviewerId = "00000000-0000-4000-8000-000000000902";
 
@@ -50,7 +50,7 @@ const searchIndex = createSearchIndex({ catalog: rawCatalog, meili });
 const cache: CacheStore | undefined = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
   : undefined;
-const cacheNamespace = "matrixbase:verify-m9";
+const cacheNamespace = "matrixbase:verify-content";
 const catalog = createCachedCatalogService(rawCatalog, {
   cache,
   namespace: cacheNamespace,
@@ -82,7 +82,7 @@ const source = {
   id: sourceId,
   kind: "community" as const,
   publisher: "MatrixBase Verification Fixture",
-  url: "https://example.org/editorial/verify-m9",
+  url: "https://example.org/editorial/verify-content",
   retrievedAt: "2026-01-01T00:00:00.000Z",
   locator: "Editorial manuscript snapshot",
 };
@@ -274,7 +274,7 @@ try {
   assert.equal(technologyHit.href, `/technologies/${technologySlug}`);
 
   // 4. Superseding the Markdown body incrementally updates searchable content.
-  const updatedBody = `${observationBody}\nIncremental token: verify-m9-${suffix}.`;
+  const updatedBody = `${observationBody}\nIncremental token: verify-content-${suffix}.`;
   const updatedBodyRevision = await submitField(
     "marketObservation",
     observationId,
@@ -309,7 +309,7 @@ try {
   assert.equal(republishObservation.status, 200);
 
   const updatedSearch = await search(
-    `q=${encodeURIComponent(`verify-m9-${suffix}`)}&type=marketObservation`,
+    `q=${encodeURIComponent(`verify-content-${suffix}`)}&type=marketObservation`,
   );
   assert.ok(
     updatedSearch.items.some((item) => item.recordId === observationId),
@@ -338,7 +338,7 @@ try {
   }
 
   console.log(
-    "M9 content domains (technology & news), provenance, search sync and cache OK",
+    "Content content domains (technology & news), provenance, search sync and cache OK",
   );
 } finally {
   await database.db

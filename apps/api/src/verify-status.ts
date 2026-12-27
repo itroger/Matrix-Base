@@ -12,11 +12,11 @@ import { createMeilisearchClient } from "./services/search-service";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {
-  throw new Error("DATABASE_URL is required for M14 verification");
+  throw new Error("DATABASE_URL is required for Status verification");
 }
 const valkeyUrl = Bun.env.VALKEY_URL;
 if (!valkeyUrl) {
-  throw new Error("VALKEY_URL is required for M14 verification");
+  throw new Error("VALKEY_URL is required for Status verification");
 }
 const meiliUrl = Bun.env.MEILI_URL;
 
@@ -28,8 +28,8 @@ const meili = meiliUrl
       ...(Bun.env.MEILI_MASTER_KEY ? { apiKey: Bun.env.MEILI_MASTER_KEY } : {}),
     })
   : undefined;
-const namespace = `matrixbase:verify-m14:${crypto.randomUUID()}`;
-const clientKey = `verify-m14-${crypto.randomUUID()}`;
+const namespace = `matrixbase:verify-status:${crypto.randomUUID()}`;
+const clientKey = `verify-status-${crypto.randomUUID()}`;
 
 try {
   // 1. Real dependency probes report honest live status.
@@ -69,7 +69,7 @@ try {
       "ok",
     );
   }
-  console.log("M14 status probes OK:", status.status);
+  console.log("Status status probes OK:", status.status);
 
   // 2. Same dependency list degrades when an optional dependency fails.
   const degradedApp = createApp(database.ready, {
@@ -122,7 +122,7 @@ try {
     await (await gatewayDisabledApp.request("/api/v1/status")).json(),
   );
   assert.equal(gatewayDisabled.status, "degraded");
-  console.log("M14 degraded & matrix-agent status OK");
+  console.log("Status degraded & matrix-agent status OK");
 
   // 3. Two independent API instances share Valkey-backed rate limit quotas.
   const createLimiter = (options: {
@@ -174,8 +174,8 @@ try {
     headers: { "x-forwarded-for": `${clientKey}-other` },
   });
   assert.equal(otherClient.status, 200);
-  console.log("M14 distributed rate limiting OK");
-  console.log("verify-m14 completed successfully");
+  console.log("Status distributed rate limiting OK");
+  console.log("verify-status completed successfully");
 } finally {
   rateLimitStore.close();
   await database.close();
