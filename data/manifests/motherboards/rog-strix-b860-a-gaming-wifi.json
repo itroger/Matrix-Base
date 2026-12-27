@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b860-a-gaming-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG STRIX B860-A GAMING WIFI",
+    "slug": "rog-strix-b860-a-gaming-wifi",
+    "displayName": "ROG STRIX B860-A GAMING WIFI",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b860-a-gaming-wifi/",
+    "sortOrder": 16
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "ROG",
+    "chipset": "B860",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

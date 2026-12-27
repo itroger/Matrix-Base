@@ -1,243 +1,39 @@
-import { z } from "zod";
-import { ServiceError } from "../errors";
+import {
+  type SseFrame,
+  SseParserError,
+  SseStreamDecoder,
+} from "@matrix-base/schemas";
+import {
+  MatrixAgentError,
+  RETRYABLE_MATRIX_AGENT_ERROR_CODES,
+} from "./matrix-agent-errors";
+import {
+  type MatrixAgentChatCapabilities,
+  type MatrixAgentEmbedding,
+  type MatrixAgentEmbeddingCapabilities,
+  MatrixAgentEmbeddingSchema,
+  MatrixAgentErrorSchema,
+  type MatrixAgentHealth,
+  MatrixAgentHealthSchema,
+  type MatrixAgentModel,
+  type MatrixAgentModels,
+  MatrixAgentModelsSchema,
+  type MatrixAgentResponse,
+  MatrixAgentResponseSchema,
+  MatrixAgentStreamCancelledSchema,
+  MatrixAgentStreamCreatedSchema,
+  MatrixAgentStreamDeltaSchema,
+  MatrixAgentStreamErrorSchema,
+  type MatrixAgentStreamEvent,
+} from "./matrix-agent-protocol";
+
+export * from "./matrix-agent-errors";
+export * from "./matrix-agent-protocol";
 
 export interface MatrixAgentConfig {
   baseUrl: string;
   token: string;
 }
-
-export type MatrixAgentErrorCode =
-  | "UNAUTHORIZED"
-  | "INVALID_REQUEST"
-  | "PROVIDER_FORBIDDEN"
-  | "PROVIDER_UNSUPPORTED"
-  | "MODEL_UNAVAILABLE"
-  | "CAPABILITY_UNSUPPORTED"
-  | "CONTEXT_LIMIT"
-  | "LOCAL_UNAVAILABLE"
-  | "EMBEDDING_UNAVAILABLE"
-  | "EMBEDDING_INVALID"
-  | "GENERATION_FAILED"
-  | "HOST_UNAVAILABLE"
-  | "SERVICE_UNAVAILABLE"
-  | "GATEWAY_UNAVAILABLE"
-  | "GATEWAY_TIMEOUT"
-  | "GATEWAY_ERROR"
-  | "INVALID_RESPONSE"
-  | "REQUEST_ABORTED"
-  | "CANCELLED"
-  | "PAYLOAD_TOO_LARGE"
-  | "RATE_LIMITED";
-
-export const RETRYABLE_MATRIX_AGENT_ERROR_CODES = new Set<string>([
-  "GATEWAY_UNAVAILABLE",
-  "GATEWAY_TIMEOUT",
-  "HOST_UNAVAILABLE",
-  "LOCAL_UNAVAILABLE",
-  "SERVICE_UNAVAILABLE",
-  "EMBEDDING_UNAVAILABLE",
-  "GENERATION_FAILED",
-  "RATE_LIMITED",
-]);
-
-export interface MatrixAgentErrorOptions {
-  requestId?: string;
-  retryable?: boolean;
-}
-
-export class MatrixAgentError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly requestId?: string;
-  readonly retryable: boolean;
-
-  constructor(
-    status: number,
-    code: string,
-    message: string,
-    options?: MatrixAgentErrorOptions,
-  ) {
-    super(message);
-    this.name = "MatrixAgentError";
-    this.status = status;
-    this.code = code;
-    if (options?.requestId) {
-      this.requestId = options.requestId;
-    }
-    this.retryable =
-      options?.retryable ?? RETRYABLE_MATRIX_AGENT_ERROR_CODES.has(code);
-  }
-}
-
-export const MatrixAgentHealthSchema = z.object({
-  ok: z.boolean(),
-  gatewayEnabled: z.boolean(),
-  reason: z.string().optional(),
-});
-
-export const MatrixAgentUsageSchema = z.object({
-  inputTokens: z.number().nonnegative(),
-  outputTokens: z.number().nonnegative(),
-  totalTokens: z.number().nonnegative(),
-  cacheReadTokens: z.number().nonnegative().optional(),
-  cacheWriteTokens: z.number().nonnegative().optional(),
-});
-
-export const MatrixAgentResponseSchema = z.object({
-  id: z.string().min(1),
-  requestId: z.string().min(1).optional(),
-  provider: z.string().min(1),
-  model: z.string().min(1),
-  text: z.string(),
-  stopReason: z.string().min(1),
-  usage: MatrixAgentUsageSchema,
-});
-
-export const MatrixAgentEmbeddingSchema = z.object({
-  requestId: z.string().min(1).optional(),
-  provider: z.string().min(1),
-  model: z.string().min(1),
-  dimensions: z.number().int().positive(),
-  normalized: z.boolean(),
-  data: z.array(z.array(z.number())),
-  usage: MatrixAgentUsageSchema.optional(),
-});
-
-export const MatrixAgentChatCapabilitiesSchema = z.object({
-  streaming: z.boolean(),
-  systemPrompt: z.boolean(),
-  reasoning: z.boolean(),
-  inputModalities: z.array(z.string()),
-  maxContextTokens: z.number().int().nonnegative(),
-  maxOutputTokens: z.number().int().nonnegative(),
-  local: z.boolean(),
-});
-
-export const MatrixAgentEmbeddingCapabilitiesSchema = z.object({
-  streaming: z.literal(false),
-  maxBatchSize: z.number().int().positive(),
-  maxInputLength: z.number().int().positive(),
-  maxDimensions: z.number().int().positive(),
-  supportsDimensions: z.boolean(),
-  local: z.boolean(),
-});
-
-const MatrixAgentBaseModelSchema = z.object({
-  provider: z.string().min(1),
-  id: z.string().min(1),
-  contextWindow: z.number().int().nonnegative().optional(),
-  maxTokens: z.number().int().nonnegative().optional(),
-  input: z.array(z.string()).optional(),
-  reasoning: z.boolean().optional(),
-});
-
-export const MatrixAgentModelSchema = z.discriminatedUnion("type", [
-  MatrixAgentBaseModelSchema.extend({
-    type: z.literal("chat"),
-    capabilities: MatrixAgentChatCapabilitiesSchema.optional(),
-  }),
-  MatrixAgentBaseModelSchema.extend({
-    type: z.literal("embedding"),
-    capabilities: MatrixAgentEmbeddingCapabilitiesSchema.optional(),
-  }),
-]);
-
-export const MatrixAgentModelsSchema = z.object({
-  requestId: z.string().min(1).optional(),
-  models: z.array(MatrixAgentModelSchema),
-  warning: z.string().optional(),
-});
-
-const MatrixAgentErrorSchema = z.object({
-  error: z.object({
-    code: z.string().min(1),
-    message: z.string(),
-    requestId: z.string().min(1).optional(),
-  }),
-});
-
-export type MatrixAgentHealth = z.infer<typeof MatrixAgentHealthSchema>;
-export type MatrixAgentUsage = z.infer<typeof MatrixAgentUsageSchema>;
-export type MatrixAgentResponse = z.infer<typeof MatrixAgentResponseSchema>;
-export type MatrixAgentEmbedding = z.infer<typeof MatrixAgentEmbeddingSchema>;
-export type MatrixAgentChatCapabilities = z.infer<
-  typeof MatrixAgentChatCapabilitiesSchema
->;
-export type MatrixAgentEmbeddingCapabilities = z.infer<
-  typeof MatrixAgentEmbeddingCapabilitiesSchema
->;
-export type MatrixAgentModel = z.infer<typeof MatrixAgentModelSchema>;
-export type MatrixAgentModels = z.infer<typeof MatrixAgentModelsSchema>;
-
-const MatrixAgentStreamCreatedSchema = z.object({
-  id: z.string().min(1),
-  requestId: z.string().min(1).optional(),
-  provider: z.string().min(1),
-  model: z.string().min(1),
-});
-
-const MatrixAgentStreamDeltaSchema = z.object({
-  id: z.string().min(1),
-  delta: z.string(),
-});
-
-const MatrixAgentStreamErrorSchema = z.object({
-  id: z.string().min(1).optional(),
-  requestId: z.string().min(1).optional(),
-  code: z.string().min(1),
-  message: z.string(),
-  retryable: z.boolean().optional(),
-});
-
-const MatrixAgentStreamCancelledSchema = z.object({
-  id: z.string().min(1).optional(),
-  requestId: z.string().min(1).optional(),
-  code: z.string().min(1).optional(),
-  message: z.string().optional(),
-  reason: z.string().optional(),
-});
-
-export type MatrixAgentStreamEvent =
-  | {
-      event: "response.created";
-      data: {
-        id: string;
-        requestId: string;
-        provider: string;
-        model: string;
-      };
-    }
-  | {
-      event: "response.output_text.delta";
-      data: {
-        id: string;
-        delta: string;
-        receivedAtMs: number;
-      };
-    }
-  | {
-      event: "response.completed";
-      data: MatrixAgentResponse;
-    }
-  | {
-      event: "response.failed";
-      data: {
-        id: string;
-        requestId: string;
-        code: string;
-        message: string;
-        retryable: boolean;
-      };
-    }
-  | {
-      event: "response.cancelled";
-      data: {
-        id: string;
-        requestId: string;
-        code: string;
-        message: string;
-      };
-    };
 
 export interface MatrixAgentHealthCheck {
   reachable: boolean;
@@ -387,64 +183,6 @@ export function resolveMatrixAgentConfig(
     baseUrl: parsed.href.replace(/\/+$/, ""),
     token,
   };
-}
-
-export function mapMatrixAgentErrorToServiceError(
-  error: unknown,
-  scope: "assistant" | "semantic",
-): ServiceError {
-  if (error instanceof ServiceError) return error;
-  if (error instanceof MatrixAgentError) {
-    if (error.code === "REQUEST_ABORTED" || error.code === "CANCELLED") {
-      return new ServiceError(
-        499,
-        "REQUEST_ABORTED",
-        scope === "assistant"
-          ? "AI assistant request was cancelled"
-          : "Semantic search request was cancelled",
-      );
-    }
-    if (scope === "assistant") {
-      if (error.code === "GATEWAY_TIMEOUT") {
-        return new ServiceError(
-          504,
-          "AI_TIMEOUT",
-          "AI assistant request timed out",
-        );
-      }
-      if (error.code === "CONTEXT_LIMIT") {
-        return new ServiceError(
-          400,
-          "AI_CONTEXT_LIMIT",
-          "Question and retrieved context exceed model limit",
-        );
-      }
-      return new ServiceError(
-        503,
-        "AI_UNAVAILABLE",
-        "AI assistant failed to generate a response",
-      );
-    }
-    return new ServiceError(
-      503,
-      "SEMANTIC_UNAVAILABLE",
-      `Embedding provider failed: ${error.message}`,
-    );
-  }
-  if (scope === "assistant") {
-    return new ServiceError(
-      503,
-      "AI_UNAVAILABLE",
-      "AI assistant failed to generate a response",
-    );
-  }
-  return new ServiceError(
-    503,
-    "SEMANTIC_UNAVAILABLE",
-    error instanceof Error
-      ? `Embedding provider failed: ${error.message}`
-      : "Embedding provider failed",
-  );
 }
 
 function createCombinedSignal(options?: MatrixAgentRequestOptions): {
@@ -994,7 +732,9 @@ export function createMatrixAgentClient(options: {
       }
 
       const reader = response.body.getReader();
-      const decoder = new TextDecoder("utf-8");
+      const decoder = new SseStreamDecoder({
+        maxBufferChars: MAX_SSE_BUFFER_CHARS,
+      });
       const onAbort = () => {
         void reader.cancel().catch(() => undefined);
       };
@@ -1004,17 +744,13 @@ export function createMatrixAgentClient(options: {
         signal?.addEventListener("abort", onAbort, { once: true });
       }
 
-      let buffer = "";
-      let currentEvent = "message";
-      let dataLines: string[] = [];
-      let frameDataChars = 0;
       let streamDone = false;
       let sawTerminal = false;
       let lastId = headerRequestId ?? requestId;
 
-      const assertStreamBuffer = (length: number) => {
-        if (length > MAX_SSE_BUFFER_CHARS) {
-          throw new MatrixAgentError(
+      const mapParserError = (error: unknown): unknown => {
+        if (error instanceof SseParserError) {
+          return new MatrixAgentError(
             502,
             "INVALID_RESPONSE",
             "Matrix-Agent SSE stream exceeded maximum buffer size",
@@ -1024,6 +760,7 @@ export function createMatrixAgentClient(options: {
             },
           );
         }
+        return error;
       };
 
       const parseFrame = (
@@ -1190,20 +927,6 @@ export function createMatrixAgentClient(options: {
         return null;
       };
 
-      const dispatchBuffered = (): MatrixAgentStreamEvent | null => {
-        if (dataLines.length === 0) {
-          currentEvent = "message";
-          frameDataChars = 0;
-          return null;
-        }
-        const eventName = currentEvent;
-        const rawData = dataLines.join("\n");
-        currentEvent = "message";
-        dataLines = [];
-        frameDataChars = 0;
-        return parseFrame(eventName, rawData);
-      };
-
       try {
         while (true) {
           let readResult: Awaited<ReturnType<typeof reader.read>>;
@@ -1219,67 +942,36 @@ export function createMatrixAgentClient(options: {
           }
           if (readResult.done) {
             streamDone = true;
-            buffer += decoder.decode();
-            assertStreamBuffer(buffer.length);
+            let frames: SseFrame[];
+            try {
+              frames = decoder.finish();
+            } catch (error) {
+              throw mapParserError(error);
+            }
+            for (const frame of frames) {
+              const event = parseFrame(frame.event, frame.data);
+              if (!event) continue;
+              const terminal = sawTerminal;
+              yield event;
+              if (terminal) return;
+            }
             break;
           }
-          buffer += decoder.decode(readResult.value, { stream: true });
-          assertStreamBuffer(buffer.length);
-
-          while (true) {
-            const newlineIdx = buffer.indexOf("\n");
-            if (newlineIdx === -1) break;
-            let line = buffer.slice(0, newlineIdx);
-            buffer = buffer.slice(newlineIdx + 1);
-            if (line.endsWith("\r")) {
-              line = line.slice(0, -1);
-            }
-            if (line === "") {
-              const event = dispatchBuffered();
-              if (event) {
-                yield event;
-                if (sawTerminal) return;
-              }
-              continue;
-            }
-            if (line.startsWith(":")) continue;
-            const colonIdx = line.indexOf(":");
-            const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
-            let value = colonIdx === -1 ? "" : line.slice(colonIdx + 1);
-            if (value.startsWith(" ")) value = value.slice(1);
-            if (field === "event") {
-              currentEvent = value || "message";
-            } else if (field === "data") {
-              frameDataChars += value.length;
-              assertStreamBuffer(frameDataChars);
-              dataLines.push(value);
-            }
+          let frames: SseFrame[];
+          try {
+            frames = decoder.push(readResult.value);
+          } catch (error) {
+            throw mapParserError(error);
+          }
+          for (const frame of frames) {
+            const event = parseFrame(frame.event, frame.data);
+            if (!event) continue;
+            const terminal = sawTerminal;
+            yield event;
+            if (terminal) return;
           }
         }
 
-        if (buffer.length > 0) {
-          let trailing = buffer;
-          if (trailing.endsWith("\r")) trailing = trailing.slice(0, -1);
-          if (trailing && !trailing.startsWith(":")) {
-            const colonIdx = trailing.indexOf(":");
-            const field =
-              colonIdx === -1 ? trailing : trailing.slice(0, colonIdx);
-            let value = colonIdx === -1 ? "" : trailing.slice(colonIdx + 1);
-            if (value.startsWith(" ")) value = value.slice(1);
-            if (field === "event") {
-              currentEvent = value || "message";
-            } else if (field === "data") {
-              frameDataChars += value.length;
-              assertStreamBuffer(frameDataChars);
-              dataLines.push(value);
-            }
-          }
-        }
-        const finalEvent = dispatchBuffered();
-        if (finalEvent) {
-          yield finalEvent;
-          if (sawTerminal) return;
-        }
         if (input.signal?.aborted) {
           throw new MatrixAgentError(
             499,

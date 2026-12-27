@@ -177,6 +177,7 @@ try {
     ["architectureId", architectureId, architectureId, undefined],
     ["memoryBytes", twentyFourGiB, "24", "GiB"],
     ["memoryType", "GDDR7", "GDDR7", undefined],
+    ["cpuCoreBreakdown", "2+4", "2+4", undefined],
   ] as const) {
     const revId = await submitField("gpuSpecs", gpuId, field, value, raw, {
       rawUnit: unit,
@@ -219,11 +220,16 @@ try {
   const gpuDetailRes = await app.request(`/api/v1/catalog/gpus/${gpuSlug}`);
   assert.equal(gpuDetailRes.status, 200);
   const gpuDetail = (await gpuDetailRes.json()) as {
-    specs: { memoryBytes: number; boardPowerW: number };
+    specs: {
+      memoryBytes: number;
+      boardPowerW: number;
+      cpuCoreBreakdown?: string;
+    };
     provenance: Record<string, string>;
   };
   assert.equal(gpuDetail.specs.memoryBytes, twentyFourGiB);
   assert.equal(gpuDetail.specs.boardPowerW, 450);
+  assert.equal(gpuDetail.specs.cpuCoreBreakdown, "2+4");
   assert.equal(gpuDetail.provenance.boardPowerW, powerRev1);
 
   // 5. Stale predecessor rejection + valid superseding correction

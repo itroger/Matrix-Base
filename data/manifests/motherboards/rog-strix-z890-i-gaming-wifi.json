@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z890-i-gaming-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG STRIX Z890-I GAMING WIFI",
+    "slug": "rog-strix-z890-i-gaming-wifi",
+    "displayName": "ROG STRIX Z890-I GAMING WIFI",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-strix/rog-strix-z890-i-gaming-wifi/",
+    "sortOrder": 7
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "ROG",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "Mini-ITX",
+    "memory": "2× DDR5, up to 128 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

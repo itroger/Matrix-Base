@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z890-p/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME Z890-P",
+    "slug": "prime-z890-p",
+    "displayName": "PRIME Z890-P",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z890-p/",
+    "sortOrder": 12
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "PRIME",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE"
+  }
+}

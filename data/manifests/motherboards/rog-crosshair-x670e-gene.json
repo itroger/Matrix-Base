@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x670e-gene-model/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG CROSSHAIR X670E GENE",
+    "slug": "rog-crosshair-x670e-gene",
+    "displayName": "ROG CROSSHAIR X670E GENE",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x670e-gene-model/",
+    "sortOrder": 56
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "X670E",
+    "socket": "AM5",
+    "formFactor": "Micro-ATX",
+    "memory": "2× DDR5, up to 96 GB",
+    "m2Slots": 3,
+    "networking": "2.5GbE + Wi-Fi 6E"
+  }
+}

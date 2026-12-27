@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/proart/proart-x870e-creator-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ProArt X870E-CREATOR WIFI",
+    "slug": "proart-x870e-creator-wifi",
+    "displayName": "ProArt X870E-CREATOR WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/proart/proart-x870e-creator-wifi/",
+    "sortOrder": 32
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ProArt",
+    "chipset": "X870E",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "10GbE + 2.5GbE + Wi-Fi 7"
+  }
+}

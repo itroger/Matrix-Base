@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CatalogGpuListResponseItemsItemArchitecture } from "./catalogGpuListResponseItemsItemArchitecture";
+import type { CatalogGpuListResponseItemsItemDevicesItem } from "./catalogGpuListResponseItemsItemDevicesItem";
 import type { CatalogGpuListResponseItemsItemHardware } from "./catalogGpuListResponseItemsItemHardware";
 import type { CatalogGpuListResponseItemsItemManufacturer } from "./catalogGpuListResponseItemsItemManufacturer";
 import type { CatalogGpuListResponseItemsItemPartnerVariantsItem } from "./catalogGpuListResponseItemsItemPartnerVariantsItem";
@@ -18,5 +19,6 @@ export type CatalogGpuListResponseItemsItem = {
   architecture: CatalogGpuListResponseItemsItemArchitecture;
   specs: CatalogGpuListResponseItemsItemSpecs;
   partnerVariants?: CatalogGpuListResponseItemsItemPartnerVariantsItem[];
+  devices?: CatalogGpuListResponseItemsItemDevicesItem[];
   provenance?: CatalogGpuListResponseItemsItemProvenance;
 };

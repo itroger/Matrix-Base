@@ -86,6 +86,10 @@ No model-provider API keys are read by Matrix-Base; credentials belong to Matrix
 
 ## Validation and rollout rules
 
+- With `NODE_ENV=production`, API and worker startup fails fast if `DATABASE_URL`,
+  `BETTER_AUTH_SECRET` (<32 chars), `BETTER_AUTH_URL`, or configured dependency tokens
+  are missing or still contain template placeholders (`CHANGE_ME`,
+  `matrix-base-local-development`, `replace-with-service-token`).
 - Secrets must be supplied by the deployment secret manager.
 - Token pricing must be configured before using `ai:evaluate -- --strict`.
 - Changing `EMBEDDING_PROVIDER` or `AI_EMBEDDING_MODEL` requires `semantic:reindex` and

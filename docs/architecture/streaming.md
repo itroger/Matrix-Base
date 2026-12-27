@@ -63,11 +63,18 @@ signals and error codes. `apps/web/lib/use-assistant-chat.ts` manages conversati
 stop/regenerate, copy, and multi-turn history forwarding (only history before the
 regenerated turn).
 
+## Shared SSE parser
+
+SSE framing, CRLF/CR/LF line endings, multi-line `data`, UTF-8 decoding across chunks,
+and bounded buffering live in `@matrix-base/schemas/sse` (`SseParser`,
+`SseStreamDecoder`). The API gateway client and Web assistant client both reuse it while
+keeping their own event schemas, cancellation, timeout, and error mapping.
+
 ## Verification
 
 - `bun run test` covers streaming client parsing, assistant service behavior, API SSE
   handling, and UI components.
-- `bun run stream:verify` measures end-to-end timeout/cancellation/metrics behavior over
+- `bun run verify stream` measures end-to-end timeout/cancellation/metrics behavior over
   controlled loopback streams.
 - `bun run e2e` covers streamed Markdown, KaTeX, Mermaid, citations, stop, regenerate,
   multi-turn history, and fail-closed outages in Chromium.

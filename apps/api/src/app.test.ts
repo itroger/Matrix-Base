@@ -790,6 +790,7 @@ test("catalog quality endpoint fails closed when unconfigured and returns a vali
     generatedAt: "2026-01-01T00:00:00.000Z",
     published: {
       gpus: 1,
+      motherboards: 0,
       aiModels: 0,
       modelVariants: 0,
       benchmarks: 0,

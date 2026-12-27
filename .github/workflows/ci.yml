@@ -18,7 +18,7 @@ jobs:
       - run: bun run check
       - run: bun run typecheck
       - run: bun run test
-      - run: bun run stream:verify
+      - run: bun run verify stream
       - run: bun run ingestion:test
       - run: bun run build
       - run: bun run size:check
@@ -72,16 +72,16 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:7700/health
       - run: bun run db:migrate
-      - run: bun run db:verify
-      - run: bun run api:verify
-      - run: bun run auth:verify
+      - run: bun run verify db
+      - run: bun run verify api
+      - run: bun run verify auth
       - run: bun run search:reindex
-      - run: bun run search:verify
-      - run: bun run content:verify
-      - run: bun run jobs:verify
-      - run: bun run observability:verify
-      - run: bun run semantic:verify
-      - run: bun run status:verify
+      - run: bun run verify search
+      - run: bun run verify content
+      - run: bun run verify jobs
+      - run: bun run verify observability
+      - run: bun run verify semantic
+      - run: bun run verify status
 
   e2e:
     runs-on: ubuntu-latest
@@ -133,11 +133,9 @@ jobs:
       - run: curl --fail --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:7700/health
       - run: bun run db:migrate
       - run: bun run catalog:import
-      - run: bun run catalog:import:models
-      - run: bun run catalog:import:benchmarks
       - run: bun run search:reindex
       - run: bun run semantic:reindex
       - run: bun run build
       - run: bunx playwright install --with-deps chromium
       - run: bun run e2e
-      - run: bun run data:audit -- --strict
+      - run: bun run verify data -- --strict

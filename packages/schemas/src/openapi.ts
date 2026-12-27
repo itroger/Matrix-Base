@@ -15,6 +15,8 @@ import {
   CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogMotherboardItem,
+  CatalogMotherboardListResponse,
   CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
@@ -100,6 +102,10 @@ export function buildOpenApiDocument() {
         CatalogGpuListResponse: toSchema(CatalogGpuListResponse),
         CatalogCpuItem: toSchema(CatalogCpuItem),
         CatalogCpuListResponse: toSchema(CatalogCpuListResponse),
+        CatalogMotherboardItem: toSchema(CatalogMotherboardItem),
+        CatalogMotherboardListResponse: toSchema(
+          CatalogMotherboardListResponse,
+        ),
         CatalogModelItem: toSchema(CatalogModelItem),
         CatalogModelListResponse: toSchema(CatalogModelListResponse),
         CatalogBenchmarkItem: toSchema(CatalogBenchmarkItem),
@@ -564,6 +570,50 @@ export function buildOpenApiDocument() {
                 },
               },
             },
+          },
+        },
+      },
+      "/api/v1/catalog/motherboards": {
+        get: {
+          summary: "List published motherboards",
+          responses: {
+            "200": {
+              description: "Published motherboard catalog items",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogMotherboardListResponse",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      "/api/v1/catalog/motherboards/{slug}": {
+        get: {
+          summary:
+            "Get a published motherboard by slug with verified field provenance",
+          parameters: [
+            {
+              name: "slug",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Published motherboard record",
+              content: {
+                "application/json": {
+                  schema: {
+                    $ref: "#/components/schemas/CatalogMotherboardItem",
+                  },
+                },
+              },
+            },
+            "404": { description: "Motherboard not found" },
           },
         },
       },

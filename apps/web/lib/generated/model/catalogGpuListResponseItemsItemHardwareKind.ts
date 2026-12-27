@@ -13,4 +13,5 @@ export const CatalogGpuListResponseItemsItemHardwareKind = {
   gpu: "gpu",
   cpu: "cpu",
   npu: "npu",
+  motherboard: "motherboard",
 } as const;

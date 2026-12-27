@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x670e-plus-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "TUF GAMING X670E-PLUS WIFI",
+    "slug": "tuf-gaming-x670e-plus-wifi",
+    "displayName": "TUF GAMING X670E-PLUS WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-x670e-plus-wifi/",
+    "sortOrder": 62
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "TUF GAMING",
+    "chipset": "X670E",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 6E"
+  }
+}

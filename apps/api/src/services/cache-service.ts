@@ -8,6 +8,8 @@ import {
   CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogMotherboardItem,
+  CatalogMotherboardListResponse,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
   type DomainEntityName,
@@ -200,6 +202,18 @@ export function createCachedCatalogService(
       ),
     listCatalogCpus: () =>
       cachedList("cpus", CatalogCpuListResponse, () => inner.listCatalogCpus()),
+
+    listCatalogMotherboards: () =>
+      cachedList("motherboards", CatalogMotherboardListResponse, () =>
+        inner.listCatalogMotherboards(),
+      ),
+    getCatalogMotherboardBySlug: (slug) =>
+      readThrough(
+        `motherboard:${slug}`,
+        decodeWithSchema(CatalogMotherboardItem),
+        (item) => item,
+        () => inner.getCatalogMotherboardBySlug(slug),
+      ),
 
     listCatalogModels: () =>
       cachedList("models", CatalogModelListResponse, () =>

@@ -45,6 +45,7 @@ interface HardwareRow {
   busWidthBits: number | undefined;
   bandwidthGBps: number | undefined;
   cpuCores: number | undefined;
+  cpuCoreBreakdown: string | undefined;
   shaderCores: number | undefined;
   aiTops: number | undefined;
   fp4DensePflops: number | undefined;
@@ -157,7 +158,6 @@ export function HardwareCatalog({
   formatAiTopsAsFp4 = false,
   showCpuCoresColumn = false,
   cpuCoresLabel,
-  cpuCoresDisplayMap,
   shaderCoresLabel,
   stripNamePrefix,
   useSortOrder = false,
@@ -179,7 +179,6 @@ export function HardwareCatalog({
   formatAiTopsAsFp4?: boolean;
   showCpuCoresColumn?: boolean;
   cpuCoresLabel?: string;
-  cpuCoresDisplayMap?: Record<string, string>;
   shaderCoresLabel?: string;
   stripNamePrefix?: string;
   useSortOrder?: boolean;
@@ -217,6 +216,7 @@ export function HardwareCatalog({
         busWidthBits: specs.busWidthBits,
         bandwidthGBps: specs.bandwidthGBps,
         cpuCores: specs.cpuCores,
+        cpuCoreBreakdown: specs.cpuCoreBreakdown,
         shaderCores: specs.shaderCores,
         aiTops: specs.aiTops,
         fp4DensePflops: specs.fp4DensePflops,
@@ -320,8 +320,8 @@ export function HardwareCatalog({
                 header: cpuCoresLabel ?? t("cpuCores"),
                 sortUndefined: "last",
                 cell: (info) => {
-                  const mapped = cpuCoresDisplayMap?.[info.row.original.slug];
-                  if (mapped !== undefined) return mapped;
+                  const breakdown = info.row.original.cpuCoreBreakdown;
+                  if (breakdown !== undefined) return breakdown;
                   const value = info.getValue();
                   return value !== undefined
                     ? value.toLocaleString("en-US")
@@ -414,7 +414,6 @@ export function HardwareCatalog({
       showBusWidthColumn,
       showCpuCoresColumn,
       cpuCoresLabel,
-      cpuCoresDisplayMap,
       shaderCoresLabel,
       showLaunchPriceColumn,
       showReleasedOnColumn,

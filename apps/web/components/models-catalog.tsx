@@ -1,6 +1,10 @@
 "use client";
 
-import type { CatalogModelItem } from "@matrix-base/schemas";
+import type {
+  CatalogModelItem,
+  ModelArchitecture,
+  ModelModality,
+} from "@matrix-base/schemas";
 import { Badge } from "@matrix-base/ui/components/badge";
 import { Card } from "@matrix-base/ui/components/card";
 import {
@@ -36,14 +40,6 @@ import { useTranslations } from "next-intl";
 import { parseAsString, useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { formatContextTokens, formatParameters } from "../lib/api";
-import {
-  getModelVariantArchitecture,
-  getModelVariantModalities,
-  getModelVariantReleaseDate,
-  isModelVariantOpenSource,
-  type ModelArchitecture,
-  type ModelModality,
-} from "../lib/model-topic-catalog";
 
 interface ModelVariantRow {
   modelSlug: string;
@@ -51,13 +47,13 @@ interface ModelVariantRow {
   developer: string;
   variantName: string;
   architecture: ModelArchitecture | undefined;
-  inputModalities: readonly ModelModality[];
-  outputModalities: readonly ModelModality[];
+  inputModalities: readonly ModelModality[] | undefined;
+  outputModalities: readonly ModelModality[] | undefined;
   parameters: number | undefined;
   precision: string | undefined;
   contextTokens: number | undefined;
   releasedAt: string | undefined;
-  openSource: boolean;
+  openSource: boolean | undefined;
 }
 
 const features = tableFeatures({
@@ -271,57 +267,64 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     parseAsString.withDefault("closed"),
   );
 
-  const { closedSourceRows, openSourceRows } = useMemo(() => {
-    const closed: ModelVariantRow[] = [];
-    const open: ModelVariantRow[] = [];
+  const { closedSourceRows, openSourceRows, unknownSourceRows } =
+    useMemo(() => {
+      const closed: ModelVariantRow[] = [];
+      const open: ModelVariantRow[] = [];
+      const unknown: ModelVariantRow[] = [];
 
-    for (const item of items) {
-      if (item.variants.length === 0) {
-        closed.push({
-          modelSlug: item.model.slug,
-          modelName: item.model.name,
-          developer: item.model.developer,
-          variantName: "—",
-          architecture: undefined,
-          inputModalities: ["text"],
-          outputModalities: ["text"],
-          parameters: undefined,
-          precision: undefined,
-          contextTokens: undefined,
-          releasedAt: undefined,
-          openSource: false,
-        });
-      } else {
-        for (const { variant } of item.variants) {
-          const openSource = isModelVariantOpenSource(variant.slug);
-          const modalities = getModelVariantModalities(variant.slug);
-          const row: ModelVariantRow = {
+      for (const item of items) {
+        if (item.variants.length === 0) {
+          unknown.push({
             modelSlug: item.model.slug,
             modelName: item.model.name,
             developer: item.model.developer,
-            variantName: variant.name,
-            architecture: openSource
-              ? getModelVariantArchitecture(variant.slug)
-              : undefined,
-            inputModalities: modalities.input,
-            outputModalities: modalities.output,
-            parameters: variant.parameters,
-            precision: variant.precision,
-            contextTokens: variant.contextTokens,
-            releasedAt: getModelVariantReleaseDate(variant.slug),
-            openSource,
-          };
-          if (openSource) {
-            open.push(row);
-          } else {
-            closed.push(row);
+            variantName: "—",
+            architecture: undefined,
+            inputModalities: undefined,
+            outputModalities: undefined,
+            parameters: undefined,
+            precision: undefined,
+            contextTokens: undefined,
+            releasedAt: undefined,
+            openSource: undefined,
+          });
+        } else {
+          for (const { variant } of item.variants) {
+            const openSource = variant.openSource;
+            const row: ModelVariantRow = {
+              modelSlug: item.model.slug,
+              modelName: item.model.name,
+              developer: item.model.developer,
+              variantName: variant.name,
+              architecture: openSource
+                ? variant.architecture
+                : variant.architecture,
+              inputModalities: variant.inputModalities,
+              outputModalities: variant.outputModalities,
+              parameters: variant.parameters,
+              precision: variant.precision,
+              contextTokens: variant.contextTokens,
+              releasedAt: variant.releasedAt,
+              openSource,
+            };
+            if (openSource === true) {
+              open.push(row);
+            } else if (openSource === false) {
+              closed.push(row);
+            } else {
+              unknown.push(row);
+            }
           }
         }
       }
-    }
 
-    return { closedSourceRows: closed, openSourceRows: open };
-  }, [items]);
+      return {
+        closedSourceRows: closed,
+        openSourceRows: open,
+        unknownSourceRows: unknown,
+      };
+    }, [items]);
 
   const sorting = useMemo(() => parseSortParam(sortParam), [sortParam]);
 
@@ -375,30 +378,40 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
         }),
         columnHelper.accessor(
           (row) =>
-            row.inputModalities.map((m) => t(`modality.${m}`)).join(" / "),
+            row.inputModalities?.map((m) => t(`modality.${m}`)).join(" / ") ??
+            "",
           {
             id: "inputModalities",
             header: t("colInput"),
-            cell: (info) => (
-              <ModalityIcons
-                modalities={info.row.original.inputModalities}
-                getLabel={(m) => t(`modality.${m}`)}
-              />
-            ),
+            cell: (info) => {
+              const modalities = info.row.original.inputModalities;
+              if (!modalities) return notPublished;
+              return (
+                <ModalityIcons
+                  modalities={modalities}
+                  getLabel={(m) => t(`modality.${m}`)}
+                />
+              );
+            },
           },
         ),
         columnHelper.accessor(
           (row) =>
-            row.outputModalities.map((m) => t(`modality.${m}`)).join(" / "),
+            row.outputModalities?.map((m) => t(`modality.${m}`)).join(" / ") ??
+            "",
           {
             id: "outputModalities",
             header: t("colOutput"),
-            cell: (info) => (
-              <ModalityIcons
-                modalities={info.row.original.outputModalities}
-                getLabel={(m) => t(`modality.${m}`)}
-              />
-            ),
+            cell: (info) => {
+              const modalities = info.row.original.outputModalities;
+              if (!modalities) return notPublished;
+              return (
+                <ModalityIcons
+                  modalities={modalities}
+                  getLabel={(m) => t(`modality.${m}`)}
+                />
+              );
+            },
           },
         ),
         columnHelper.accessor("releasedAt", {
@@ -429,109 +442,91 @@ export function ModelsCatalog({ items }: { items: CatalogModelItem[] }) {
     void setSortParam(serializeSortState(next));
   };
 
-  const hasBoth = closedSourceRows.length > 0 && openSourceRows.length > 0;
-  const activeType = modelType === "open" ? "open" : "closed";
+  const categories = [
+    {
+      key: "closed",
+      label: t("closedSourceModels"),
+      rows: closedSourceRows,
+      columns: closedSourceColumns,
+    },
+    {
+      key: "open",
+      label: t("openSourceModels"),
+      rows: openSourceRows,
+      columns: openSourceColumns,
+    },
+    {
+      key: "unknown",
+      label: t("unknownSourceModels"),
+      rows: unknownSourceRows,
+      columns: openSourceColumns,
+    },
+  ].filter((category) => category.rows.length > 0);
 
-  if (hasBoth) {
+  const activeCategory =
+    categories.find((category) => category.key === modelType) ?? categories[0];
+
+  if (!activeCategory) {
+    return null;
+  }
+
+  if (categories.length > 1) {
     return (
       <div className="mt-8 space-y-4">
         <div
           role="tablist"
           className="inline-flex items-center gap-1 rounded-xl border border-border/80 bg-secondary/70 p-1"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeType === "closed"}
-            onClick={() => void setModelType("closed")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
-              activeType === "closed"
-                ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span>{t("closedSourceModels")}</span>
-            <Badge
-              variant="secondary"
+          {categories.map((category) => (
+            <button
+              key={category.key}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory.key === category.key}
+              onClick={() => void setModelType(category.key)}
               className={cn(
-                "tabular-nums",
-                activeType === "closed" &&
-                  "border-transparent bg-background/15 text-background",
+                "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
+                activeCategory.key === category.key
+                  ? "bg-foreground text-background shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {closedSourceRows.length}
-            </Badge>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeType === "open"}
-            onClick={() => void setModelType("open")}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium transition-all",
-              activeType === "open"
-                ? "bg-foreground text-background shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span>{t("openSourceModels")}</span>
-            <Badge
-              variant="secondary"
-              className={cn(
-                "tabular-nums",
-                activeType === "open" &&
-                  "border-transparent bg-background/15 text-background",
-              )}
-            >
-              {openSourceRows.length}
-            </Badge>
-          </button>
+              <span>{category.label}</span>
+              <Badge
+                variant="secondary"
+                className={cn(
+                  "tabular-nums",
+                  activeCategory.key === category.key &&
+                    "border-transparent bg-background/15 text-background",
+                )}
+              >
+                {category.rows.length}
+              </Badge>
+            </button>
+          ))}
         </div>
 
-        {activeType === "closed" ? (
-          <ModelsCatalogTable
-            rows={closedSourceRows}
-            columns={closedSourceColumns}
-            sorting={sorting}
-            onSortingChange={handleSortingChange}
-            noMatchLabel={t("noMatch")}
-          />
-        ) : (
-          <ModelsCatalogTable
-            rows={openSourceRows}
-            columns={openSourceColumns}
-            sorting={sorting}
-            onSortingChange={handleSortingChange}
-            noMatchLabel={t("noMatch")}
-          />
-        )}
+        <ModelsCatalogTable
+          rows={activeCategory.rows}
+          columns={activeCategory.columns}
+          sorting={sorting}
+          onSortingChange={handleSortingChange}
+          noMatchLabel={t("noMatch")}
+        />
       </div>
     );
   }
 
   return (
     <div className="mt-8 space-y-8">
-      {closedSourceRows.length > 0 && (
-        <ModelsCatalogTable
-          title={t("closedSourceModels")}
-          rows={closedSourceRows}
-          columns={closedSourceColumns}
-          sorting={sorting}
-          onSortingChange={handleSortingChange}
-          noMatchLabel={t("noMatch")}
-        />
-      )}
-      {openSourceRows.length > 0 && (
-        <ModelsCatalogTable
-          title={t("openSourceModels")}
-          rows={openSourceRows}
-          columns={openSourceColumns}
-          sorting={sorting}
-          onSortingChange={handleSortingChange}
-          noMatchLabel={t("noMatch")}
-        />
-      )}
+      <ModelsCatalogTable
+        title={activeCategory.label}
+        rows={activeCategory.rows}
+        columns={activeCategory.columns}
+        sorting={sorting}
+        onSortingChange={handleSortingChange}
+        noMatchLabel={t("noMatch")}
+      />
     </div>
   );
 }

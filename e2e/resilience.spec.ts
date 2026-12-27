@@ -27,8 +27,23 @@ test("live API status, keyword search, and semantic search return healthy respon
     `${E2E_API_ORIGIN}/api/v1/search?q=NVIDIA&limit=5`,
   );
   expect(searchRes.status()).toBe(200);
-  const searchBody = (await searchRes.json()) as { items: unknown[] };
+  const searchBody = (await searchRes.json()) as {
+    items: Array<{ href?: string }>;
+  };
   expect(searchBody.items.length).toBeGreaterThan(0);
+
+  const boardSearchRes = await request.get(
+    `${E2E_API_ORIGIN}/api/v1/search?q=ROG%20MAXIMUS&limit=5`,
+  );
+  expect(boardSearchRes.status()).toBe(200);
+  const boardSearchBody = (await boardSearchRes.json()) as {
+    items: Array<{ href?: string }>;
+  };
+  expect(
+    boardSearchBody.items.some((item) =>
+      item.href?.startsWith("/hardware/asus/"),
+    ),
+  ).toBe(true);
 
   const semanticRes = await request.get(
     `${E2E_API_ORIGIN}/api/v1/search/semantic?q=NVIDIA+B200&limit=5`,

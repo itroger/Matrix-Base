@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z890m-plus-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME Z890M-PLUS WIFI",
+    "slug": "prime-z890m-plus-wifi",
+    "displayName": "PRIME Z890M-PLUS WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-z890m-plus-wifi/",
+    "sortOrder": 13
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "PRIME",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "Micro-ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 3,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

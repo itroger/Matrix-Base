@@ -45,8 +45,11 @@ For managed PostgreSQL, use the provider's automated backups/PITR or an equivale
 5. Verify data and index consistency:
 
    ```sh
-   bun run data:audit -- --strict
+   bun run verify data -- --strict
    ```
+
+Local backup files belong under `backups/` (git-ignored). Never commit dumps or
+data-only SQL exports.
 
 Valkey can be flushed or left to expire; its cache entries are generation-scoped.
 Meilisearch should be reindexed from PostgreSQL. Semantic rows must be regenerated when

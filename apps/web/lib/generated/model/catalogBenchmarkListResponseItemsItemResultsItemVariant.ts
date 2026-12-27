@@ -5,6 +5,9 @@
  * Data-driven hardware, AI model, and technology catalog API with field-level provenance.
  * OpenAPI spec version: 0.1.0
  */
+import type { CatalogBenchmarkListResponseItemsItemResultsItemVariantArchitecture } from "./catalogBenchmarkListResponseItemsItemResultsItemVariantArchitecture";
+import type { CatalogBenchmarkListResponseItemsItemResultsItemVariantInputModalitiesItem } from "./catalogBenchmarkListResponseItemsItemResultsItemVariantInputModalitiesItem";
+import type { CatalogBenchmarkListResponseItemsItemResultsItemVariantOutputModalitiesItem } from "./catalogBenchmarkListResponseItemsItemResultsItemVariantOutputModalitiesItem";
 
 export type CatalogBenchmarkListResponseItemsItemResultsItemVariant = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
@@ -36,4 +39,12 @@ export type CatalogBenchmarkListResponseItemsItemResultsItemVariant = {
    * @exclusiveMinimum 0
    */
   contextTokens?: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$ */
+  releasedAt?: string;
+  openSource?: boolean;
+  architecture?: CatalogBenchmarkListResponseItemsItemResultsItemVariantArchitecture;
+  /** @minItems 1 */
+  inputModalities?: CatalogBenchmarkListResponseItemsItemResultsItemVariantInputModalitiesItem[];
+  /** @minItems 1 */
+  outputModalities?: CatalogBenchmarkListResponseItemsItemResultsItemVariantOutputModalitiesItem[];
 };

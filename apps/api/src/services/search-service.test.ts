@@ -3,6 +3,7 @@ import type {
   CatalogBenchmarkItem,
   CatalogGpuItem,
   CatalogModelItem,
+  CatalogMotherboardItem,
   SearchQuery,
 } from "@matrix-base/schemas";
 import { ServiceError } from "../errors";
@@ -45,6 +46,54 @@ const gpu: CatalogGpuItem = {
     memoryType: "GDDR6X",
     bandwidthGBps: 1008,
     boardPowerW: 450,
+  },
+};
+
+const motherboardId = crypto.randomUUID();
+const motherboard: CatalogMotherboardItem = {
+  hardware: {
+    id: motherboardId,
+    name: "ASUS ROG MAXIMUS Z890 EXTREME",
+    slug: "rog-maximus-z890-extreme",
+    manufacturerId: manufacturerId,
+    kind: "motherboard",
+    officialUrl:
+      "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-z890-extreme/",
+  },
+  manufacturer: {
+    id: manufacturerId,
+    name: "ASUS",
+    slug: "asus",
+  },
+  specs: {
+    hardwareId: motherboardId,
+    platform: "Intel",
+    series: "ROG",
+    chipset: "Z890",
+    socket: "LGA 1851",
+    formFactor: "ATX",
+    memory: "4× DDR5, up to 256 GB",
+    m2Slots: 4,
+    networking: "5GbE + Wi-Fi 7",
+  },
+};
+
+const genericMotherboardId = crypto.randomUUID();
+const genericMotherboard: CatalogMotherboardItem = {
+  hardware: {
+    ...motherboard.hardware,
+    id: genericMotherboardId,
+    name: "Generic Board X1",
+    slug: "generic-board-x1",
+  },
+  manufacturer: {
+    id: crypto.randomUUID(),
+    name: "Generic Corp",
+    slug: "generic-corp",
+  },
+  specs: {
+    ...motherboard.specs,
+    hardwareId: genericMotherboardId,
   },
 };
 
@@ -124,6 +173,8 @@ function makeCatalog(overrides: Partial<CatalogService> = {}): CatalogService {
     listCatalogGpus: async () => [gpu],
     getCatalogGpuBySlug: unexpected("getCatalogGpuBySlug"),
     listCatalogCpus: async () => [],
+    listCatalogMotherboards: async () => [],
+    getCatalogMotherboardBySlug: unexpected("getCatalogMotherboardBySlug"),
     listCatalogModels: async () => [model],
     getCatalogModelBySlug: unexpected("getCatalogModelBySlug"),
     listCatalogBenchmarks: async () => [benchmark],
@@ -217,6 +268,29 @@ test("buildSearchDocuments indexes technologies and market observations", () => 
     href: "/news/accelerator-memory-pricing",
   });
   expect(observationDoc?.keywords).toContain("AI accelerators");
+});
+
+test("buildSearchDocuments indexes motherboards with brand or generic detail routes", () => {
+  const docs = buildSearchDocuments({
+    gpus: [],
+    motherboards: [motherboard, genericMotherboard],
+    models: [],
+  });
+  expect(docs).toHaveLength(2);
+  const asusDoc = docs.find((doc) => doc.recordId === motherboard.hardware.id);
+  expect(asusDoc).toMatchObject({
+    id: `hardware_${motherboard.hardware.id}`,
+    type: "hardware",
+    href: "/hardware/asus/rog-maximus-z890-extreme",
+    subtitle: "ASUS · ROG · Z890",
+  });
+  expect(asusDoc?.summary).toContain("Intel LGA 1851");
+  expect(asusDoc?.keywords).toContain("LGA 1851");
+
+  const genericDoc = docs.find(
+    (doc) => doc.recordId === genericMotherboard.hardware.id,
+  );
+  expect(genericDoc?.href).toBe("/hardware/motherboards/generic-board-x1");
 });
 
 test("search sends filter, pagination and retrieves hit fields from Meilisearch", async () => {
@@ -464,4 +538,48 @@ test("syncPublishedRecord updates or removes only affected documents", async () 
   expect(mutations[0]?.path).toBe(
     `/indexes/test_idx/documents/hardware_${missingId}`,
   );
+});
+
+test("syncPublishedRecord keeps motherboard documents indexed on hardware and spec updates", async () => {
+  const mutations: { method: string; path: string; body?: unknown }[] = [];
+  const meili: MeilisearchClient = createMeilisearchClient({
+    baseUrl: "http://meili.test",
+    indexUid: "test_idx",
+    pollIntervalMs: 1,
+    fetchImpl: async (url, init) => {
+      const method = init.method ?? "GET";
+      const path = new URL(url).pathname;
+      if (path.startsWith("/tasks/")) {
+        return Response.json({ status: "succeeded" });
+      }
+      if (path.includes("/documents")) {
+        mutations.push({
+          method,
+          path,
+          ...(typeof init.body === "string"
+            ? { body: JSON.parse(init.body) }
+            : {}),
+        });
+        return Response.json({ taskUid: 1 });
+      }
+      return Response.json({ message: "unexpected" }, { status: 404 });
+    },
+  });
+  const catalog = makeCatalog({
+    listCatalogMotherboards: async () => [motherboard],
+  });
+  const index = createSearchIndex({ catalog, meili });
+
+  await index.syncPublishedRecord("hardware", motherboard.hardware.id);
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0]?.method).toBe("POST");
+  const hardwareBatch = mutations[0]?.body as { id: string }[];
+  expect(hardwareBatch[0]?.id).toBe(`hardware_${motherboard.hardware.id}`);
+
+  mutations.length = 0;
+  await index.syncPublishedRecord("motherboardSpecs", motherboard.hardware.id);
+  expect(mutations).toHaveLength(1);
+  expect(mutations[0]?.method).toBe("POST");
+  const specBatch = mutations[0]?.body as { id: string }[];
+  expect(specBatch[0]?.id).toBe(`hardware_${motherboard.hardware.id}`);
 });

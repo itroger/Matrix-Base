@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-z890-hero/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG MAXIMUS Z890 HERO",
+    "slug": "rog-maximus-z890-hero",
+    "displayName": "ROG MAXIMUS Z890 HERO",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-z890-hero/",
+    "sortOrder": 2
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "ROG",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 6,
+    "networking": "5GbE + 2.5GbE + Wi-Fi 7"
+  }
+}

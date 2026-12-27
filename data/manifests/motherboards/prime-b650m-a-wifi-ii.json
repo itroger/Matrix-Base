@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME B650M-A WIFI II",
+    "slug": "prime-b650m-a-wifi-ii",
+    "displayName": "PRIME B650M-A WIFI II",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/",
+    "sortOrder": 71
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "PRIME",
+    "chipset": "B650",
+    "socket": "AM5",
+    "formFactor": "Micro-ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE + Wi-Fi 6"
+  }
+}

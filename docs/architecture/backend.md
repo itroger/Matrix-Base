@@ -19,8 +19,11 @@ verification/import scripts.
 
 ## Services
 
-- `CatalogService` — revision submission, review decisions, atomic publication, catalog
-  reads with provenance.
+- `CatalogService` — composition root in `services/catalog-service.ts` over focused
+  modules in `services/catalog/`: `revisions.ts` (submit/review/list), `publisher.ts`
+  (atomic publication), `hardware.ts` (GPU/CPU/motherboard/device reads),
+  `models.ts`, `benchmarks.ts`, `content.ts`, and `shared.ts` (provenance helpers and
+  transaction mapper).
 - `CachedCatalogService` — read-through cache with generation-based invalidation and
   post-publish hooks.
 - `SearchService` — Meilisearch indexing and keyword search.
@@ -29,8 +32,14 @@ verification/import scripts.
 - `EmbeddingService` — local deterministic hashing provider (offline/development) and
   Matrix-Agent embedding provider.
 - `AssistantService` — RAG retrieval, grounded prompting, citation validation, SSE
-  streaming, usage/cost tracking.
-- `MatrixAgentClient` — native fetch/Zod/SSE client for Matrix-Agent.
+  streaming, usage/cost tracking; prompt/citation helpers live in
+  `services/assistant-prompt.ts`.
+- `MatrixAgentClient` — native fetch client for Matrix-Agent split into
+  `matrix-agent-client.ts` (client/transport/streaming), `matrix-agent-protocol.ts`
+  (Zod schemas/types), and `matrix-agent-errors.ts` (error codes/mapping).
+- Shared SSE framing/UTF-8 decoding lives in `@matrix-base/schemas/sse`
+  (`SseParser`, `SseStreamDecoder`) and is reused by both the API gateway client and the
+  Web assistant client; business event validation remains in each client.
 - `CatalogQualityService` — completeness, provenance, freshness, index consistency.
 - `HealthService` — dependency status probing.
 - `JobQueueService` — pg-boss job runtime, run logging, and retry/DLQ behavior.
@@ -56,6 +65,7 @@ verification/import scripts.
 | GET      | `/api/v1/catalog/quality`                             | none                     | Quality report                |
 | GET      | `/api/v1/catalog/gpus`, `/gpus/:slug`                 | none                     | GPU catalog                   |
 | GET      | `/api/v1/catalog/cpus`                                | none                     | CPU catalog                   |
+| GET      | `/api/v1/catalog/motherboards`, `/motherboards/:slug` | none                     | Motherboard catalog           |
 | GET      | `/api/v1/catalog/models`, `/models/:slug`             | none                     | AI model catalog              |
 | GET      | `/api/v1/catalog/benchmarks`, `/benchmarks/:slug`     | none                     | Benchmark catalog             |
 | GET      | `/api/v1/catalog/technologies`, `/technologies/:slug` | none                     | Technologies                  |
@@ -83,5 +93,8 @@ verification/import scripts.
 ## Configuration
 
 All runtime configuration comes from environment variables documented in
-`docs/operations/configuration.md`. There is no provider API key stored or read by this
-application; AI traffic is authenticated to Matrix-Agent with `MATRIX_AGENT_TOKEN`.
+`docs/operations/configuration.md`. `config.ts` rejects template placeholders and weak
+production secrets when `NODE_ENV=production`. There is no provider API key stored or
+read by this application; AI traffic is authenticated to Matrix-Agent with
+`MATRIX_AGENT_TOKEN`. Verification scripts run through `scripts/verify.ts`
+(`bun run verify <target>`).

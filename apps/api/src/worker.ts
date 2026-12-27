@@ -1,4 +1,5 @@
 import { createDatabase } from "@matrix-base/database";
+import { assertProductionConfig } from "./config";
 import { createProductionJobs, createProductionSchedules } from "./jobs";
 import { startTelemetry } from "./observability";
 import { createCatalogService } from "./services/catalog-service";
@@ -9,6 +10,8 @@ import {
   createSearchIndex,
 } from "./services/search-service";
 import { createSemanticService } from "./services/semantic-service";
+
+assertProductionConfig();
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
 if (!connectionString) {

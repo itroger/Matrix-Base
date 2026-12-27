@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x870-p-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME X870-P WIFI",
+    "slug": "prime-x870-p-wifi",
+    "displayName": "PRIME X870-P WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x870-p-wifi/",
+    "sortOrder": 37
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "PRIME",
+    "chipset": "X870",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

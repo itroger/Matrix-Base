@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-e-gaming-wifi-model/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG STRIX B650E-E GAMING WIFI",
+    "slug": "rog-strix-b650e-e-gaming-wifi",
+    "displayName": "ROG STRIX B650E-E GAMING WIFI",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-strix/rog-strix-b650e-e-gaming-wifi-model/",
+    "sortOrder": 64
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "B650E",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 6E"
+  }
+}

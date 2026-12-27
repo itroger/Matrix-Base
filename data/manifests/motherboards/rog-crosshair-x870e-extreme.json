@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x870e-extreme/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG CROSSHAIR X870E EXTREME",
+    "slug": "rog-crosshair-x870e-extreme",
+    "displayName": "ROG CROSSHAIR X870E EXTREME",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x870e-extreme/",
+    "sortOrder": 28
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "X870E",
+    "socket": "AM5",
+    "formFactor": "E-ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 5,
+    "networking": "10GbE + 5GbE + Wi-Fi 7"
+  }
+}

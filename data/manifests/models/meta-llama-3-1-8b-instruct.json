@@ -27,7 +27,12 @@
       "contextTokens": {
         "rawValue": "131072",
         "rawUnit": "tokens"
-      }
+      },
+      "releasedAt": "2024-07-23",
+      "openSource": true,
+      "architecture": "Dense",
+      "inputModalities": ["text"],
+      "outputModalities": ["text"]
     }
   ]
 }

@@ -45,8 +45,8 @@ approves, or publishes records directly.
 The catalog covers:
 
 - manufacturers and architectures;
-- hardware (`gpu`, `cpu`, `npu`) with GPU and CPU specification tables and partner
-  variants;
+- hardware (`gpu`, `cpu`, `npu`, `motherboard`) with GPU, CPU, and motherboard
+  specification tables, partner variants, and device/chip relations;
 - AI models, model variants, benchmarks, and benchmark results;
 - technologies and market observations (rendered as news content);
 - immutable data sources and field-level data revisions with verification state.

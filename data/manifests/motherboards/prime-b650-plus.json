@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650-plus/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME B650-PLUS",
+    "slug": "prime-b650-plus",
+    "displayName": "PRIME B650-PLUS",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650-plus/",
+    "sortOrder": 70
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "PRIME",
+    "chipset": "B650",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE"
+  }
+}

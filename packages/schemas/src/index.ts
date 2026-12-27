@@ -11,3 +11,4 @@ export type HealthResponse = z.infer<typeof HealthResponse>;
 export * from "./api";
 export * from "./domain";
 export * from "./openapi";
+export * from "./sse";

@@ -14,10 +14,12 @@ const count = z.int().positive();
 const positive = z.number().positive();
 export const Manufacturer = z.strictObject(named);
 export const Architecture = z.strictObject({ ...named, manufacturerId: id });
+export const ModelArchitecture = z.enum(["MoE", "Dense"]);
+export const ModelModality = z.enum(["text", "image", "audio", "video", "3d"]);
 export const Hardware = z.strictObject({
   ...named,
   manufacturerId: id,
-  kind: z.enum(["gpu", "cpu", "npu"]),
+  kind: z.enum(["gpu", "cpu", "npu", "motherboard"]),
   releasedOn: z.iso.date().optional(),
   displayName: name.optional(),
   officialUrl: httpUrl.optional(),
@@ -38,6 +40,7 @@ export const GpuSpecs = z.strictObject({
   aiTops: positive.optional(),
   rayTracingCores: count.optional(),
   cpuCores: count.optional(),
+  cpuCoreBreakdown: name.optional(),
   fp4DensePflops: positive.optional(),
 });
 export const CpuSpecs = z.strictObject({
@@ -75,6 +78,25 @@ export const HardwarePartnerVariant = z.strictObject({
   url: httpUrl,
   sortOrder: z.int(),
 });
+export const MotherboardSpecs = z.strictObject({
+  hardwareId: id,
+  platform: z.enum(["Intel", "AMD"]),
+  series: name,
+  chipset: name,
+  socket: name,
+  formFactor: name,
+  memory: name,
+  m2Slots: count,
+  networking: name,
+});
+export const HardwareDevice = z.strictObject({
+  id,
+  hardwareId: id,
+  name: name,
+  slug,
+  category: name,
+  sortOrder: z.int(),
+});
 export const AiModel = z.strictObject({ ...named, developer: name });
 export const ModelVariant = z.strictObject({
   ...named,
@@ -82,6 +104,11 @@ export const ModelVariant = z.strictObject({
   parameters: count.optional(),
   precision: name.optional(),
   contextTokens: count.optional(),
+  releasedAt: z.iso.date().optional(),
+  openSource: z.boolean().optional(),
+  architecture: ModelArchitecture.optional(),
+  inputModalities: z.array(ModelModality).min(1).optional(),
+  outputModalities: z.array(ModelModality).min(1).optional(),
 });
 export const Benchmark = z.strictObject({
   ...named,
@@ -137,6 +164,10 @@ const entities = {
   architecture: Architecture,
   hardware: Hardware,
   gpuSpecs: GpuSpecs,
+  cpuSpecs: CpuSpecs,
+  hardwarePartnerVariant: HardwarePartnerVariant,
+  motherboardSpecs: MotherboardSpecs,
+  hardwareDevice: HardwareDevice,
   aiModel: AiModel,
   modelVariant: ModelVariant,
   benchmark: Benchmark,
@@ -178,7 +209,8 @@ export const DataRevision = z
     if (
       !Object.hasOwn(fields, r.field) ||
       r.field === "id" ||
-      (r.entity === "gpuSpecs" && r.field === "hardwareId")
+      (["gpuSpecs", "cpuSpecs", "motherboardSpecs"].includes(r.entity) &&
+        r.field === "hardwareId")
     )
       invalid("field", "Expected a mutable domain field");
     else if (!fields[r.field]?.safeParse(r.value).success)
@@ -196,5 +228,12 @@ export const DataRevision = z
   });
 export type DataRevision = z.infer<typeof DataRevision>;
 export type GpuSpecs = z.infer<typeof GpuSpecs>;
+export type CpuSpecs = z.infer<typeof CpuSpecs>;
+export type MotherboardSpecs = z.infer<typeof MotherboardSpecs>;
+export type HardwareDevice = z.infer<typeof HardwareDevice>;
+export type HardwarePartnerVariant = z.infer<typeof HardwarePartnerVariant>;
+export type ModelArchitecture = z.infer<typeof ModelArchitecture>;
+export type ModelModality = z.infer<typeof ModelModality>;
+export type ModelVariant = z.infer<typeof ModelVariant>;
 export type Technology = z.infer<typeof Technology>;
 export type MarketObservation = z.infer<typeof MarketObservation>;

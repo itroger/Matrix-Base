@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-z890-hero-btf/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG MAXIMUS Z890 HERO BTF",
+    "slug": "rog-maximus-z890-hero-btf",
+    "displayName": "ROG MAXIMUS Z890 HERO BTF",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-maximus/rog-maximus-z890-hero-btf/",
+    "sortOrder": 3
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "ROG",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 6,
+    "networking": "5GbE + 2.5GbE + Wi-Fi 7"
+  }
+}

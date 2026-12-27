@@ -1,6 +1,7 @@
 import {
   type CatalogGpuItem,
   type CatalogModelItem,
+  type CatalogMotherboardItem,
   type DomainEntityName,
   type MarketObservation,
   SearchHit,
@@ -72,6 +73,7 @@ function uniqueKeywords(values: (string | undefined | null)[]): string[] {
 
 export function buildSearchDocuments(input: {
   gpus: CatalogGpuItem[];
+  motherboards?: CatalogMotherboardItem[];
   models: CatalogModelItem[];
   technologies?: Technology[];
   marketObservations?: MarketObservation[];
@@ -106,6 +108,37 @@ export function buildSearchDocuments(input: {
         architecture.slug,
         specs.memoryType,
         hardware.releasedOn,
+      ]),
+    });
+  }
+
+  for (const { hardware, manufacturer, specs } of input.motherboards ?? []) {
+    const manufacturerSlug = manufacturer.slug.trim().toLowerCase();
+    const href =
+      manufacturerSlug === "asus"
+        ? `/hardware/asus/${hardware.slug}`
+        : `/hardware/motherboards/${hardware.slug}`;
+    documents.push({
+      id: `hardware_${hardware.id}`,
+      type: "hardware",
+      recordId: hardware.id,
+      slug: hardware.slug,
+      title: hardware.name,
+      subtitle: `${manufacturer.name} · ${specs.series} · ${specs.chipset}`,
+      summary: `${specs.platform} ${specs.socket} · ${specs.formFactor} · ${specs.memory} · ${specs.networking}`,
+      href,
+      keywords: uniqueKeywords([
+        hardware.name,
+        hardware.displayName,
+        hardware.slug,
+        manufacturer.name,
+        specs.series,
+        specs.chipset,
+        specs.socket,
+        specs.platform,
+        specs.formFactor,
+        specs.memory,
+        specs.networking,
       ]),
     });
   }
@@ -202,14 +235,17 @@ export type SearchFetch = (url: string, init: RequestInit) => Promise<Response>;
 export async function collectPublishedSearchDocuments(
   catalog: CatalogService,
 ): Promise<SearchDocument[]> {
-  const [gpus, models, technologies, marketObservations] = await Promise.all([
-    catalog.listCatalogGpus(),
-    catalog.listCatalogModels(),
-    catalog.listCatalogTechnologies(),
-    catalog.listCatalogMarketObservations(),
-  ]);
+  const [gpus, motherboards, models, technologies, marketObservations] =
+    await Promise.all([
+      catalog.listCatalogGpus(),
+      catalog.listCatalogMotherboards(),
+      catalog.listCatalogModels(),
+      catalog.listCatalogTechnologies(),
+      catalog.listCatalogMarketObservations(),
+    ]);
   return buildSearchDocuments({
     gpus,
+    motherboards,
     models,
     technologies,
     marketObservations,
@@ -548,8 +584,13 @@ export function createSearchIndex(options: {
 
   async function documentsFor(kind: SearchType) {
     if (kind === "hardware") {
+      const [gpus, motherboards] = await Promise.all([
+        catalog.listCatalogGpus(),
+        catalog.listCatalogMotherboards(),
+      ]);
       return buildSearchDocuments({
-        gpus: await catalog.listCatalogGpus(),
+        gpus,
+        motherboards,
         models: [],
       });
     }
@@ -612,7 +653,11 @@ export function createSearchIndex(options: {
     },
 
     async syncPublishedRecord(entity, recordId) {
-      if (entity === "hardware" || entity === "gpuSpecs") {
+      if (
+        entity === "hardware" ||
+        entity === "gpuSpecs" ||
+        entity === "motherboardSpecs"
+      ) {
         const documents = await documentsFor("hardware");
         const doc = documents.find((entry) => entry.recordId === recordId);
         if (doc) {

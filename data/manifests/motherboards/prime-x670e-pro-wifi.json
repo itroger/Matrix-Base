@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x670e-pro-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME X670E-PRO WIFI",
+    "slug": "prime-x670e-pro-wifi",
+    "displayName": "PRIME X670E-PRO WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-x670e-pro-wifi/",
+    "sortOrder": 63
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "PRIME",
+    "chipset": "X670E",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 6E"
+  }
+}

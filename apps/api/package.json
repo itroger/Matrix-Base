@@ -17,9 +17,6 @@
     "verify:semantic": "bun --env-file=../../.env src/verify-semantic.ts",
     "verify:status": "bun --env-file=../../.env src/verify-status.ts",
     "verify:streaming": "bun --env-file=../../.env src/verify-streaming.ts",
-    "import:gpus": "bun --env-file=../../.env src/import-gpus.ts",
-    "import:models": "bun --env-file=../../.env src/import-models.ts",
-    "import:benchmarks": "bun --env-file=../../.env src/import-benchmarks.ts",
     "worker": "bun --env-file=../../.env src/worker.ts"
   },
   "dependencies": {

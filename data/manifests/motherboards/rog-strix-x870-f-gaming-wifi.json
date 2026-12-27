@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870-f-gaming-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG STRIX X870-F GAMING WIFI",
+    "slug": "rog-strix-x870-f-gaming-wifi",
+    "displayName": "ROG STRIX X870-F GAMING WIFI",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870-f-gaming-wifi/",
+    "sortOrder": 33
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "X870",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

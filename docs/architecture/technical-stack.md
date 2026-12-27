@@ -16,7 +16,7 @@
 | Cache / rate limits | Valkey 8                                    | Derived cache and distributed rate limiter          |
 | Background jobs     | pg-boss                                     | PostgreSQL-backed queues and schedules              |
 | Auth                | Better Auth                                 | Session cookies, email/password, bearer plugin      |
-| AI gateway client   | Native fetch + Zod + SSE                    | Matrix-Agent only; no provider SDKs                 |
+| AI gateway client   | Native fetch + Zod + shared SSE parser      | Matrix-Agent only; no provider SDKs                 |
 | Browser tests       | Playwright                                  | Chromium                                            |
 | Unit tests          | Bun Test, Testing Library, MSW              | API, packages, Web components                       |
 | Lint / format       | Biome                                       | Single check/format tool                            |
@@ -35,7 +35,7 @@
 - `@matrix-base/ingestion`: strict TypeScript manifest schemas, unit normalization,
   deterministic identifiers, and pending-revision submission client.
 - `@matrix-base/ui`: shared React primitives and `cn` utility.
-- `data/manifests`: verified GPU, AI model, and benchmark source manifests.
+- `data/manifests`: verified GPU, motherboard, AI model, benchmark, and content manifests.
 
 ## External service boundaries
 

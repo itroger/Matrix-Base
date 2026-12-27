@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CatalogGpuItemArchitecture } from "./catalogGpuItemArchitecture";
+import type { CatalogGpuItemDevicesItem } from "./catalogGpuItemDevicesItem";
 import type { CatalogGpuItemHardware } from "./catalogGpuItemHardware";
 import type { CatalogGpuItemManufacturer } from "./catalogGpuItemManufacturer";
 import type { CatalogGpuItemPartnerVariantsItem } from "./catalogGpuItemPartnerVariantsItem";
@@ -18,5 +19,6 @@ export interface CatalogGpuItem {
   architecture: CatalogGpuItemArchitecture;
   specs: CatalogGpuItemSpecs;
   partnerVariants?: CatalogGpuItemPartnerVariantsItem[];
+  devices?: CatalogGpuItemDevicesItem[];
   provenance?: CatalogGpuItemProvenance;
 }

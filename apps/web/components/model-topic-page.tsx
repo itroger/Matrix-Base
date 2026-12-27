@@ -8,7 +8,6 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { fetchCatalogModels } from "../lib/api";
-import { mergeTopicCatalogItems } from "../lib/model-topic-catalog";
 import {
   filterModelsByTopic,
   MODEL_TOPIC_META,
@@ -66,9 +65,8 @@ export async function ModelTopicPage({ topic }: { topic: ModelTopic }) {
   const meta = MODEL_TOPIC_META[topic];
   const modelLogos = TOPIC_MODEL_LOGOS[topic] ?? [];
 
-  const liveTopicItems =
+  const topicItems =
     result.status === "ok" ? filterModelsByTopic(result.data, topic) : [];
-  const topicItems = mergeTopicCatalogItems(topic, liveTopicItems);
 
   return (
     <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
@@ -136,16 +134,32 @@ export async function ModelTopicPage({ topic }: { topic: ModelTopic }) {
         )}
       </header>
 
-      <Suspense
-        fallback={
-          <Card className="mt-8 space-y-3 p-6">
-            <Skeleton className="h-9 w-full" />
-            <Skeleton className="h-48 w-full" />
-          </Card>
-        }
-      >
-        <ModelsCatalog items={topicItems} />
-      </Suspense>
+      {result.status === "unavailable" ? (
+        <Card className="mt-8 p-8">
+          <h2 className="text-lg font-semibold">{t("unavailableTitle")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("unavailableBody")}
+          </p>
+        </Card>
+      ) : result.status !== "ok" || topicItems.length === 0 ? (
+        <Card className="mt-8 p-8">
+          <h2 className="text-lg font-semibold">{t("topicEmptyTitle")}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("topicEmptyBody")}
+          </p>
+        </Card>
+      ) : (
+        <Suspense
+          fallback={
+            <Card className="mt-8 space-y-3 p-6">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-48 w-full" />
+            </Card>
+          }
+        >
+          <ModelsCatalog items={topicItems} />
+        </Suspense>
+      )}
     </main>
   );
 }

@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x670e-hero-model/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG CROSSHAIR X670E HERO",
+    "slug": "rog-crosshair-x670e-hero",
+    "displayName": "ROG CROSSHAIR X670E HERO",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-crosshair/rog-crosshair-x670e-hero-model/",
+    "sortOrder": 55
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "X670E",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 5,
+    "networking": "2.5GbE + Wi-Fi 6E"
+  }
+}

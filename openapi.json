@@ -140,6 +140,10 @@
               "architecture",
               "hardware",
               "gpuSpecs",
+              "cpuSpecs",
+              "hardwarePartnerVariant",
+              "motherboardSpecs",
+              "hardwareDevice",
               "aiModel",
               "modelVariant",
               "benchmark",
@@ -308,6 +312,10 @@
               "architecture",
               "hardware",
               "gpuSpecs",
+              "cpuSpecs",
+              "hardwarePartnerVariant",
+              "motherboardSpecs",
+              "hardwareDevice",
               "aiModel",
               "modelVariant",
               "benchmark",
@@ -439,6 +447,10 @@
               "architecture",
               "hardware",
               "gpuSpecs",
+              "cpuSpecs",
+              "hardwarePartnerVariant",
+              "motherboardSpecs",
+              "hardwareDevice",
               "aiModel",
               "modelVariant",
               "benchmark",
@@ -467,6 +479,10 @@
               "architecture",
               "hardware",
               "gpuSpecs",
+              "cpuSpecs",
+              "hardwarePartnerVariant",
+              "motherboardSpecs",
+              "hardwareDevice",
               "aiModel",
               "modelVariant",
               "benchmark",
@@ -523,6 +539,10 @@
                     "architecture",
                     "hardware",
                     "gpuSpecs",
+                    "cpuSpecs",
+                    "hardwarePartnerVariant",
+                    "motherboardSpecs",
+                    "hardwareDevice",
                     "aiModel",
                     "modelVariant",
                     "benchmark",
@@ -719,7 +739,7 @@
               },
               "kind": {
                 "type": "string",
-                "enum": ["gpu", "cpu", "npu"]
+                "enum": ["gpu", "cpu", "npu", "motherboard"]
               },
               "releasedOn": {
                 "type": "string",
@@ -862,6 +882,11 @@
                 "exclusiveMinimum": 0,
                 "maximum": 9007199254740991
               },
+              "cpuCoreBreakdown": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
               "fp4DensePflops": {
                 "type": "number",
                 "exclusiveMinimum": 0
@@ -969,6 +994,53 @@
               "additionalProperties": false
             }
           },
+          "devices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "hardwareId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "slug": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "id",
+                "hardwareId",
+                "name",
+                "slug",
+                "category",
+                "sortOrder"
+              ],
+              "additionalProperties": false
+            }
+          },
           "provenance": {
             "type": "object",
             "propertyNames": {
@@ -997,6 +1069,11 @@
             "type": "object",
             "properties": {
               "gpus": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "motherboards": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
@@ -1034,6 +1111,7 @@
             },
             "required": [
               "gpus",
+              "motherboards",
               "aiModels",
               "modelVariants",
               "benchmarks",
@@ -1474,7 +1552,7 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["gpu", "cpu", "npu"]
+                      "enum": ["gpu", "cpu", "npu", "motherboard"]
                     },
                     "releasedOn": {
                       "type": "string",
@@ -1617,6 +1695,11 @@
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "cpuCoreBreakdown": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
                     "fp4DensePflops": {
                       "type": "number",
                       "exclusiveMinimum": 0
@@ -1724,6 +1807,53 @@
                     "additionalProperties": false
                   }
                 },
+                "devices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "hardwareId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "slug": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                      },
+                      "category": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "sortOrder": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "hardwareId",
+                      "name",
+                      "slug",
+                      "category",
+                      "sortOrder"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "provenance": {
                   "type": "object",
                   "propertyNames": {
@@ -1773,7 +1903,7 @@
               },
               "kind": {
                 "type": "string",
-                "enum": ["gpu", "cpu", "npu"]
+                "enum": ["gpu", "cpu", "npu", "motherboard"]
               },
               "releasedOn": {
                 "type": "string",
@@ -2016,7 +2146,7 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["gpu", "cpu", "npu"]
+                      "enum": ["gpu", "cpu", "npu", "motherboard"]
                     },
                     "releasedOn": {
                       "type": "string",
@@ -2230,6 +2360,332 @@
         "required": ["items"],
         "additionalProperties": false
       },
+      "CatalogMotherboardItem": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "hardware": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "slug": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "manufacturerId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": ["gpu", "cpu", "npu", "motherboard"]
+              },
+              "releasedOn": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "displayName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "officialUrl": {
+                "type": "string",
+                "maxLength": 2048,
+                "format": "uri"
+              },
+              "launchPrice": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "sortOrder": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": ["id", "name", "slug", "manufacturerId", "kind"],
+            "additionalProperties": false
+          },
+          "manufacturer": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "slug": {
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              }
+            },
+            "required": ["id", "name", "slug"],
+            "additionalProperties": false
+          },
+          "specs": {
+            "type": "object",
+            "properties": {
+              "hardwareId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "platform": {
+                "type": "string",
+                "enum": ["Intel", "AMD"]
+              },
+              "series": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "chipset": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "socket": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "formFactor": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "memory": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "m2Slots": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "networking": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            },
+            "required": [
+              "hardwareId",
+              "platform",
+              "series",
+              "chipset",
+              "socket",
+              "formFactor",
+              "memory",
+              "m2Slots",
+              "networking"
+            ],
+            "additionalProperties": false
+          },
+          "provenance": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": ["hardware", "manufacturer", "specs"],
+        "additionalProperties": false
+      },
+      "CatalogMotherboardListResponse": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hardware": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                    },
+                    "manufacturerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": ["gpu", "cpu", "npu", "motherboard"]
+                    },
+                    "releasedOn": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "displayName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "officialUrl": {
+                      "type": "string",
+                      "maxLength": 2048,
+                      "format": "uri"
+                    },
+                    "launchPrice": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "sortOrder": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": ["id", "name", "slug", "manufacturerId", "kind"],
+                  "additionalProperties": false
+                },
+                "manufacturer": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                    }
+                  },
+                  "required": ["id", "name", "slug"],
+                  "additionalProperties": false
+                },
+                "specs": {
+                  "type": "object",
+                  "properties": {
+                    "hardwareId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "platform": {
+                      "type": "string",
+                      "enum": ["Intel", "AMD"]
+                    },
+                    "series": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "chipset": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "socket": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "formFactor": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "memory": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "m2Slots": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "networking": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "hardwareId",
+                    "platform",
+                    "series",
+                    "chipset",
+                    "socket",
+                    "formFactor",
+                    "memory",
+                    "m2Slots",
+                    "networking"
+                  ],
+                  "additionalProperties": false
+                },
+                "provenance": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                }
+              },
+              "required": ["hardware", "manufacturer", "specs"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["items"],
+        "additionalProperties": false
+      },
       "CatalogModelItem": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2303,6 +2759,34 @@
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "releasedAt": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "openSource": {
+                      "type": "boolean"
+                    },
+                    "architecture": {
+                      "type": "string",
+                      "enum": ["MoE", "Dense"]
+                    },
+                    "inputModalities": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["text", "image", "audio", "video", "3d"]
+                      }
+                    },
+                    "outputModalities": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["text", "image", "audio", "video", "3d"]
+                      }
                     }
                   },
                   "required": ["id", "name", "slug", "modelId"],
@@ -2417,6 +2901,34 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "releasedAt": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "openSource": {
+                            "type": "boolean"
+                          },
+                          "architecture": {
+                            "type": "string",
+                            "enum": ["MoE", "Dense"]
+                          },
+                          "inputModalities": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["text", "image", "audio", "video", "3d"]
+                            }
+                          },
+                          "outputModalities": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["text", "image", "audio", "video", "3d"]
+                            }
                           }
                         },
                         "required": ["id", "name", "slug", "modelId"],
@@ -2615,7 +3127,7 @@
                     },
                     "kind": {
                       "type": "string",
-                      "enum": ["gpu", "cpu", "npu"]
+                      "enum": ["gpu", "cpu", "npu", "motherboard"]
                     },
                     "releasedOn": {
                       "type": "string",
@@ -2705,6 +3217,34 @@
                       "type": "integer",
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "releasedAt": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "openSource": {
+                      "type": "boolean"
+                    },
+                    "architecture": {
+                      "type": "string",
+                      "enum": ["MoE", "Dense"]
+                    },
+                    "inputModalities": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["text", "image", "audio", "video", "3d"]
+                      }
+                    },
+                    "outputModalities": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": ["text", "image", "audio", "video", "3d"]
+                      }
                     }
                   },
                   "required": ["id", "name", "slug", "modelId"],
@@ -2935,7 +3475,7 @@
                           },
                           "kind": {
                             "type": "string",
-                            "enum": ["gpu", "cpu", "npu"]
+                            "enum": ["gpu", "cpu", "npu", "motherboard"]
                           },
                           "releasedOn": {
                             "type": "string",
@@ -3031,6 +3571,34 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 9007199254740991
+                          },
+                          "releasedAt": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "openSource": {
+                            "type": "boolean"
+                          },
+                          "architecture": {
+                            "type": "string",
+                            "enum": ["MoE", "Dense"]
+                          },
+                          "inputModalities": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["text", "image", "audio", "video", "3d"]
+                            }
+                          },
+                          "outputModalities": {
+                            "minItems": 1,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": ["text", "image", "audio", "video", "3d"]
+                            }
                           }
                         },
                         "required": ["id", "name", "slug", "modelId"],
@@ -4337,6 +4905,53 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/motherboards": {
+      "get": {
+        "summary": "List published motherboards",
+        "responses": {
+          "200": {
+            "description": "Published motherboard catalog items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogMotherboardListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/motherboards/{slug}": {
+      "get": {
+        "summary": "Get a published motherboard by slug with verified field provenance",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published motherboard record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogMotherboardItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Motherboard not found"
           }
         }
       }

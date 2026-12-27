@@ -29,39 +29,46 @@ All commands run from the repository root with Bun installed.
 
 ## Database and data
 
-| Command                               | Purpose                                          |
-| ------------------------------------- | ------------------------------------------------ |
-| `bun run db:up`                       | Start PostgreSQL/Valkey/Meilisearch              |
-| `bun run db:check`                    | Verify PostgreSQL, Valkey, Meilisearch readiness |
-| `bun run db:down`                     | Stop Compose services without deleting volumes   |
-| `bun run db:generate`                 | Generate Drizzle migration from schema           |
-| `bun run db:migrate`                  | Apply migrations                                 |
-| `bun run db:verify`                   | Verify storage constraints (rolled back)         |
-| `bun run catalog:import`              | Import verified GPU manifests                    |
-| `bun run catalog:import:models`       | Import verified model manifests                  |
-| `bun run catalog:import:benchmarks`   | Import verified benchmark manifests              |
-| `bun run auth:role -- <email> <role>` | Set a Better Auth user's role                    |
-| `bun run search:reindex`              | Rebuild Meilisearch index                        |
-| `bun run semantic:reindex`            | Rebuild pgvector semantic index                  |
-| `bun run data:audit`                  | Catalog quality report                           |
-| `bun run data:audit -- --strict`      | Fail on index drift or missing data              |
+| Command                               | Purpose                                           |
+| ------------------------------------- | ------------------------------------------------- |
+| `bun run db:up`                       | Start PostgreSQL/Valkey/Meilisearch               |
+| `bun run db:check`                    | Verify PostgreSQL, Valkey, Meilisearch readiness  |
+| `bun run db:down`                     | Stop Compose services without deleting volumes    |
+| `bun run db:generate`                 | Generate Drizzle migration from schema            |
+| `bun run db:migrate`                  | Apply migrations                                  |
+| `bun run db:verify`                   | Verify migration history, schema and constraints  |
+| `bun run catalog:import`              | Import, verify and publish all verified manifests |
+| `bun run catalog:diff`                | Dry-run manifest summary and duplicate report     |
+| `bun run auth:role -- <email> <role>` | Set a Better Auth user's role                     |
+| `bun run search:reindex`              | Rebuild Meilisearch index                         |
+| `bun run semantic:reindex`            | Rebuild pgvector semantic index                   |
+| `bun run verify data`                 | Catalog quality report                            |
+| `bun run verify data -- --strict`     | Fail on index drift or missing data               |
 
 ## Verification scripts
 
+The unified CLI is `bun run verify <target> [args...]` (legacy `api:verify`, `stream:verify`,
+etc. remain aliases to the same runner). `bun run verify all` runs the local service and
+API verification sequence; `verify gateway` (external Matrix-Agent contract) and
+`verify data -- --strict` run separately.
+
 | Command                                           | Purpose                                          |
 | ------------------------------------------------- | ------------------------------------------------ |
-| `bun run api:verify`                              | Revision, review, publication API workflow       |
-| `bun run auth:verify`                             | Better Auth, bearer tokens, RBAC, publish flow   |
-| `bun run search:verify`                           | Search index, cache, publication sync            |
-| `bun run content:verify`                          | Technology and market observation workflow       |
-| `bun run jobs:verify`                             | pg-boss retries, DLQ, schedules, job runs        |
-| `bun run observability:verify`                    | Request IDs, security headers, structured logs   |
-| `bun run semantic:verify`                         | Semantic search, embeddings, citation validation |
-| `bun run status:verify`                           | Dependency status and distributed rate limiting  |
-| `bun run stream:verify`                           | End-to-end SSE latency/cancellation checks       |
+| `bun run verify db`                               | Migration/schema baseline and constraint checks  |
+| `bun run verify api`                              | Revision, review, publication API workflow       |
+| `bun run verify auth`                             | Better Auth, bearer tokens, RBAC, publish flow   |
+| `bun run verify search`                           | Search index, cache, publication sync            |
+| `bun run verify content`                          | Technology and market observation workflow       |
+| `bun run verify jobs`                             | pg-boss retries, DLQ, schedules, job runs        |
+| `bun run verify observability`                    | Request IDs, security headers, structured logs   |
+| `bun run verify semantic`                         | Semantic search, embeddings, citation validation |
+| `bun run verify status`                           | Dependency status and distributed rate limiting  |
+| `bun run verify stream`                           | End-to-end SSE latency/cancellation checks       |
+| `bun run verify data -- --strict`                 | Data quality and derived index consistency       |
+| `bun run verify all`                              | Run every service verification in sequence       |
 | `bun run ai:evaluate`                             | Golden dataset AI/search evaluation              |
-| `bun run gateway:verify -- --cross-repo`          | Cross-repo Matrix-Agent contract check           |
-| `bun run gateway:verify -- --url ... --token ...` | Live Matrix-Agent contract check                 |
+| `bun run verify gateway -- --cross-repo`          | Cross-repo Matrix-Agent contract check           |
+| `bun run verify gateway -- --url ... --token ...` | Live Matrix-Agent contract check                 |
 
 ## Operations
 

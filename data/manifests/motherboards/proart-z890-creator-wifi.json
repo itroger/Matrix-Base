@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/proart/proart-z890-creator-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ProArt Z890-CREATOR WIFI",
+    "slug": "proart-z890-creator-wifi",
+    "displayName": "ProArt Z890-CREATOR WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/proart/proart-z890-creator-wifi/",
+    "sortOrder": 8
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "ProArt",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 5,
+    "networking": "10GbE + 2.5GbE + Wi-Fi 7"
+  }
+}

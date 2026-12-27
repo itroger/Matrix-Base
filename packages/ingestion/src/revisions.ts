@@ -1,19 +1,22 @@
-import {
-  CreateRevisionRequest,
-  DataSource,
-  type DomainEntityName,
-} from "@matrix-base/schemas";
+import type { CreateRevisionRequest } from "@matrix-base/schemas";
 import { canonicalFloatJson, canonicalJsonDumps } from "./canonical";
-import { ManifestValidationError, RevisionValidationError } from "./errors";
+import { RevisionValidationError } from "./errors";
 import {
   type AiModelManifest,
+  type ArchitectureManifest,
   type BenchmarkManifest,
+  type CpuManifest,
   type GpuManifest,
-  type ManifestSource,
+  type HardwareDeviceManifest,
+  type HardwarePartnerVariantManifest,
+  type ManufacturerManifest,
+  type MarketObservationManifest,
+  type MotherboardManifest,
   parseAiModelManifest,
   parseBenchmarkManifest,
   parseGpuManifest,
   parseManifest,
+  type TechnologyManifest,
 } from "./manifests";
 import {
   deterministicUuid,
@@ -22,130 +25,39 @@ import {
   parsePositiveInt,
   validateSlug,
 } from "./normalize";
+import {
+  buildArchitectureBundle,
+  buildCpuBundle,
+  buildHardwareDeviceBundle,
+  buildHardwarePartnerVariantBundle,
+  buildManufacturerBundle,
+  buildMarketObservationBundle,
+  buildMotherboardBundle,
+  buildTechnologyBundle,
+} from "./revision-catalog";
+import {
+  buildRevision,
+  buildSource,
+  resolveClaimUnit,
+} from "./revision-helpers";
+import type {
+  BenchmarkManifestBundle,
+  GpuManifestBundle,
+  ManifestBundle,
+  ModelManifestBundle,
+} from "./revision-types";
 
-type RevisionSource = CreateRevisionRequest["source"];
-
-export interface GpuBundleIds {
-  manufacturerId: string;
-  architectureId: string;
-  hardwareId: string;
-  sourceId: string;
-}
-
-export interface ModelBundleIds {
-  aiModelId: string;
-  variantIds: string[];
-  sourceId: string;
-}
-
-export interface BenchmarkBundleIds {
-  benchmarkId: string;
-  resultIds: string[];
-  sourceId: string;
-}
-
-export interface IngestionBundle<K extends string, Ids> {
-  kind: K;
-  ids: Ids;
-  revisions: CreateRevisionRequest[];
-}
-
-export type GpuManifestBundle = IngestionBundle<"gpu", GpuBundleIds>;
-export type ModelManifestBundle = IngestionBundle<"model", ModelBundleIds>;
-export type BenchmarkManifestBundle = IngestionBundle<
-  "benchmark",
-  BenchmarkBundleIds
->;
-export type ManifestBundle =
-  GpuManifestBundle | ModelManifestBundle | BenchmarkManifestBundle;
-
-function buildSource(rawSource: ManifestSource): RevisionSource {
-  const id =
-    rawSource.id ??
-    deterministicUuid(
-      "source",
-      `${rawSource.url}|${rawSource.retrievedAt}|${rawSource.locator}`,
-    );
-  const parsed = DataSource.safeParse({
-    id,
-    kind: rawSource.kind,
-    publisher: rawSource.publisher,
-    url: rawSource.url,
-    retrievedAt: rawSource.retrievedAt,
-    locator: rawSource.locator,
-  });
-  if (!parsed.success) {
-    const issues = parsed.error.issues.map((issue) => ({
-      path: issue.path.map(String).join("."),
-      message: issue.message,
-    }));
-    throw new ManifestValidationError(
-      "Invalid source snapshot in manifest",
-      issues,
-    );
-  }
-  return parsed.data;
-}
-
-function buildRevision(options: {
-  entity: DomainEntityName;
-  recordId: string;
-  field: string;
-  value: unknown;
-  rawValue: string;
-  rawUnit?: string;
-  source: RevisionSource;
-  canonicalValue?: string;
-}): CreateRevisionRequest {
-  const {
-    entity,
-    recordId,
-    field,
-    value,
-    rawValue,
-    rawUnit,
-    source,
-    canonicalValue,
-  } = options;
-  const revisionId = deterministicUuid(
-    "revision",
-    `${source.id}|${entity}|${recordId}|${field}|${canonicalValue ?? canonicalJsonDumps(value)}|${rawValue}|${rawUnit ?? ""}`,
-  );
-  const payload: Record<string, unknown> = {
-    id: revisionId,
-    entity,
-    recordId,
-    field,
-    value,
-    rawValue,
-    source,
-  };
-  if (rawUnit !== undefined) {
-    payload.rawUnit = rawUnit;
-  }
-  const parsed = CreateRevisionRequest.safeParse(payload);
-  if (!parsed.success) {
-    const issues = parsed.error.issues.map((issue) => ({
-      path: issue.path.map(String).join("."),
-      message: issue.message,
-    }));
-    throw new RevisionValidationError(
-      `Generated revision ${entity}.${field} failed schema validation`,
-      issues,
-    );
-  }
-  return parsed.data;
-}
-
-function resolveClaimUnit(
-  rawUnit: string | undefined,
-  defaultUnit: string | undefined,
-): string | undefined {
-  const unit = rawUnit ?? defaultUnit;
-  if (unit === undefined) return undefined;
-  const trimmed = unit.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-}
+export {
+  buildArchitectureRevisions,
+  buildCpuRevisions,
+  buildHardwareDeviceRevisions,
+  buildHardwarePartnerVariantRevisions,
+  buildManufacturerRevisions,
+  buildMarketObservationRevisions,
+  buildMotherboardRevisions,
+  buildTechnologyRevisions,
+} from "./revision-catalog";
+export * from "./revision-types";
 
 function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
   const source = buildSource(manifest.source);
@@ -253,6 +165,54 @@ function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
       }),
     );
   }
+  if (manifest.hardware.displayName) {
+    revisions.push(
+      buildRevision({
+        entity: "hardware",
+        recordId: hardwareId,
+        field: "displayName",
+        value: manifest.hardware.displayName,
+        rawValue: manifest.hardware.displayName,
+        source,
+      }),
+    );
+  }
+  if (manifest.hardware.officialUrl) {
+    revisions.push(
+      buildRevision({
+        entity: "hardware",
+        recordId: hardwareId,
+        field: "officialUrl",
+        value: manifest.hardware.officialUrl,
+        rawValue: manifest.hardware.officialUrl,
+        source,
+      }),
+    );
+  }
+  if (manifest.hardware.launchPrice) {
+    revisions.push(
+      buildRevision({
+        entity: "hardware",
+        recordId: hardwareId,
+        field: "launchPrice",
+        value: manifest.hardware.launchPrice,
+        rawValue: manifest.hardware.launchPrice,
+        source,
+      }),
+    );
+  }
+  if (manifest.hardware.sortOrder !== undefined) {
+    revisions.push(
+      buildRevision({
+        entity: "hardware",
+        recordId: hardwareId,
+        field: "sortOrder",
+        value: manifest.hardware.sortOrder,
+        rawValue: String(manifest.hardware.sortOrder),
+        source,
+      }),
+    );
+  }
 
   const specs = manifest.gpuSpecs;
   const normalizedUnit = specs.memory.normalizedUnit ?? specs.memory.rawUnit;
@@ -332,6 +292,19 @@ function buildGpuBundle(manifest: GpuManifest): GpuManifestBundle {
         ...(rawUnit === undefined ? {} : { rawUnit }),
         source,
         canonicalValue: canonicalFloatJson(value),
+      }),
+    );
+  }
+
+  if (specs.cpuCoreBreakdown !== undefined) {
+    revisions.push(
+      buildRevision({
+        entity: "gpuSpecs",
+        recordId: hardwareId,
+        field: "cpuCoreBreakdown",
+        value: specs.cpuCoreBreakdown,
+        rawValue: specs.cpuCoreBreakdown,
+        source,
       }),
     );
   }
@@ -468,6 +441,67 @@ function buildModelBundle(manifest: AiModelManifest): ModelManifestBundle {
           value: contextTokens,
           rawValue: variant.contextTokens.rawValue,
           ...(rawUnit === undefined ? {} : { rawUnit }),
+          source,
+        }),
+      );
+    }
+
+    if (variant.releasedAt !== undefined) {
+      revisions.push(
+        buildRevision({
+          entity: "modelVariant",
+          recordId: variantId,
+          field: "releasedAt",
+          value: variant.releasedAt,
+          rawValue: variant.releasedAt,
+          source,
+        }),
+      );
+    }
+    if (variant.openSource !== undefined) {
+      revisions.push(
+        buildRevision({
+          entity: "modelVariant",
+          recordId: variantId,
+          field: "openSource",
+          value: variant.openSource,
+          rawValue: variant.openSource ? "true" : "false",
+          source,
+        }),
+      );
+    }
+    if (variant.architecture !== undefined) {
+      revisions.push(
+        buildRevision({
+          entity: "modelVariant",
+          recordId: variantId,
+          field: "architecture",
+          value: variant.architecture,
+          rawValue: variant.architecture,
+          source,
+        }),
+      );
+    }
+    if (variant.inputModalities !== undefined) {
+      revisions.push(
+        buildRevision({
+          entity: "modelVariant",
+          recordId: variantId,
+          field: "inputModalities",
+          value: variant.inputModalities,
+          rawValue: variant.inputModalities.join(", "),
+          source,
+        }),
+      );
+    }
+    if (variant.outputModalities !== undefined) {
+      revisions.push(
+        buildRevision({
+          entity: "modelVariant",
+          recordId: variantId,
+          field: "outputModalities",
+          value: variant.outputModalities,
+          rawValue: variant.outputModalities.join(", "),
           source,
         }),
       );
@@ -666,12 +700,42 @@ export function buildBenchmarkRevisions(
 }
 
 export function buildManifestRevisions(input: unknown): ManifestBundle {
-  const manifest = parseManifest(input);
-  if ("gpuSpecs" in manifest) {
-    return buildGpuBundle(manifest);
+  const manifest = parseManifest(input) as unknown as Record<string, unknown>;
+  if ("gpuSpecs" in manifest)
+    return buildGpuBundle(manifest as unknown as GpuManifest);
+  if ("cpuSpecs" in manifest)
+    return buildCpuBundle(manifest as unknown as CpuManifest);
+  if ("aiModel" in manifest)
+    return buildModelBundle(manifest as unknown as AiModelManifest);
+  if ("benchmark" in manifest) {
+    return buildBenchmarkBundle(manifest as unknown as BenchmarkManifest);
   }
-  if ("aiModel" in manifest) {
-    return buildModelBundle(manifest);
+  if ("hardwarePartnerVariant" in manifest) {
+    return buildHardwarePartnerVariantBundle(
+      manifest as unknown as HardwarePartnerVariantManifest,
+    );
   }
-  return buildBenchmarkBundle(manifest);
+  if ("technology" in manifest) {
+    return buildTechnologyBundle(manifest as unknown as TechnologyManifest);
+  }
+  if ("marketObservation" in manifest) {
+    return buildMarketObservationBundle(
+      manifest as unknown as MarketObservationManifest,
+    );
+  }
+  if ("motherboardSpecs" in manifest) {
+    return buildMotherboardBundle(manifest as unknown as MotherboardManifest);
+  }
+  if ("hardwareDevices" in manifest) {
+    return buildHardwareDeviceBundle(
+      manifest as unknown as HardwareDeviceManifest,
+    );
+  }
+  if ("manufacturer" in manifest) {
+    return buildManufacturerBundle(manifest as unknown as ManufacturerManifest);
+  }
+  if ("architecture" in manifest) {
+    return buildArchitectureBundle(manifest as unknown as ArchitectureManifest);
+  }
+  throw new RevisionValidationError("Unsupported manifest kind");
 }

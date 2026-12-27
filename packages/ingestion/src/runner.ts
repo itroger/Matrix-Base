@@ -3,30 +3,44 @@ import { type SubmitOptions, submitRevisions } from "./client";
 import { ConfigurationError, ManifestReadError } from "./errors";
 import { parseManifestJson } from "./manifests";
 import {
-  type BenchmarkBundleIds,
   buildManifestRevisions,
-  type GpuBundleIds,
   type ManifestBundle,
-  type ModelBundleIds,
+  type ManifestBundleKind,
 } from "./revisions";
 
-export type ManifestKind = "gpu" | "model" | "benchmark";
+export type ManifestKind = ManifestBundleKind;
 
-export interface IngestionSubmission<K extends ManifestKind, Ids> {
+export interface IngestionSubmission<K extends string, Ids> {
   kind: K;
   ids: Ids;
   submittedCount: number;
   revisionIds: string[];
 }
 
-export type GpuIngestionResult = IngestionSubmission<"gpu", GpuBundleIds>;
-export type ModelIngestionResult = IngestionSubmission<"model", ModelBundleIds>;
-export type BenchmarkIngestionResult = IngestionSubmission<
-  "benchmark",
-  BenchmarkBundleIds
+export type ManifestIngestionResult = {
+  [K in ManifestKind]: IngestionSubmission<
+    K,
+    Extract<ManifestBundle, { kind: K }>["ids"]
+  >;
+}[ManifestKind];
+
+export type GpuIngestionResult = Extract<
+  ManifestIngestionResult,
+  { kind: "gpu" }
 >;
-export type IngestionResult =
-  GpuIngestionResult | ModelIngestionResult | BenchmarkIngestionResult;
+export type CpuIngestionResult = Extract<
+  ManifestIngestionResult,
+  { kind: "cpu" }
+>;
+export type ModelIngestionResult = Extract<
+  ManifestIngestionResult,
+  { kind: "model" }
+>;
+export type BenchmarkIngestionResult = Extract<
+  ManifestIngestionResult,
+  { kind: "benchmark" }
+>;
+export type IngestionResult = ManifestIngestionResult;
 
 export interface RunIngestionOptions {
   manifestPaths: readonly string[];
@@ -61,7 +75,7 @@ export async function submitBundle<B extends ManifestBundle>(
     ids: bundle.ids,
     submittedCount: created.length,
     revisionIds: created.map((revision) => revision.id),
-  } as IngestionSubmission<B["kind"], B["ids"]>;
+  };
 }
 
 /**
@@ -105,13 +119,9 @@ export async function runIngestion(
   };
   const results: IngestionResult[] = [];
   for (const bundle of bundles) {
-    if (bundle.kind === "gpu") {
-      results.push(await submitBundle(bundle, submitOptions));
-    } else if (bundle.kind === "model") {
-      results.push(await submitBundle(bundle, submitOptions));
-    } else {
-      results.push(await submitBundle(bundle, submitOptions));
-    }
+    results.push(
+      (await submitBundle(bundle, submitOptions)) as IngestionResult,
+    );
   }
   return { dryRun: false, results };
 }

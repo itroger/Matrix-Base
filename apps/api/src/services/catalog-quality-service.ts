@@ -208,9 +208,10 @@ export function createCatalogQualityService(
       if (allProvenance) recordsWithFullProvenance += 1;
     }
 
-    const [gpus, models, benchmarks, technologies, observations] =
+    const [gpus, motherboards, models, benchmarks, technologies, observations] =
       await Promise.all([
         catalog.listCatalogGpus(),
+        catalog.listCatalogMotherboards(),
         catalog.listCatalogModels(),
         catalog.listCatalogBenchmarks(),
         catalog.listCatalogTechnologies(),
@@ -279,6 +280,55 @@ export function createCatalogQualityService(
           optional: true,
           present: specs.shaderCores !== undefined,
         },
+        {
+          field: "cpuCoreBreakdown",
+          optional: true,
+          present: specs.cpuCoreBreakdown !== undefined,
+        },
+      ]);
+    }
+
+    for (const { hardware, specs } of motherboards) {
+      addRecord("hardware", hardware.id, [
+        { field: "name", optional: false, present: Boolean(hardware.name) },
+        { field: "slug", optional: false, present: Boolean(hardware.slug) },
+        {
+          field: "manufacturerId",
+          optional: false,
+          present: Boolean(hardware.manufacturerId),
+        },
+        { field: "kind", optional: false, present: Boolean(hardware.kind) },
+        {
+          field: "releasedOn",
+          optional: true,
+          present: hardware.releasedOn !== undefined,
+        },
+      ]);
+      addRecord("motherboardSpecs", hardware.id, [
+        {
+          field: "platform",
+          optional: false,
+          present: Boolean(specs.platform),
+        },
+        { field: "series", optional: false, present: Boolean(specs.series) },
+        { field: "chipset", optional: false, present: Boolean(specs.chipset) },
+        { field: "socket", optional: false, present: Boolean(specs.socket) },
+        {
+          field: "formFactor",
+          optional: false,
+          present: Boolean(specs.formFactor),
+        },
+        { field: "memory", optional: false, present: Boolean(specs.memory) },
+        {
+          field: "m2Slots",
+          optional: false,
+          present: specs.m2Slots !== undefined,
+        },
+        {
+          field: "networking",
+          optional: false,
+          present: Boolean(specs.networking),
+        },
       ]);
     }
 
@@ -315,6 +365,31 @@ export function createCatalogQualityService(
             field: "contextTokens",
             optional: true,
             present: variant.contextTokens !== undefined,
+          },
+          {
+            field: "releasedAt",
+            optional: true,
+            present: variant.releasedAt !== undefined,
+          },
+          {
+            field: "openSource",
+            optional: true,
+            present: variant.openSource !== undefined,
+          },
+          {
+            field: "architecture",
+            optional: true,
+            present: variant.architecture !== undefined,
+          },
+          {
+            field: "inputModalities",
+            optional: true,
+            present: variant.inputModalities !== undefined,
+          },
+          {
+            field: "outputModalities",
+            optional: true,
+            present: variant.outputModalities !== undefined,
           },
         ]);
       }
@@ -488,6 +563,7 @@ export function createCatalogQualityService(
     const freshnessResult = await db.execute(sql`
       SELECT 'hardware' AS entity, max(updated_at) AS latest FROM hardware
       UNION ALL SELECT 'gpuSpecs', max(updated_at) FROM gpu_specs
+      UNION ALL SELECT 'motherboardSpecs', max(updated_at) FROM motherboard_specs
       UNION ALL SELECT 'aiModel', max(updated_at) FROM ai_models
       UNION ALL SELECT 'modelVariant', max(updated_at) FROM model_variants
       UNION ALL SELECT 'benchmark', max(updated_at) FROM benchmarks
@@ -505,6 +581,7 @@ export function createCatalogQualityService(
 
     const expectedDocuments = buildSearchDocuments({
       gpus,
+      motherboards,
       models,
       technologies,
       marketObservations: observations,
@@ -608,6 +685,7 @@ export function createCatalogQualityService(
       generatedAt: new Date().toISOString(),
       published: {
         gpus: gpus.length,
+        motherboards: motherboards.length,
         aiModels: models.length,
         modelVariants: models.reduce(
           (sum, item) => sum + item.variants.length,

@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870-i-gaming-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ROG STRIX X870-I GAMING WIFI",
+    "slug": "rog-strix-x870-i-gaming-wifi",
+    "displayName": "ROG STRIX X870-I GAMING WIFI",
+    "officialUrl": "https://rog.asus.com/motherboards/rog-strix/rog-strix-x870-i-gaming-wifi/",
+    "sortOrder": 35
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ROG",
+    "chipset": "X870",
+    "socket": "AM5",
+    "formFactor": "Mini-ITX",
+    "memory": "2× DDR5, up to 128 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

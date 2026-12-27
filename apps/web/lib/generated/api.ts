@@ -20,6 +20,8 @@ import type {
   CatalogMarketObservationListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
+  CatalogMotherboardItem,
+  CatalogMotherboardListResponse,
   CatalogQualityReport,
   CatalogTechnologyItem,
   CatalogTechnologyListResponse,
@@ -949,6 +951,45 @@ export const getApiV1CatalogCpus = async (
     ...options,
     method: "GET",
   });
+};
+
+export const getGetApiV1CatalogMotherboardsUrl = () => {
+  return `/api/v1/catalog/motherboards`;
+};
+
+/**
+ * @summary List published motherboards
+ */
+export const getApiV1CatalogMotherboards = async (
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CatalogMotherboardListResponse> => {
+  return apiClient<CatalogMotherboardListResponse>(
+    getGetApiV1CatalogMotherboardsUrl(),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getGetApiV1CatalogMotherboardsSlugUrl = (slug: string) => {
+  return `/api/v1/catalog/motherboards/${slug}`;
+};
+
+/**
+ * @summary Get a published motherboard by slug with verified field provenance
+ */
+export const getApiV1CatalogMotherboardsSlug = async (
+  slug: string,
+  options?: Parameters<typeof apiClient>[1],
+): Promise<CatalogMotherboardItem> => {
+  return apiClient<CatalogMotherboardItem>(
+    getGetApiV1CatalogMotherboardsSlugUrl(slug),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
 };
 
 export const getGetApiV1CatalogModelsUrl = () => {

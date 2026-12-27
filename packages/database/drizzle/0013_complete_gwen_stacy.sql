@@ -1,0 +1,2 @@
+ALTER TABLE "motherboard_specs" ALTER COLUMN "hardware_kind" SET DEFAULT 'motherboard';--> statement-breakpoint
+ALTER TABLE "motherboard_specs" ADD CONSTRAINT "motherboard_specs_hardware_kind_is_motherboard" CHECK ("motherboard_specs"."hardware_kind" = 'motherboard');

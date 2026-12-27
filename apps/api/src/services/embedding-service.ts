@@ -128,6 +128,11 @@ export function createEmbeddingProviderFromEnv(
 ): EmbeddingProvider {
   const choice = (env.EMBEDDING_PROVIDER ?? "local").trim().toLowerCase();
   if (choice === "local") {
+    if (env.NODE_ENV === "production") {
+      throw new Error(
+        "EMBEDDING_PROVIDER=matrix-agent is required in production; offline hashing is development/test only",
+      );
+    }
     return createLocalHashEmbeddingProvider();
   }
   if (choice === "matrix-agent") {

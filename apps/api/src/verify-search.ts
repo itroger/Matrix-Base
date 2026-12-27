@@ -8,6 +8,7 @@ import {
   hardware,
   inArray,
   manufacturers,
+  motherboardSpecs,
 } from "@matrix-base/database";
 import { SearchResponse } from "@matrix-base/schemas";
 import { createApp } from "./app";
@@ -75,6 +76,9 @@ const sourceId = crypto.randomUUID();
 const suffix = manufacturerId.slice(0, 8);
 const gpuSlug = `verify-search-gpu-${suffix}`;
 const gpuName = `Verify Search GPU ${suffix}`;
+const motherboardId = crypto.randomUUID();
+const motherboardSlug = `verify-search-board-${suffix}`;
+const motherboardName = `Verify Search Board ${suffix}`;
 const createdRevisionIds: string[] = [];
 
 const source = {
@@ -261,6 +265,87 @@ try {
   );
   assert.match(updatedHit.summary, /455 W board power/);
 
+  // Publishing a motherboard incrementally upserts its search document.
+  await verifyAndPublish("hardware", motherboardId, [
+    ["name", motherboardName, motherboardName],
+    ["slug", motherboardSlug, motherboardSlug],
+    ["manufacturerId", manufacturerId, manufacturerId],
+    ["kind", "motherboard", "motherboard"],
+  ]);
+  const boardSpecRevisions = await verifyAndPublish(
+    "motherboardSpecs",
+    motherboardId,
+    [
+      ["platform", "Intel", "Intel"],
+      ["series", "ROG", "ROG"],
+      ["chipset", "Z890", "Z890"],
+      ["socket", "LGA 1851", "LGA 1851"],
+      ["formFactor", "ATX", "ATX"],
+      ["memory", "4x DDR5", "4x DDR5"],
+      ["m2Slots", 4, "4"],
+      ["networking", "2.5GbE + Wi-Fi 7", "2.5GbE + Wi-Fi 7"],
+    ],
+  );
+  const boardHit = await search(`q=${encodeURIComponent(motherboardSlug)}`);
+  const motherboardFound = boardHit.items.find(
+    (item) => item.recordId === motherboardId && item.type === "hardware",
+  );
+  assert.ok(
+    motherboardFound,
+    "Expected incremental motherboard publish to index its document",
+  );
+  assert.equal(
+    motherboardFound.href,
+    `/hardware/motherboards/${motherboardSlug}`,
+  );
+  assert.match(motherboardFound.summary, /2\.5GbE \+ Wi-Fi 7/);
+
+  const networkingRevisionId = boardSpecRevisions.at(-1);
+  assert.ok(networkingRevisionId);
+  const updatedNetworking = await submitField(
+    "motherboardSpecs",
+    motherboardId,
+    "networking",
+    "5GbE + Wi-Fi 7",
+    "5GbE + Wi-Fi 7",
+    { supersedesId: networkingRevisionId },
+  );
+  const verifyNetworking = await app.request(
+    `/api/v1/revisions/${updatedNetworking}/review`,
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${reviewerToken}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ decision: "verify" }),
+    },
+  );
+  assert.equal(verifyNetworking.status, 200);
+  const republishBoard = await app.request("/api/v1/publish", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${reviewerToken}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      entity: "motherboardSpecs",
+      recordId: motherboardId,
+    }),
+  });
+  assert.equal(republishBoard.status, 200);
+  const updatedBoardHit = await search(
+    `q=${encodeURIComponent(motherboardSlug)}`,
+  );
+  const updatedMotherboard = updatedBoardHit.items.find(
+    (item) => item.recordId === motherboardId,
+  );
+  assert.ok(
+    updatedMotherboard,
+    "Expected motherboard spec update to keep document searchable",
+  );
+  assert.match(updatedMotherboard.summary, /5GbE \+ Wi-Fi 7/);
+
   // Hot catalog reads populate Valkey and are invalidated by publication.
   if (cache) {
     await app.request("/api/v1/catalog/gpus");
@@ -316,9 +401,14 @@ try {
   );
 } finally {
   await database.db
+    .delete(motherboardSpecs)
+    .where(inArray(motherboardSpecs.hardwareId, [motherboardId]));
+  await database.db
     .delete(gpuSpecs)
     .where(inArray(gpuSpecs.hardwareId, [gpuId]));
-  await database.db.delete(hardware).where(inArray(hardware.id, [gpuId]));
+  await database.db
+    .delete(hardware)
+    .where(inArray(hardware.id, [gpuId, motherboardId]));
   await database.db
     .delete(architectures)
     .where(inArray(architectures.id, [architectureId]));

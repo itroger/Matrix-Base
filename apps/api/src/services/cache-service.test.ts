@@ -88,6 +88,12 @@ function makeInner() {
     async listCatalogCpus() {
       return [];
     },
+    async listCatalogMotherboards() {
+      return [];
+    },
+    async getCatalogMotherboardBySlug() {
+      throw new Error("not expected");
+    },
     async listCatalogModels() {
       return [];
     },

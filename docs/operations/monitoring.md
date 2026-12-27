@@ -63,7 +63,7 @@ The worker logs startup status and schedule configuration.
 ## Verification commands
 
 ```sh
-bun run observability:verify
-bun run status:verify
-bun run data:audit -- --strict
+bun run verify observability
+bun run verify status
+bun run verify data -- --strict
 ```

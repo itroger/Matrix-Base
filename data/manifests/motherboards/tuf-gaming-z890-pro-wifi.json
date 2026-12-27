@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-z890-pro-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "TUF GAMING Z890-PRO WIFI",
+    "slug": "tuf-gaming-z890-pro-wifi",
+    "displayName": "TUF GAMING Z890-PRO WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-z890-pro-wifi/",
+    "sortOrder": 9
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "TUF GAMING",
+    "chipset": "Z890",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 4,
+    "networking": "2.5GbE + Wi-Fi 7"
+  }
+}

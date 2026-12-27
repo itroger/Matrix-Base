@@ -64,6 +64,7 @@ export const GpuSpecsManifestSchema = z.strictObject({
   aiTops: rawClaim.optional(),
   rayTracingCores: rawClaim.optional(),
   cpuCores: rawClaim.optional(),
+  cpuCoreBreakdown: nonEmpty.optional(),
   fp4DensePflops: rawClaim.optional(),
 });
 
@@ -84,9 +85,15 @@ export const GpuManifestSchema = z.strictObject({
     name: nonEmpty,
     slug,
     releasedOn: isoDate.optional(),
+    displayName: nonEmpty.optional(),
+    officialUrl: httpUrl.optional(),
+    launchPrice: nonEmpty.optional(),
+    sortOrder: z.int().optional(),
   }),
   gpuSpecs: GpuSpecsManifestSchema,
 });
+
+const modality = z.enum(["text", "image", "audio", "video", "3d"]);
 
 export const ModelVariantManifestSchema = z.strictObject({
   id: optionalId,
@@ -95,6 +102,11 @@ export const ModelVariantManifestSchema = z.strictObject({
   parameters: normalizedClaim.optional(),
   precision: precisionClaim.optional(),
   contextTokens: normalizedClaim.optional(),
+  releasedAt: isoDate.optional(),
+  openSource: z.boolean().optional(),
+  architecture: z.enum(["MoE", "Dense"]).optional(),
+  inputModalities: z.array(modality).min(1).optional(),
+  outputModalities: z.array(modality).min(1).optional(),
 });
 
 export const AiModelManifestSchema = z
@@ -231,6 +243,193 @@ export const BenchmarkManifestSchema = z
     });
   });
 
+const hardwareReference = z.strictObject({
+  id: optionalId,
+  name: nonEmpty,
+  slug,
+  releasedOn: isoDate.optional(),
+  displayName: nonEmpty.optional(),
+  officialUrl: httpUrl.optional(),
+  launchPrice: nonEmpty.optional(),
+  sortOrder: z.int().optional(),
+});
+
+const manufacturerReference = z.strictObject({
+  id: optionalId,
+  name: nonEmpty,
+  slug,
+});
+
+const architectureReference = z.strictObject({
+  id: optionalId,
+  name: nonEmpty,
+  slug,
+});
+
+export const ManufacturerManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  manufacturer: manufacturerReference,
+});
+
+export const ArchitectureManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  manufacturerSlug: slug.optional(),
+  manufacturerId: uuid.optional(),
+  architecture: architectureReference,
+});
+
+export const CpuSpecsManifestSchema = z.strictObject({
+  series: nonEmpty,
+  socket: nonEmpty,
+  processNode: nonEmpty,
+  memorySupport: nonEmpty,
+  totalCores: rawClaim,
+  pCores: rawClaim,
+  eCores: rawClaim,
+  threads: rawClaim,
+  baseClockGhz: rawClaim,
+  maxTurboGhz: rawClaim,
+  l3CacheMb: rawClaim,
+  integratedGpu: nonEmpty.optional(),
+  npuTops: rawClaim,
+  basePowerW: rawClaim,
+  maxTurboPowerW: rawClaim,
+  launchPriceUsd: rawClaim.optional(),
+});
+
+export const CpuManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  manufacturer: manufacturerReference,
+  architecture: architectureReference,
+  hardware: hardwareReference,
+  cpuSpecs: CpuSpecsManifestSchema,
+});
+
+export const HardwarePartnerVariantManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    hardwareSlug: slug.optional(),
+    hardwareId: uuid.optional(),
+    hardwarePartnerVariant: z.strictObject({
+      id: optionalId,
+      brand: nonEmpty,
+      slug,
+      series: nonEmpty,
+      chineseName: nonEmpty.optional(),
+      productName: nonEmpty,
+      dimensions: nonEmpty,
+      slotWidth: z.number().positive(),
+      fanCount: z.int().nonnegative(),
+      interfaces: nonEmpty,
+      url: httpUrl,
+      sortOrder: z.int().optional(),
+    }),
+  })
+  .superRefine((manifest, ctx) => {
+    const hasSlug = manifest.hardwareSlug !== undefined;
+    const hasId = manifest.hardwareId !== undefined;
+    if (!hasSlug && !hasId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["hardwareSlug"],
+        message: "hardwareSlug or hardwareId is required",
+      });
+    } else if (hasSlug && hasId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["hardwareId"],
+        message: "Provide either hardwareSlug or hardwareId, not both",
+      });
+    }
+  });
+
+export const TechnologyManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  technology: z.strictObject({
+    id: optionalId,
+    name: nonEmpty,
+    slug,
+    category: nonEmpty,
+    summary: nonEmpty,
+  }),
+});
+
+export const MarketObservationManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  marketObservation: z.strictObject({
+    id: optionalId,
+    title: nonEmpty,
+    slug,
+    topic: nonEmpty,
+    summary: nonEmpty,
+    body: z.string().trim().min(1).max(50_000),
+    analyst: nonEmpty,
+    observedOn: isoDate,
+  }),
+});
+
+export const MotherboardManifestSchema = z.strictObject({
+  source: ManifestSourceSchema,
+  manufacturer: manufacturerReference,
+  hardware: hardwareReference,
+  motherboardSpecs: z.strictObject({
+    platform: z.enum(["Intel", "AMD"]),
+    series: nonEmpty,
+    chipset: nonEmpty,
+    socket: nonEmpty,
+    formFactor: nonEmpty,
+    memory: nonEmpty,
+    m2Slots: z.int().positive(),
+    networking: nonEmpty,
+  }),
+});
+
+export const HardwareDeviceManifestSchema = z
+  .strictObject({
+    source: ManifestSourceSchema,
+    hardwareSlug: slug.optional(),
+    hardwareId: uuid.optional(),
+    hardwareDevices: z
+      .array(
+        z.strictObject({
+          id: optionalId,
+          name: nonEmpty,
+          slug,
+          category: nonEmpty,
+          sortOrder: z.int().optional(),
+        }),
+      )
+      .min(1),
+  })
+  .superRefine((manifest, ctx) => {
+    const hasSlug = manifest.hardwareSlug !== undefined;
+    const hasId = manifest.hardwareId !== undefined;
+    if (!hasSlug && !hasId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["hardwareSlug"],
+        message: "hardwareSlug or hardwareId is required",
+      });
+    } else if (hasSlug && hasId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["hardwareId"],
+        message: "Provide either hardwareSlug or hardwareId, not both",
+      });
+    }
+    const seen = new Set<string>();
+    manifest.hardwareDevices.forEach((device, index) => {
+      if (seen.has(device.slug)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["hardwareDevices", index, "slug"],
+          message: `Duplicate hardware device slug: ${device.slug}`,
+        });
+      }
+      seen.add(device.slug);
+    });
+  });
+
 export type ManifestSource = z.infer<typeof ManifestSourceSchema>;
 export type GpuSpecsManifest = z.infer<typeof GpuSpecsManifestSchema>;
 export type GpuManifest = z.infer<typeof GpuManifestSchema>;
@@ -241,7 +440,33 @@ export type BenchmarkResultManifest = z.infer<
   typeof BenchmarkResultManifestSchema
 >;
 export type BenchmarkManifest = z.infer<typeof BenchmarkManifestSchema>;
-export type Manifest = GpuManifest | AiModelManifest | BenchmarkManifest;
+export type ManufacturerManifest = z.infer<typeof ManufacturerManifestSchema>;
+export type ArchitectureManifest = z.infer<typeof ArchitectureManifestSchema>;
+export type CpuSpecsManifest = z.infer<typeof CpuSpecsManifestSchema>;
+export type CpuManifest = z.infer<typeof CpuManifestSchema>;
+export type HardwarePartnerVariantManifest = z.infer<
+  typeof HardwarePartnerVariantManifestSchema
+>;
+export type TechnologyManifest = z.infer<typeof TechnologyManifestSchema>;
+export type MarketObservationManifest = z.infer<
+  typeof MarketObservationManifestSchema
+>;
+export type MotherboardManifest = z.infer<typeof MotherboardManifestSchema>;
+export type HardwareDeviceManifest = z.infer<
+  typeof HardwareDeviceManifestSchema
+>;
+export type Manifest =
+  | GpuManifest
+  | CpuManifest
+  | AiModelManifest
+  | BenchmarkManifest
+  | ManufacturerManifest
+  | ArchitectureManifest
+  | HardwarePartnerVariantManifest
+  | TechnologyManifest
+  | MarketObservationManifest
+  | MotherboardManifest
+  | HardwareDeviceManifest;
 
 function toIssues(
   issues: readonly { path: PropertyKey[]; message: string }[],
@@ -283,30 +508,110 @@ export function parseBenchmarkManifest(input: unknown): BenchmarkManifest {
   return parseWithSchema(BenchmarkManifestSchema, input, "benchmark");
 }
 
+export function parseManufacturerManifest(
+  input: unknown,
+): ManufacturerManifest {
+  return parseWithSchema(ManufacturerManifestSchema, input, "manufacturer");
+}
+
+export function parseArchitectureManifest(
+  input: unknown,
+): ArchitectureManifest {
+  return parseWithSchema(ArchitectureManifestSchema, input, "architecture");
+}
+
+export function parseCpuManifest(input: unknown): CpuManifest {
+  return parseWithSchema(CpuManifestSchema, input, "CPU");
+}
+
+export function parseHardwarePartnerVariantManifest(
+  input: unknown,
+): HardwarePartnerVariantManifest {
+  return parseWithSchema(
+    HardwarePartnerVariantManifestSchema,
+    input,
+    "hardware partner variant",
+  );
+}
+
+export function parseTechnologyManifest(input: unknown): TechnologyManifest {
+  return parseWithSchema(TechnologyManifestSchema, input, "technology");
+}
+
+export function parseMarketObservationManifest(
+  input: unknown,
+): MarketObservationManifest {
+  return parseWithSchema(
+    MarketObservationManifestSchema,
+    input,
+    "market observation",
+  );
+}
+
+export function parseMotherboardManifest(input: unknown): MotherboardManifest {
+  return parseWithSchema(MotherboardManifestSchema, input, "motherboard");
+}
+
+export function parseHardwareDeviceManifest(
+  input: unknown,
+): HardwareDeviceManifest {
+  return parseWithSchema(
+    HardwareDeviceManifestSchema,
+    input,
+    "hardware device",
+  );
+}
+
+const UNIQUE_MANIFEST_MARKERS: ReadonlyArray<
+  [string, (input: unknown) => Manifest]
+> = [
+  ["gpuSpecs", parseGpuManifest],
+  ["cpuSpecs", parseCpuManifest],
+  ["aiModel", parseAiModelManifest],
+  ["benchmark", parseBenchmarkManifest],
+  ["hardwarePartnerVariant", parseHardwarePartnerVariantManifest],
+  ["technology", parseTechnologyManifest],
+  ["marketObservation", parseMarketObservationManifest],
+  ["motherboardSpecs", parseMotherboardManifest],
+  ["hardwareDevices", parseHardwareDeviceManifest],
+];
+
+const FALLBACK_MANIFEST_MARKERS: ReadonlyArray<
+  [string, (input: unknown) => Manifest]
+> = [
+  ["manufacturer", parseManufacturerManifest],
+  ["architecture", parseArchitectureManifest],
+];
+
+const ALL_MANIFEST_MARKER_KEYS = [
+  ...UNIQUE_MANIFEST_MARKERS.map(([key]) => key),
+  ...FALLBACK_MANIFEST_MARKERS.map(([key]) => key),
+];
+
 export function parseManifest(input: unknown): Manifest {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new ManifestValidationError(
-      "Unsupported manifest format: expected a JSON object with one of 'gpuSpecs', 'aiModel', or 'benchmark'",
+      `Unsupported manifest format: expected a JSON object with one of ${ALL_MANIFEST_MARKER_KEYS.map((key) => `'${key}'`).join(", ")}`,
     );
   }
   const record = input as Record<string, unknown>;
-  const matches = [
-    Object.hasOwn(record, "gpuSpecs") ? "gpu" : null,
-    Object.hasOwn(record, "aiModel") ? "model" : null,
-    Object.hasOwn(record, "benchmark") ? "benchmark" : null,
-  ].filter((value): value is "gpu" | "model" | "benchmark" => value !== null);
-  if (matches.length !== 1) {
+  const uniqueMatches = UNIQUE_MANIFEST_MARKERS.filter(([key]) =>
+    Object.hasOwn(record, key),
+  );
+  if (uniqueMatches.length > 1) {
     throw new ManifestValidationError(
-      "Unsupported manifest format: expected exactly one of 'gpuSpecs', 'aiModel', or 'benchmark'",
+      "Unsupported manifest format: multiple manifest payloads found",
     );
   }
-  const kind = matches[0];
-  if (kind === "gpu") return parseGpuManifest(input);
-  if (kind === "model") return parseAiModelManifest(input);
-  if (kind === "benchmark") return parseBenchmarkManifest(input);
-  throw new ManifestValidationError(
-    "Unsupported manifest format: expected exactly one of 'gpuSpecs', 'aiModel', or 'benchmark'",
-  );
+  const match =
+    uniqueMatches[0] ??
+    FALLBACK_MANIFEST_MARKERS.find(([key]) => Object.hasOwn(record, key));
+  if (!match) {
+    throw new ManifestValidationError(
+      `Unsupported manifest format: expected exactly one of ${ALL_MANIFEST_MARKER_KEYS.map((key) => `'${key}'`).join(", ")}`,
+    );
+  }
+  return match[1](input);
 }
 
 export function parseManifestJson(text: string, label = "manifest"): Manifest {

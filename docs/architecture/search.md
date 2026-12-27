@@ -7,8 +7,8 @@ Matrix-Base provides keyword search, semantic search, and grounded RAG retrieval
 - Engine: Meilisearch (`MEILI_URL`, `MEILI_MASTER_KEY`, optional `MEILI_INDEX`).
 - Source: `buildSearchDocuments` in `apps/api/src/services/search-service.ts` derives
   searchable documents from published records:
-  - `hardware` — title, manufacturer/architecture subtitle, memory/bandwidth/power
-    summary, keywords;
+  - `hardware` — GPUs/motherboards: title, manufacturer/architecture or
+    series/chipset subtitle, memory/bandwidth/power or platform/spec summary, keywords;
   - `aiModel` — model title/developer and variant metadata;
   - `technology` — name, category, summary;
   - `marketObservation` — title, topic, summary, body.
@@ -49,10 +49,10 @@ missing citations produce `AI_CITATIONS_INVALID` and no answer is published.
 
 ## Verification
 
-- `bun run search:verify` — Meilisearch index sync, cache integration, publication sync.
-- `bun run semantic:verify` — pgvector indexing, semantic search, assistant citation
+- `bun run verify search` — Meilisearch index sync, cache integration, publication sync.
+- `bun run verify semantic` — pgvector indexing, semantic search, assistant citation
   validation, fail-closed behavior, and provider mismatch protection.
-- `bun run data:audit -- --strict` — verifies Meilisearch and pgvector indexes are in
+- `bun run verify data -- --strict` — verifies Meilisearch and pgvector indexes are in
   sync with published records and the configured embedding provider.
 - `bun run ai:evaluate` — evaluates bilingual keyword/semantic recall and live assistant
   accuracy against `apps/api/src/fixtures/ai-golden.json`.

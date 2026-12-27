@@ -12,6 +12,9 @@ import {
   AssistantStreamDeltaEvent as AssistantStreamDeltaEventSchema,
   type AssistantStreamFailedEvent,
   AssistantStreamFailedEvent as AssistantStreamFailedEventSchema,
+  type SseFrame,
+  SseParserError,
+  SseStreamDecoder,
 } from "@matrix-base/schemas";
 
 export class AssistantStreamError extends Error {
@@ -207,7 +210,9 @@ export async function streamAssistantAnswer(
   }
 
   const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8");
+  const decoder = new SseStreamDecoder({
+    maxBufferChars: MAX_SSE_BUFFER_CHARS,
+  });
   const onAbort = () => {
     void reader.cancel().catch(() => undefined);
   };
@@ -218,45 +223,35 @@ export async function streamAssistantAnswer(
   }
   signal?.addEventListener("abort", onAbort, { once: true });
 
-  let buffer = "";
-  let currentEvent = "message";
-  let dataLines: string[] = [];
-  let frameDataChars = 0;
   let sawTerminal = false;
   let streamDone = false;
 
-  const assertBufferWithinLimit = (length: number) => {
-    if (length > MAX_SSE_BUFFER_CHARS) {
-      throw new AssistantStreamError(
+  const mapParserError = (error: unknown): unknown => {
+    if (error instanceof SseParserError) {
+      return new AssistantStreamError(
         "SSE frame exceeded maximum buffer size",
         502,
         "INVALID_RESPONSE",
         true,
       );
     }
+    return error;
   };
 
-  const flushFrame = () => {
-    if (dataLines.length === 0) {
-      currentEvent = "message";
-      frameDataChars = 0;
-      return;
+  const handleFrames = (frames: SseFrame[]) => {
+    for (const frame of frames) {
+      const parsed = parseEventFrame(frame.event, frame.data);
+      if (!parsed) continue;
+      if (
+        parsed.event === "response.completed" ||
+        parsed.event === "response.failed" ||
+        parsed.event === "response.cancelled"
+      ) {
+        sawTerminal = true;
+      }
+      onEvent(parsed);
+      if (sawTerminal) return;
     }
-    const eventName = currentEvent;
-    const rawData = dataLines.join("\n");
-    currentEvent = "message";
-    dataLines = [];
-    frameDataChars = 0;
-    const parsed = parseEventFrame(eventName, rawData);
-    if (!parsed) return;
-    if (
-      parsed.event === "response.completed" ||
-      parsed.event === "response.failed" ||
-      parsed.event === "response.cancelled"
-    ) {
-      sawTerminal = true;
-    }
-    onEvent(parsed);
   };
 
   try {
@@ -280,59 +275,25 @@ export async function streamAssistantAnswer(
 
       if (chunk.done) {
         streamDone = true;
-        buffer += decoder.decode();
-        assertBufferWithinLimit(buffer.length);
+        let frames: SseFrame[];
+        try {
+          frames = decoder.finish();
+        } catch (error) {
+          throw mapParserError(error);
+        }
+        handleFrames(frames);
         break;
       }
 
-      buffer += decoder.decode(chunk.value, { stream: true });
-      assertBufferWithinLimit(buffer.length);
-      while (true) {
-        const newlineIdx = buffer.indexOf("\n");
-        if (newlineIdx === -1) break;
-        let line = buffer.slice(0, newlineIdx);
-        buffer = buffer.slice(newlineIdx + 1);
-        if (line.endsWith("\r")) {
-          line = line.slice(0, -1);
-        }
-        if (line === "") {
-          flushFrame();
-          if (sawTerminal) return;
-          continue;
-        }
-        if (line.startsWith(":")) continue;
-        const colonIdx = line.indexOf(":");
-        const field = colonIdx === -1 ? line : line.slice(0, colonIdx);
-        let value = colonIdx === -1 ? "" : line.slice(colonIdx + 1);
-        if (value.startsWith(" ")) value = value.slice(1);
-        if (field === "event") {
-          currentEvent = value || "message";
-        } else if (field === "data") {
-          frameDataChars += value.length;
-          assertBufferWithinLimit(frameDataChars);
-          dataLines.push(value);
-        }
+      let frames: SseFrame[];
+      try {
+        frames = decoder.push(chunk.value);
+      } catch (error) {
+        throw mapParserError(error);
       }
+      handleFrames(frames);
+      if (sawTerminal) return;
     }
-
-    if (buffer.length > 0) {
-      let trailing = buffer;
-      if (trailing.endsWith("\r")) trailing = trailing.slice(0, -1);
-      if (trailing && !trailing.startsWith(":")) {
-        const colonIdx = trailing.indexOf(":");
-        const field = colonIdx === -1 ? trailing : trailing.slice(0, colonIdx);
-        let value = colonIdx === -1 ? "" : trailing.slice(colonIdx + 1);
-        if (value.startsWith(" ")) value = value.slice(1);
-        if (field === "event") {
-          currentEvent = value || "message";
-        } else if (field === "data") {
-          frameDataChars += value.length;
-          assertBufferWithinLimit(frameDataChars);
-          dataLines.push(value);
-        }
-      }
-    }
-    flushFrame();
 
     if (!sawTerminal && !signal?.aborted) {
       throw new AssistantStreamError(

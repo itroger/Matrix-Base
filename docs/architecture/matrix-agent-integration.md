@@ -53,10 +53,10 @@ gateway service, not a personal Matrix-Agent subscription token.
 
 ## Verification
 
-- `bun run gateway:verify -- --cross-repo` — starts Matrix-Agent's contract harness from
+- `bun run verify gateway -- --cross-repo` — starts Matrix-Agent's contract harness from
   a sibling checkout (`../Matrix-Agent`, or `--matrix-agent-dir`) and verifies the full
   gateway contract plus Matrix-Base client/service integration.
-- `bun run gateway:verify -- --url <origin> --token <token> [--chat-model provider:model] [--embedding-model provider:model] [--require-live-models]` — runs the same
+- `bun run verify gateway -- --url <origin> --token <token> [--chat-model provider:model] [--embedding-model provider:model] [--require-live-models]` — runs the same
   contract suite against a live gateway.
 - `apps/api/src/services/matrix-agent-contract.test.ts` runs a self-contained contract
   test during `bun run test` without requiring a live gateway.

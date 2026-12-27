@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { SQL } from "bun";
 
 const connectionString = Bun.env.DATABASE_URL ?? "";
@@ -13,6 +15,150 @@ const sql = new SQL(connectionString, {
 });
 
 const id = () => crypto.randomUUID();
+
+const expectedTables = [
+  "ai_models",
+  "architectures",
+  "auth_accounts",
+  "auth_sessions",
+  "auth_users",
+  "auth_verifications",
+  "benchmark_results",
+  "benchmarks",
+  "cpu_specs",
+  "data_revisions",
+  "data_sources",
+  "gpu_specs",
+  "hardware",
+  "hardware_devices",
+  "hardware_partner_variants",
+  "job_runs",
+  "manufacturers",
+  "market_observations",
+  "model_variants",
+  "motherboard_specs",
+  "semantic_documents",
+  "technologies",
+];
+
+async function verifyMigrationsAndSchema(tx: SQL) {
+  const migrationsDir = resolve(import.meta.dir, "../drizzle");
+  const journal = JSON.parse(
+    readFileSync(resolve(migrationsDir, "meta/_journal.json"), "utf8"),
+  ) as { entries: { idx: number; when: number; tag: string }[] };
+  const rows = await tx`
+    SELECT id, hash, created_at::text AS created_at
+    FROM drizzle.__drizzle_migrations
+    ORDER BY id
+  `;
+  assert.equal(
+    rows.length,
+    journal.entries.length,
+    "Migration row count must match drizzle journal entries",
+  );
+  journal.entries.forEach((entry, index) => {
+    const sqlText = readFileSync(
+      resolve(migrationsDir, `${entry.tag}.sql`),
+      "utf8",
+    );
+    const expectedHash = new Bun.CryptoHasher("sha256")
+      .update(sqlText)
+      .digest("hex");
+    const row = rows[index];
+    assert.ok(row, `Missing migration row ${index + 1}`);
+    assert.equal(
+      row.hash,
+      expectedHash,
+      `Migration hash mismatch for ${entry.tag}`,
+    );
+    assert.equal(
+      String(row.created_at),
+      String(entry.when),
+      `Migration timestamp mismatch for ${entry.tag}`,
+    );
+  });
+
+  const tables = (await tx`
+    SELECT table_name FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_type = 'BASE TABLE'
+    ORDER BY table_name
+  `) as { table_name: string }[];
+  assert.deepEqual(
+    tables.map((row) => row.table_name),
+    expectedTables,
+    "Published schema tables must match the expected database baseline",
+  );
+
+  const variantColumns = (await tx`
+    SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'model_variants'
+  `) as { column_name: string }[];
+  const variantColumnSet = new Set(
+    variantColumns.map((row) => row.column_name),
+  );
+  for (const column of [
+    "released_at",
+    "open_source",
+    "architecture",
+    "input_modalities",
+    "output_modalities",
+  ]) {
+    assert.ok(
+      variantColumnSet.has(column),
+      `model_variants missing column ${column}`,
+    );
+  }
+
+  const embeddingType = await tx`
+    SELECT format_type(a.atttypid, a.atttypmod) AS type
+    FROM pg_attribute a
+    JOIN pg_class c ON a.attrelid = c.oid
+    JOIN pg_namespace n ON c.relnamespace = n.oid
+    WHERE n.nspname = 'public' AND c.relname = 'semantic_documents'
+      AND a.attname = 'embedding' AND NOT a.attisdropped
+  `;
+  assert.equal(embeddingType[0]?.type, "vector(768)");
+
+  const extensions = (await tx`
+    SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_trgm')
+    ORDER BY extname
+  `) as { extname: string }[];
+  assert.deepEqual(
+    extensions.map((row) => row.extname),
+    ["pg_trgm", "vector"],
+    "pgvector and pg_trgm extensions are required",
+  );
+
+  const enumValues = (await tx`
+    SELECT t.typname, e.enumlabel
+    FROM pg_enum e JOIN pg_type t ON e.enumtypid = t.oid
+    WHERE t.typname IN ('hardware_kind', 'domain_entity')
+    ORDER BY t.typname, e.enumsortorder
+  `) as { typname: string; enumlabel: string }[];
+  const hardwareKinds = enumValues
+    .filter((row) => row.typname === "hardware_kind")
+    .map((row) => row.enumlabel);
+  assert.deepEqual(hardwareKinds, ["gpu", "cpu", "npu", "motherboard"]);
+  const domainEntities = enumValues
+    .filter((row) => row.typname === "domain_entity")
+    .map((row) => row.enumlabel);
+  assert.deepEqual(domainEntities, [
+    "manufacturer",
+    "architecture",
+    "hardware",
+    "gpuSpecs",
+    "cpuSpecs",
+    "hardwarePartnerVariant",
+    "motherboardSpecs",
+    "hardwareDevice",
+    "aiModel",
+    "modelVariant",
+    "benchmark",
+    "benchmarkResult",
+    "technology",
+    "marketObservation",
+  ]);
+}
 
 async function expectConstraintFailure(
   tx: SQL,
@@ -37,6 +183,9 @@ async function expectConstraintFailure(
 }
 
 try {
+  await verifyMigrationsAndSchema(sql);
+  console.log("Migration history and schema structure OK");
+
   await sql
     .begin(async (tx) => {
       const manufacturerId = id();
@@ -89,12 +238,62 @@ try {
     `;
 
       // 3. Hardware GPU and CPU rows + GPU-only gpu_specs enforcement
+      const motherboardId = id();
+      const deviceId = id();
       await tx`
       INSERT INTO hardware (id, name, slug, manufacturer_id, kind, released_on)
       VALUES
         (${gpuId}, 'Fixture GPU', 'fixture-gpu', ${manufacturerId}, 'gpu', '2026-01-15'),
-        (${cpuId}, 'Fixture CPU', 'fixture-cpu', ${manufacturerId}, 'cpu', '2026-01-15')
+        (${cpuId}, 'Fixture CPU', 'fixture-cpu', ${manufacturerId}, 'cpu', '2026-01-15'),
+        (${motherboardId}, 'Fixture Board', 'fixture-board', ${manufacturerId}, 'motherboard', '2026-01-15')
     `;
+
+      await tx`
+      INSERT INTO motherboard_specs (
+        hardware_id, hardware_kind, platform, series, chipset, socket,
+        form_factor, memory, m2_slots, networking
+      )
+      VALUES (
+        ${motherboardId}, 'motherboard', 'Intel', 'ROG', 'Z890', 'LGA 1851',
+        'ATX', '4x DDR5', 4, '2.5GbE + Wi-Fi 7'
+      )
+    `;
+      await expectConstraintFailure(
+        tx,
+        "motherboard_specs for non-motherboard hardware",
+        () =>
+          tx`
+          INSERT INTO motherboard_specs (
+            hardware_id, hardware_kind, platform, series, chipset, socket,
+            form_factor, memory, m2_slots, networking
+          )
+          VALUES (
+            ${gpuId}, 'gpu', 'Intel', 'ROG', 'Z890', 'LGA 1851',
+            'ATX', '4x DDR5', 4, '2.5GbE'
+          )
+        `,
+      );
+      await expectConstraintFailure(
+        tx,
+        "invalid motherboard platform",
+        () =>
+          tx`
+          UPDATE motherboard_specs SET platform = 'ARM' WHERE hardware_id = ${motherboardId}
+        `,
+      );
+      await tx`
+      INSERT INTO hardware_devices (id, hardware_id, name, slug, category, sort_order)
+      VALUES (${deviceId}, ${motherboardId}, 'Fixture Device', 'fixture-device', 'Mac', 1)
+    `;
+      await expectConstraintFailure(
+        tx,
+        "duplicate hardware device slug",
+        () =>
+          tx`
+          INSERT INTO hardware_devices (id, hardware_id, name, slug, category, sort_order)
+          VALUES (${id()}, ${motherboardId}, 'Other Device', 'fixture-device', 'Mac', 2)
+        `,
+      );
 
       const twentyFourGiB = 24 * 1024 * 1024 * 1024; // 25,769,803,776 (> 32-bit int)
       await tx`
@@ -146,9 +345,27 @@ try {
     `;
       const seventyBillion = 70_000_000_000;
       await tx`
-      INSERT INTO model_variants (id, name, slug, model_id, parameters, precision, context_tokens)
-      VALUES (${variantId}, 'Fixture 70B', 'fixture-70b', ${modelId}, ${seventyBillion}, 'FP16', 131072)
+      INSERT INTO model_variants (
+        id, name, slug, model_id, parameters, precision, context_tokens,
+        released_at, open_source, architecture, input_modalities, output_modalities
+      )
+      VALUES (
+        ${variantId}, 'Fixture 70B', 'fixture-70b', ${modelId}, ${seventyBillion}, 'FP16', 131072,
+        '2026-01-01', true, 'Dense', ARRAY['text']::text[], ARRAY['text']::text[]
+      )
     `;
+      await expectConstraintFailure(
+        tx,
+        "invalid model variant architecture",
+        () =>
+          tx`UPDATE model_variants SET architecture = 'Unknown' WHERE id = ${variantId}`,
+      );
+      await expectConstraintFailure(
+        tx,
+        "invalid model variant modalities",
+        () =>
+          tx`UPDATE model_variants SET input_modalities = ARRAY['smell']::text[] WHERE id = ${variantId}`,
+      );
       await tx`
       INSERT INTO benchmarks (id, name, slug, version, metric, unit, higher_is_better)
       VALUES (${benchmarkId}, 'Fixture Bench', 'fixture-bench-v1', '1.0', 'throughput', 'tokens/s', true)
@@ -296,20 +513,26 @@ try {
       `,
       );
 
-      // Immutable primary key field must fail
-      await expectConstraintFailure(
-        tx,
-        "mutating gpuSpecs.hardwareId",
-        () =>
-          tx`
-        INSERT INTO data_revisions (
-          id, entity, record_id, field, value, source_id, raw_value, status
-        )
-        VALUES (
-          ${id()}, 'gpuSpecs', ${gpuId}, 'hardwareId', to_jsonb(${gpuId}::text), ${sourceId}, ${gpuId}, 'pending'
-        )
-      `,
-      );
+      // Immutable primary key field must fail for all spec entities
+      for (const [entity, recordId] of [
+        ["gpuSpecs", gpuId],
+        ["cpuSpecs", cpuId],
+        ["motherboardSpecs", motherboardId],
+      ] as const) {
+        await expectConstraintFailure(
+          tx,
+          `mutating ${entity}.hardwareId`,
+          () =>
+            tx`
+          INSERT INTO data_revisions (
+            id, entity, record_id, field, value, source_id, raw_value, status
+          )
+          VALUES (
+            ${id()}, ${entity}, ${recordId}, 'hardwareId', to_jsonb(${recordId}::text), ${sourceId}, ${recordId}, 'pending'
+          )
+        `,
+        );
+      }
 
       // Rejected without reason must fail
       await expectConstraintFailure(

@@ -1,13 +1,23 @@
 import { buttonVariants } from "@matrix-base/ui/components/button";
+import { Card } from "@matrix-base/ui/components/card";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { AsusMotherboardsCatalog } from "../../../components/asus-motherboards-catalog";
 import { HardwareTopicLogo } from "../../../components/hardware-topic-logo";
-import { ASUS_MOTHERBOARDS } from "../../../lib/asus-motherboards";
+import { fetchCatalogMotherboards } from "../../../lib/api";
+
+export const dynamic = "force-dynamic";
 
 export default async function HardwareAsusPage() {
   const t = await getTranslations("Hardware");
+  const result = await fetchCatalogMotherboards();
+  const items =
+    result.status === "ok"
+      ? result.data.filter(
+          (item) => item.manufacturer.slug.trim().toLowerCase() === "asus",
+        )
+      : [];
 
   return (
     <div className="asus-theme min-h-screen bg-black text-white">
@@ -57,7 +67,23 @@ export default async function HardwareAsusPage() {
             </p>
           </section>
 
-          <AsusMotherboardsCatalog items={ASUS_MOTHERBOARDS} />
+          {result.status === "unavailable" ? (
+            <Card className="mt-8 rounded-sm border-white/10 bg-[#2C2C2E] p-8 text-white">
+              <h2 className="text-lg font-bold">{t("unavailableTitle")}</h2>
+              <p className="mt-2 text-sm text-neutral-400">
+                {t("unavailableBody")}
+              </p>
+            </Card>
+          ) : result.status !== "ok" ? null : items.length === 0 ? (
+            <Card className="mt-8 rounded-sm border-white/10 bg-[#2C2C2E] p-8 text-white">
+              <h2 className="text-lg font-bold">{t("topicEmptyTitle")}</h2>
+              <p className="mt-2 text-sm text-neutral-400">
+                {t("topicEmptyBody", { topic: t("topic.asus.name") })}
+              </p>
+            </Card>
+          ) : (
+            <AsusMotherboardsCatalog items={items} />
+          )}
         </div>
       </main>
     </div>

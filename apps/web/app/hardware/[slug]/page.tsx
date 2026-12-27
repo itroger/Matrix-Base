@@ -14,13 +14,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { APPLE_CPU_CORE_BREAKDOWN } from "../../../components/apple-topic-page";
 import {
   fetchCatalogGpuBySlug,
   formatMemoryBytes,
   formatOptional,
 } from "../../../lib/api";
-import { APPLE_CHIP_DEVICES } from "../../../lib/apple-silicon-devices";
 import {
   classifyAmdGpu,
   classifyAmdName,
@@ -162,6 +160,7 @@ export default async function HardwareDetailPage({
     architecture,
     specs,
     partnerVariants = [],
+    devices = [],
   } = result.data;
   const isNvidia =
     manufacturer.slug.toLowerCase() === "nvidia" ||
@@ -191,7 +190,7 @@ export default async function HardwareDetailPage({
   const asusSeries = partnerVariants.filter(
     (item) => item.brand.toLowerCase() === "asus",
   );
-  const appleDevices = isApple ? (APPLE_CHIP_DEVICES[hardware.slug] ?? []) : [];
+  const appleDevices = isApple ? devices : [];
   const launchPrice = hardware.launchPrice;
   const showLaunchPrice =
     !isApple &&
@@ -223,7 +222,7 @@ export default async function HardwareDetailPage({
           {
             label: isApple ? "CPU" : t("cpuCores"),
             value:
-              (isApple ? APPLE_CPU_CORE_BREAKDOWN[hardware.slug] : undefined) ??
+              (isApple ? specs.cpuCoreBreakdown : undefined) ??
               cpuCores.toLocaleString("en-US"),
           },
         ]
@@ -517,40 +516,21 @@ export default async function HardwareDetailPage({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {appleDevices.map((device) => {
-                      const category = device.startsWith("iPhone")
-                        ? "iPhone"
-                        : device.startsWith("iPad")
-                          ? "iPad"
-                          : device.startsWith("Mac") ||
-                              device.startsWith("iMac") ||
-                              device.startsWith("Developer")
-                            ? "Mac"
-                            : device.startsWith("Apple TV")
-                              ? "Apple TV"
-                              : device.startsWith("Apple Vision")
-                                ? "Apple Vision"
-                                : device.startsWith("Studio Display")
-                                  ? "Display"
-                                  : device.startsWith("HomePod")
-                                    ? "HomePod"
-                                    : "iPod";
-                      return (
-                        <TableRow
-                          key={device}
-                          className="border-white/[0.08] hover:bg-white/[0.04]"
-                        >
-                          <TableCell className="text-sm font-medium text-[#A1A1A6]">
-                            <span className="inline-flex items-center rounded-sm bg-white/10 px-2 py-0.5 text-xs font-medium text-[#F5F5F7]">
-                              {category}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-sm font-medium text-[#F5F5F7]">
-                            {device}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
+                    {appleDevices.map((device) => (
+                      <TableRow
+                        key={device.id}
+                        className="border-white/[0.08] hover:bg-white/[0.04]"
+                      >
+                        <TableCell className="text-sm font-medium text-[#A1A1A6]">
+                          <span className="inline-flex items-center rounded-sm bg-white/10 px-2 py-0.5 text-xs font-medium text-[#F5F5F7]">
+                            {device.category}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-sm font-medium text-[#F5F5F7]">
+                          {device.name}
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </Card>

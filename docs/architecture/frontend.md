@@ -8,9 +8,12 @@ next-intl, next-themes, TanStack Query, TanStack Table, and nuqs.
 - `/` — hub linking AI model topics and hardware brand hubs.
 - `/hardware` — hardware brand overview.
 - `/hardware/[slug]` — published GPU/CPU detail pages.
-- `/hardware/{nvidia,amd,intel,apple,asus}` and nested topic pages — curated brand and
-  category hubs backed by static catalog metadata and API data.
-- `/hardware/asus/[slug]` — ASUS motherboard detail pages from static curated data.
+- `/hardware/{nvidia,amd,intel,apple,asus}` and nested topic pages — brand and category
+  hubs backed only by published API records; empty topics render explicit empty states.
+- `/hardware/asus/[slug]` — ASUS motherboard detail pages rendered from published
+  `motherboardSpecs` records.
+- `/hardware/motherboards/[slug]` — generic motherboard detail route for any
+  manufacturer's published motherboard records.
 - `/models` and `/models/[slug]` — AI model topic hubs and published model detail views.
 - `/technologies` and `/technologies/[slug]` — published technology catalog.
 - `/news` and `/news/[slug]` — published market observations rendered from
@@ -20,10 +23,13 @@ next-intl, next-themes, TanStack Query, TanStack Table, and nuqs.
 
 ## Data fetching and proxies
 
-Server components call the API through helpers in `apps/web/lib/api.ts` using
-`API_BASE_URL` (default `http://127.0.0.1:3080`). Each helper returns a discriminated
-result (`ok`, `not_found`, `unavailable`) so pages render honest empty or unavailable
-states.
+Server components call the API through helpers in `apps/web/lib/api.ts`, which wrap the
+Orval-generated typed client (`apps/web/lib/generated/api.ts`) and validate responses
+with shared Zod schemas. The shared mutator (`api-mutator.ts`) routes SSR requests to
+`API_BASE_URL` (default `http://127.0.0.1:3080`) and browser requests to same-origin
+proxy URLs, with unified timeouts, cancellation, and error mapping. Taxonomies,
+manufacturer/developer aliases, logos, chat links, navigation, and translations are
+display configuration only; there is no static business database in the Web app.
 
 Same-origin browser traffic is handled by Next Route Handlers:
 
@@ -45,8 +51,8 @@ timeout for assistant stream requests.
 - `AssistantMarkdown` renders streamed Markdown with Streamdown, CJK support, KaTeX
   math, GFM tables, and Mermaid diagrams.
 - `use-assistant-chat.ts` and `assistant-stream.ts` consume the SSE contract from
-  `POST /api/v1/assistant/stream` with streaming UTF-8 decoding, abort support, and
-  fail-closed error states.
+  `POST /api/v1/assistant/stream` using the shared `SseStreamDecoder` from
+  `@matrix-base/schemas/sse`, with abort support and fail-closed error states.
 
 The UI is localized in English and Chinese via `next-intl` message files in
 `apps/web/messages`. Theme switching uses `next-themes`. URL state for catalog tables
@@ -60,7 +66,7 @@ uses `nuqs`. `next.config.ts` adds security headers and disables `X-Powered-By`.
 ## Build and verification
 
 - `bun --filter @matrix-base/web typecheck` — Next typegen + TypeScript.
-- `bun --filter @matrix-base/web build` — production build using Webpack.
+- `bun --filter @matrix-base/web build` — production Next.js build (default Turbopack builder).
 - `bun run test` — runs component and library tests in Bun with happy-dom and MSW.
 - `bun run e2e` — Playwright suite covering catalog browsing, assistant streaming and
   fail-closed behavior, theme/locale switching, and mobile layout.

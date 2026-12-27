@@ -12,43 +12,6 @@ import {
 } from "../lib/hardware-topics";
 import { HardwareCatalog } from "./hardware-catalog";
 
-export const APPLE_CPU_CORE_BREAKDOWN: Record<string, string> = {
-  "apple-a19-pro": "2+4",
-  "apple-a19": "2+4",
-  "apple-a18-pro": "2+4",
-  "apple-a18": "2+4",
-  "apple-a17-pro": "2+4",
-  "apple-a16-bionic": "2+4",
-  "apple-a15-bionic": "2+4",
-  "apple-a14-bionic": "2+4",
-  "apple-a13-bionic": "2+4",
-  "apple-a12z-bionic": "4+4",
-  "apple-a12x-bionic": "4+4",
-  "apple-a12-bionic": "2+4",
-  "apple-a11-bionic": "2+4",
-  "apple-a10x-fusion": "3+3",
-  "apple-a10-fusion": "2+2",
-  "apple-m6": "2+4+6",
-  "apple-m5-max": "6+12",
-  "apple-m5-pro": "6+12",
-  "apple-m5": "4+6",
-  "apple-m4-max": "12+4",
-  "apple-m4-pro": "10+4",
-  "apple-m4": "4+6",
-  "apple-m3-ultra": "24+8",
-  "apple-m3-max": "12+4",
-  "apple-m3-pro": "6+6",
-  "apple-m3": "4+4",
-  "apple-m2-ultra": "16+8",
-  "apple-m2-max": "8+4",
-  "apple-m2-pro": "8+4",
-  "apple-m2": "4+4",
-  "apple-m1-ultra": "16+4",
-  "apple-m1-max": "8+2",
-  "apple-m1-pro": "8+2",
-  "apple-m1": "4+4",
-};
-
 export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
   const t = await getTranslations("Hardware");
   const result = await fetchCatalogGpus();
@@ -136,7 +99,6 @@ export async function AppleTopicPage({ topic }: { topic: AppleTopic }) {
                 showBandwidthColumn
                 showCpuCoresColumn
                 cpuCoresLabel="CPU"
-                cpuCoresDisplayMap={APPLE_CPU_CORE_BREAKDOWN}
                 shaderCoresLabel="GPU"
                 showAiTopsColumn={false}
                 showRayTracingColumn={false}

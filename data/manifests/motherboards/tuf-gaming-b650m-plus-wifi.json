@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650m-plus-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "TUF GAMING B650M-PLUS WIFI",
+    "slug": "tuf-gaming-b650m-plus-wifi",
+    "displayName": "TUF GAMING B650M-PLUS WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/tuf-gaming/tuf-gaming-b650m-plus-wifi/",
+    "sortOrder": 69
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "TUF GAMING",
+    "chipset": "B650",
+    "socket": "AM5",
+    "formFactor": "Micro-ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE + Wi-Fi 6"
+  }
+}

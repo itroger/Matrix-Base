@@ -8,290 +8,141 @@ import {
   CatalogMarketObservationItem as CatalogMarketObservationItemSchema,
   CatalogMarketObservationListResponse,
   type CatalogModelItem,
-  CatalogModelItem as CatalogModelItemSchema,
   CatalogModelListResponse,
+  type CatalogMotherboardItem,
+  CatalogMotherboardItem as CatalogMotherboardItemSchema,
+  CatalogMotherboardListResponse,
   type CatalogTechnologyItem,
   CatalogTechnologyItem as CatalogTechnologyItemSchema,
   CatalogTechnologyListResponse,
   type MarketObservation,
-  type SearchResponse,
-  SearchResponse as SearchResponseSchema,
-  type SearchType,
-  type SemanticSearchResponse,
-  SemanticSearchResponse as SemanticSearchResponseSchema,
   type Technology,
 } from "@matrix-base/schemas";
-import { getApiV1Search, getApiV1SearchSemantic } from "./generated/api";
-
-function getApiBaseUrl(): string {
-  const key = "API_BASE_URL";
-  return process.env[key] ?? "http://127.0.0.1:3080";
-}
+import { ApiClientError } from "./api-mutator";
+import {
+  getApiV1CatalogCpus,
+  getApiV1CatalogGpus,
+  getApiV1CatalogGpusSlug,
+  getApiV1CatalogMarketObservations,
+  getApiV1CatalogMarketObservationsSlug,
+  getApiV1CatalogModels,
+  getApiV1CatalogMotherboards,
+  getApiV1CatalogMotherboardsSlug,
+  getApiV1CatalogTechnologies,
+  getApiV1CatalogTechnologiesSlug,
+} from "./generated/api";
 
 export type FetchResult<T> =
   | { status: "ok"; data: T }
   | { status: "not_found" }
   | { status: "unavailable" };
 
-async function fetchJson(path: string): Promise<Response | null> {
+interface SafeParser<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false };
+}
+
+async function parseResult<T>(
+  load: () => Promise<unknown>,
+  schema: SafeParser<T>,
+): Promise<FetchResult<T>> {
   try {
-    return await fetch(new URL(path, getApiBaseUrl()), {
-      cache: "no-store",
-      signal: AbortSignal.timeout(4000),
-    });
-  } catch {
-    return null;
+    const parsed = schema.safeParse(await load());
+    if (!parsed.success) return { status: "unavailable" };
+    return { status: "ok", data: parsed.data };
+  } catch (error) {
+    if (error instanceof ApiClientError && error.status === 404) {
+      return { status: "not_found" };
+    }
+    return { status: "unavailable" };
   }
 }
 
-async function readJson(response: Response): Promise<unknown> {
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
+async function fetchList<T>(
+  load: () => Promise<unknown>,
+  schema: SafeParser<{ items: T[] }>,
+): Promise<FetchResult<T[]>> {
+  const result = await parseResult(load, schema);
+  if (result.status !== "ok") return result;
+  return { status: "ok", data: result.data.items };
 }
 
 export async function fetchCatalogGpus(): Promise<
   FetchResult<CatalogGpuItem[]>
 > {
-  const response = await fetchJson("/api/v1/catalog/gpus");
-  if (!response || response.status >= 500) {
-    return { status: "unavailable" };
-  }
-  if (!response.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = CatalogGpuListResponse.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data.items };
+  return fetchList(() => getApiV1CatalogGpus(), CatalogGpuListResponse);
 }
 
 export async function fetchCatalogGpuBySlug(
   slug: string,
 ): Promise<FetchResult<CatalogGpuItem>> {
-  const response = await fetchJson(
-    `/api/v1/catalog/gpus/${encodeURIComponent(slug)}`,
+  return parseResult(
+    () => getApiV1CatalogGpusSlug(encodeURIComponent(slug)),
+    CatalogGpuItemSchema,
   );
-  if (!response || response.status >= 500) {
-    return { status: "unavailable" };
-  }
-  if (response.status === 404) {
-    return { status: "not_found" };
-  }
-  if (!response.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = CatalogGpuItemSchema.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data };
 }
 
 export async function fetchCatalogCpus(): Promise<
   FetchResult<CatalogCpuItem[]>
 > {
-  const response = await fetchJson("/api/v1/catalog/cpus");
-  if (!response || response.status >= 500 || !response.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = CatalogCpuListResponse.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data.items };
+  return fetchList(() => getApiV1CatalogCpus(), CatalogCpuListResponse);
+}
+
+export async function fetchCatalogMotherboards(): Promise<
+  FetchResult<CatalogMotherboardItem[]>
+> {
+  return fetchList(
+    () => getApiV1CatalogMotherboards(),
+    CatalogMotherboardListResponse,
+  );
+}
+
+export async function fetchCatalogMotherboardBySlug(
+  slug: string,
+): Promise<FetchResult<CatalogMotherboardItem>> {
+  return parseResult(
+    () => getApiV1CatalogMotherboardsSlug(encodeURIComponent(slug)),
+    CatalogMotherboardItemSchema,
+  );
 }
 
 export async function fetchCatalogModels(): Promise<
   FetchResult<CatalogModelItem[]>
 > {
-  const response = await fetchJson("/api/v1/catalog/models");
-  if (!response || response.status >= 500 || !response.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = CatalogModelListResponse.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data.items };
-}
-
-export async function fetchCatalogModelBySlug(
-  slug: string,
-): Promise<FetchResult<CatalogModelItem>> {
-  const response = await fetchJson(
-    `/api/v1/catalog/models/${encodeURIComponent(slug)}`,
-  );
-  if (!response || response.status >= 500) {
-    return { status: "unavailable" };
-  }
-  if (response.status === 404) {
-    return { status: "not_found" };
-  }
-  if (!response.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = CatalogModelItemSchema.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data };
+  return fetchList(() => getApiV1CatalogModels(), CatalogModelListResponse);
 }
 
 export async function fetchCatalogTechnologies(): Promise<
   FetchResult<Technology[]>
 > {
-  const response = await fetchJson("/api/v1/catalog/technologies");
-  if (!response?.ok) return { status: "unavailable" };
-  const parsed = CatalogTechnologyListResponse.safeParse(
-    await readJson(response),
+  return fetchList(
+    () => getApiV1CatalogTechnologies(),
+    CatalogTechnologyListResponse,
   );
-  if (!parsed.success) return { status: "unavailable" };
-  return { status: "ok", data: parsed.data.items };
 }
 
 export async function fetchCatalogTechnologyBySlug(
   slug: string,
 ): Promise<FetchResult<CatalogTechnologyItem>> {
-  const response = await fetchJson(
-    `/api/v1/catalog/technologies/${encodeURIComponent(slug)}`,
+  return parseResult(
+    () => getApiV1CatalogTechnologiesSlug(encodeURIComponent(slug)),
+    CatalogTechnologyItemSchema,
   );
-  if (!response || response.status >= 500) return { status: "unavailable" };
-  if (response.status === 404) return { status: "not_found" };
-  if (!response.ok) return { status: "unavailable" };
-  const parsed = CatalogTechnologyItemSchema.safeParse(
-    await readJson(response),
-  );
-  if (!parsed.success) return { status: "unavailable" };
-  return { status: "ok", data: parsed.data };
 }
 
 export async function fetchNews(): Promise<FetchResult<MarketObservation[]>> {
-  const response = await fetchJson("/api/v1/catalog/market-observations");
-  if (!response?.ok) return { status: "unavailable" };
-  const parsed = CatalogMarketObservationListResponse.safeParse(
-    await readJson(response),
+  return fetchList(
+    () => getApiV1CatalogMarketObservations(),
+    CatalogMarketObservationListResponse,
   );
-  if (!parsed.success) return { status: "unavailable" };
-  return { status: "ok", data: parsed.data.items };
 }
 
 export async function fetchNewsBySlug(
   slug: string,
 ): Promise<FetchResult<CatalogMarketObservationItem>> {
-  const response = await fetchJson(
-    `/api/v1/catalog/market-observations/${encodeURIComponent(slug)}`,
+  return parseResult(
+    () => getApiV1CatalogMarketObservationsSlug(encodeURIComponent(slug)),
+    CatalogMarketObservationItemSchema,
   );
-  if (!response || response.status >= 500) return { status: "unavailable" };
-  if (response.status === 404) return { status: "not_found" };
-  if (!response.ok) return { status: "unavailable" };
-  const parsed = CatalogMarketObservationItemSchema.safeParse(
-    await readJson(response),
-  );
-  if (!parsed.success) return { status: "unavailable" };
-  return { status: "ok", data: parsed.data };
-}
-
-function buildSearchQuery(params: {
-  q: string;
-  type?: SearchType | "all";
-  limit?: number;
-  offset?: number;
-}): string {
-  const query = new URLSearchParams({
-    q: params.q,
-    limit: String(params.limit ?? 20),
-    offset: String(params.offset ?? 0),
-  });
-  if (params.type && params.type !== "all") {
-    query.set("type", params.type);
-  }
-  return query.toString();
-}
-
-export async function fetchSearch(params: {
-  q: string;
-  type?: SearchType | "all";
-  limit?: number;
-  offset?: number;
-}): Promise<FetchResult<SearchResponse>> {
-  const response = await fetchJson(
-    `/api/v1/search?${buildSearchQuery(params)}`,
-  );
-  if (!response?.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = SearchResponseSchema.safeParse(await readJson(response));
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data };
-}
-
-export async function fetchSemanticSearch(params: {
-  q: string;
-  type?: SearchType | "all";
-  limit?: number;
-  offset?: number;
-}): Promise<FetchResult<SemanticSearchResponse>> {
-  const response = await fetchJson(
-    `/api/v1/search/semantic?${buildSearchQuery(params)}`,
-  );
-  if (!response?.ok) {
-    return { status: "unavailable" };
-  }
-  const parsed = SemanticSearchResponseSchema.safeParse(
-    await readJson(response),
-  );
-  if (!parsed.success) {
-    return { status: "unavailable" };
-  }
-  return { status: "ok", data: parsed.data };
-}
-
-export async function fetchSearchClient(params: {
-  q: string;
-  type?: SearchType | "all";
-  signal?: AbortSignal;
-}): Promise<SearchResponse> {
-  const body = await getApiV1Search(
-    {
-      q: params.q,
-      limit: 20,
-      offset: 0,
-      ...(params.type && params.type !== "all" ? { type: params.type } : {}),
-    },
-    params.signal ? { signal: params.signal } : undefined,
-  );
-  const parsed = SearchResponseSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new Error("Unexpected search response");
-  }
-  return parsed.data;
-}
-
-export async function fetchSemanticSearchClient(params: {
-  q: string;
-  type?: SearchType | "all";
-  signal?: AbortSignal;
-}): Promise<SemanticSearchResponse> {
-  const body = await getApiV1SearchSemantic(
-    {
-      q: params.q,
-      limit: 20,
-      offset: 0,
-      ...(params.type && params.type !== "all" ? { type: params.type } : {}),
-    },
-    params.signal ? { signal: params.signal } : undefined,
-  );
-  const parsed = SemanticSearchResponseSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new Error("Unexpected semantic search response");
-  }
-  return parsed.data;
 }
 
 const BYTES_PER_GIB = 1024 ** 3;

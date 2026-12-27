@@ -343,6 +343,7 @@ test("repository manifests in data/manifests validate and normalize cleanly", as
     { dir: "gpus", minimum: 3 },
     { dir: "models", minimum: 3 },
     { dir: "benchmarks", minimum: 1 },
+    { dir: "motherboards", minimum: 60 },
   ] as const;
   for (const group of groups) {
     const manifestsDir = resolve(repoRoot, "data/manifests", group.dir);
@@ -380,7 +381,24 @@ test("repository manifests in data/manifests validate and normalize cleanly", as
         expect(fields.has("modelVariant.parameters")).toBe(true);
         expect(fields.has("modelVariant.precision")).toBe(true);
         expect(fields.has("modelVariant.contextTokens")).toBe(true);
-      } else {
+      } else if (bundle.kind === "motherboard") {
+        expect(group.dir).toBe("motherboards");
+        expect(bundle.ids.manufacturerId).toBeTruthy();
+        expect(bundle.ids.hardwareId).toBeTruthy();
+        const fields = new Set(
+          bundle.revisions.map(
+            (revision) => `${revision.entity}.${revision.field}`,
+          ),
+        );
+        expect(fields.has("hardware.kind")).toBe(true);
+        expect(fields.has("motherboardSpecs.chipset")).toBe(true);
+        expect(fields.has("motherboardSpecs.networking")).toBe(true);
+        const kindRevision = bundle.revisions.find(
+          (revision) =>
+            revision.entity === "hardware" && revision.field === "kind",
+        );
+        expect(kindRevision?.value).toBe("motherboard");
+      } else if (bundle.kind === "benchmark") {
         expect(group.dir).toBe("benchmarks");
         expect(bundle.ids.resultIds.length).toBeGreaterThanOrEqual(1);
         const environmentRevisions = bundle.revisions.filter(
@@ -397,9 +415,41 @@ test("repository manifests in data/manifests validate and normalize cleanly", as
             configuration: expect.any(String),
           });
         }
+      } else {
+        throw new Error(`Unexpected manifest bundle kind: ${bundle.kind}`);
       }
     }
   }
+});
+
+test("repository manifests are deterministic and duplicate-free across repeated parses", async () => {
+  const dirs = ["gpus", "models", "benchmarks", "motherboards"];
+  const firstRun: string[] = [];
+  const secondRun: string[] = [];
+  const seen = new Set<string>();
+  for (const dir of dirs) {
+    const manifestsDir = resolve(repoRoot, "data/manifests", dir);
+    const names = (await readdir(manifestsDir))
+      .filter((name) => name.endsWith(".json"))
+      .sort();
+    for (const name of names) {
+      const text = await readFile(resolve(manifestsDir, name), "utf8");
+      const first = buildManifestRevisions(parseManifestJson(text, name));
+      const second = buildManifestRevisions(parseManifestJson(text, name));
+      const firstIds = first.revisions.map((revision) => revision.id);
+      const secondIds = second.revisions.map((revision) => revision.id);
+      expect(firstIds).toEqual(secondIds);
+      firstRun.push(...(firstIds.filter(Boolean) as string[]));
+      secondRun.push(...(secondIds.filter(Boolean) as string[]));
+      for (const id of firstIds) {
+        if (!id) continue;
+        expect(seen.has(id), `Duplicate revision id ${id}`).toBe(false);
+        seen.add(id);
+      }
+    }
+  }
+  expect(firstRun).toEqual(secondRun);
+  expect(firstRun.length).toBeGreaterThan(1000);
 });
 
 test("manifest file helpers surface unified errors", async () => {
@@ -407,4 +457,150 @@ test("manifest file helpers surface unified errors", async () => {
   await expect(
     readManifestFile(resolve(repoRoot, "data/manifests/does-not-exist.json")),
   ).rejects.toBeInstanceOf(ManifestReadError);
+});
+
+test("partner variant and hardware device manifests require exactly one hardware reference", () => {
+  const partnerBase = {
+    source: fixtureManifestSource,
+    hardwarePartnerVariant: {
+      brand: "ASUS",
+      slug: "asus-fixture-board",
+      series: "ROG",
+      productName: "ROG Fixture Board",
+      dimensions: "30 x 14 cm",
+      slotWidth: 2.5,
+      fanCount: 3,
+      interfaces: "3x DisplayPort, 1x HDMI",
+      url: "https://example.org/partner-board",
+    },
+  };
+  expect(() => parseManifest(partnerBase)).toThrow(ManifestValidationError);
+  expect(() =>
+    parseManifest({
+      ...partnerBase,
+      hardwareSlug: "fixture-gpu",
+      hardwareId: "00000000-0000-4000-8000-000000000999",
+    }),
+  ).toThrow(ManifestValidationError);
+  const partnerBundle = buildManifestRevisions({
+    ...partnerBase,
+    hardwareSlug: "fixture-gpu",
+  });
+  expect(partnerBundle.kind).toBe("hardwarePartnerVariant");
+  expect(
+    partnerBundle.revisions.some(
+      (revision) =>
+        revision.entity === "hardwarePartnerVariant" &&
+        revision.field === "chineseName",
+    ),
+  ).toBe(false);
+
+  const partnerWithChineseName = buildManifestRevisions({
+    ...partnerBase,
+    hardwareSlug: "fixture-gpu",
+    hardwarePartnerVariant: {
+      ...partnerBase.hardwarePartnerVariant,
+      chineseName: "玩家国度",
+    },
+  });
+  const chineseRevision = partnerWithChineseName.revisions.find(
+    (revision) =>
+      revision.entity === "hardwarePartnerVariant" &&
+      revision.field === "chineseName",
+  );
+  expect(chineseRevision?.rawValue).toBe("玩家国度");
+
+  const devicesBase = {
+    source: fixtureManifestSource,
+    hardwareDevices: [
+      {
+        name: "Fixture Phone",
+        slug: "fixture-phone",
+        category: "Phone",
+      },
+    ],
+  };
+  expect(() => parseManifest(devicesBase)).toThrow(ManifestValidationError);
+  expect(() =>
+    parseManifest({
+      ...devicesBase,
+      hardwareSlug: "fixture-soc",
+      hardwareId: "00000000-0000-4000-8000-000000000998",
+    }),
+  ).toThrow(ManifestValidationError);
+  expect(() =>
+    parseManifest({
+      ...devicesBase,
+      hardwareSlug: "fixture-soc",
+      hardwareDevices: [
+        ...devicesBase.hardwareDevices,
+        { name: "Duplicate", slug: "fixture-phone", category: "Phone" },
+      ],
+    }),
+  ).toThrow(ManifestValidationError);
+  const deviceBundle = buildManifestRevisions({
+    ...devicesBase,
+    hardwareSlug: "fixture-soc",
+  });
+  expect(deviceBundle.kind).toBe("hardwareDevice");
+  expect(deviceBundle.revisions.some((r) => r.field === "hardwareId")).toBe(
+    true,
+  );
+});
+
+test("CPU manifests reject fabricated null claims and preserve explicit raw values", () => {
+  const cpuManifest = {
+    source: fixtureManifestSource,
+    manufacturer: { name: "Fixture CPU Corp", slug: "fixture-cpu-corp" },
+    architecture: { name: "Fixture Arch", slug: "fixture-cpu-arch" },
+    hardware: {
+      name: "Fixture CPU 16-Core",
+      slug: "fixture-cpu-16-core",
+      releasedOn: "2026-01-01",
+    },
+    cpuSpecs: {
+      series: "Fixture 9000",
+      socket: "LGA 1851",
+      processNode: "3nm",
+      memorySupport: "DDR5",
+      totalCores: { rawValue: "16" },
+      pCores: { rawValue: "8" },
+      eCores: { rawValue: "8" },
+      threads: { rawValue: "24" },
+      baseClockGhz: { rawValue: "3.8" },
+      maxTurboGhz: { rawValue: "5.7" },
+      l3CacheMb: { rawValue: "36" },
+      npuTops: { rawValue: "13" },
+      basePowerW: { rawValue: "125" },
+      maxTurboPowerW: { rawValue: "250" },
+      launchPriceUsd: { rawValue: "589" },
+    },
+  };
+  const bundle = buildManifestRevisions(cpuManifest);
+  expect(bundle.kind).toBe("cpu");
+  const priceRevision = bundle.revisions.find(
+    (revision) =>
+      revision.entity === "cpuSpecs" && revision.field === "launchPriceUsd",
+  );
+  expect(priceRevision?.value).toBe(589);
+  expect(priceRevision?.rawValue).toBe("589");
+  expect(priceRevision?.rawUnit).toBe("USD");
+  expect(
+    bundle.revisions.some(
+      (revision) =>
+        revision.entity === "cpuSpecs" && revision.field === "integratedGpu",
+    ),
+  ).toBe(false);
+
+  const withNullPrice = structuredClone(cpuManifest) as {
+    cpuSpecs: Record<string, unknown>;
+  };
+  withNullPrice.cpuSpecs.launchPriceUsd = null;
+  expect(() => parseManifest(withNullPrice)).toThrow(ManifestValidationError);
+
+  const withNullGpu = structuredClone(cpuManifest) as {
+    cpuSpecs: Record<string, unknown>;
+  };
+  withNullGpu.cpuSpecs.integratedGpu = null;
+  expect(() => parseManifest(withNullGpu)).toThrow(ManifestValidationError);
 });

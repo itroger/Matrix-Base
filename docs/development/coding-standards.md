@@ -23,6 +23,8 @@
 
 - Published catalog fields must be backed by verified revisions; do not write catalog
   tables directly from scripts or UI.
+- The Web app must not contain static business databases, virtual `seed-*` IDs, or
+  fallback facts; unknown fields stay absent and render as not published.
 - Source snapshots are immutable. Create a new source ID for changed retrieval metadata.
 - Preserve raw values/units alongside normalized values.
 - Omitted optional specifications stay absent; do not substitute zero or fabricated data.
@@ -41,7 +43,9 @@
 
 - Validate request bodies and query parameters with shared Zod schemas.
 - Preserve request IDs and propagate abort signals through upstream calls.
-- Keep SSE responses unbuffered, cancellable, and UTF-8 safe across chunk boundaries.
+- Keep SSE responses unbuffered, cancellable, and UTF-8 safe across chunk boundaries;
+  reuse the shared `@matrix-base/schemas/sse` parser instead of writing a new framing
+  parser.
 - Return consistent error envelopes: `{ error: { code, message, details? } }`.
 
 ## Security and operations

@@ -28,7 +28,12 @@
         "rawValue": "131,072",
         "normalizedValue": "131072",
         "rawUnit": "tokens"
-      }
+      },
+      "releasedAt": "2024-09-19",
+      "openSource": true,
+      "architecture": "Dense",
+      "inputModalities": ["text"],
+      "outputModalities": ["text"]
     }
   ]
 }

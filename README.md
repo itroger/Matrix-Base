@@ -39,8 +39,9 @@ services separately with `bun run db:up` when needed.
 
 ## Features
 
-- **Hardware catalog**: GPUs, CPUs, partner board variants, architecture and
-  manufacturer metadata, and verified technical specifications.
+- **Hardware catalog**: GPUs, CPUs, ASUS motherboards, hardware devices, partner board
+  variants, architecture and manufacturer metadata, and verified technical
+  specifications. All catalog rows are served from PostgreSQL.
 - **AI models and benchmarks**: model families, variants, benchmark definitions and
   results with explicit environments and provenance.
 - **Technology and market content**: reviewed technologies and bilingual market
@@ -48,9 +49,15 @@ services separately with `bun run db:up` when needed.
 - **Field-level provenance and review**: every published field is backed by a verified
   revision with an immutable source snapshot. Reviewers verify or reject revisions;
   publication is atomic and fails closed for incomplete records.
-- **Data ingestion**: `@matrix-base/ingestion` validates strict manifests, normalizes
-  explicit units deterministically, preserves raw provenance, and submits pending
-  revisions through the API with idempotent deterministic identifiers.
+- **Data ingestion**: `@matrix-base/ingestion` validates strict manifests for
+  manufacturers, architectures, GPUs, CPUs, partner variants, motherboards, hardware
+  devices, AI models/variants, benchmarks, technologies, and market observations;
+  normalizes explicit units deterministically, preserves raw provenance, supports
+  dry-run diff summaries, and submits pending revisions through the API with idempotent
+  deterministic identifiers.
+- **Single source of truth**: the Web app contains no static business database; model
+  topics, hardware pages, ASUS motherboards, and Apple device relations are rendered
+  only from published API records.
 - **Search**: Meilisearch keyword search, pgvector semantic search, and a grounded
   assistant with citation validation.
 - **Matrix-Agent AI integration**: native `fetch`, Zod, and SSE clients; no direct
@@ -71,7 +78,7 @@ packages/
   schemas/    Shared Zod domain/API contracts and OpenAPI document builder
   ui/         Shared UI primitives and utility styles
 data/
-  manifests/  Verified GPU, AI model, and benchmark source manifests
+  manifests/  Verified GPU, CPU/motherboard, AI model, benchmark, and content manifests
 infrastructure/
   docker/     API and Web production images
   postgres/   Local PostgreSQL extension initialization
@@ -109,12 +116,15 @@ bun run check
 bun run typecheck
 bun run test
 bun run ingestion:test
-bun run stream:verify
+bun run verify stream
+bun run api:check
 bun run build
 bun run size:check
 ```
 
-Database, index, and end-to-end verification require the local services (and a running
-Matrix-Agent gateway for live AI verification). See
+Unified verification CLI (`bun run verify <target>`): `db`, `api`, `auth`, `search`,
+`semantic`, `content`, `jobs`, `status`, `observability`, `stream`, `gateway`, `data`,
+or `all`. Database, index, and end-to-end verification require the local services (and
+a running Matrix-Agent gateway for live AI verification). See
 [docs/development/testing.md](docs/development/testing.md) for the complete command
 reference and environment requirements.

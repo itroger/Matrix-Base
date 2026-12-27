@@ -34,20 +34,25 @@ assistant behavior, ingestion normalization, UI components, and E2E flows.
 - `lib/assistant-stream.test.ts`
 - `lib/proxy.test.ts`
 - `lib/api.test.ts`
+- `lib/governance.test.ts` — forbids reintroducing static catalog databases or virtual
+  seed IDs in the Web app
 
 `packages`:
 
 - `packages/database/src/schema.test.ts`
-- `packages/schemas/src/domain.test.ts`, `api.test.ts`, `index.test.ts`
+- `packages/schemas/src/domain.test.ts`, `api.test.ts`, `index.test.ts`, `sse.test.ts`
+  (CRLF/CR/LF, split UTF-8, multi-line data, comments, empty events, buffer limits,
+  trailing frames)
 - `packages/ingestion` (`bun run ingestion:test`) — manifest parsing, schema
   validation, unit conversion, large-integer precision, provenance snapshots,
-  deterministic UUIDs, GPU/model/benchmark revision building, submission idempotency,
-  dry run, and unified error handling
+  deterministic UUIDs, GPU/motherboard/model/benchmark revision building, manifest
+  determinism/duplicate detection, submission idempotency, dry run, and unified error
+  handling
 
 Self-contained runtime checks:
 
 ```sh
-bun run stream:verify
+bun run verify stream
 ```
 
 ### Database, integration, and E2E
@@ -56,19 +61,21 @@ These require running local services (Docker Compose) and a migrated database:
 
 ```sh
 bun run db:migrate
-bun run db:verify
-bun run api:verify
-bun run auth:verify
+bun run verify db
+bun run verify api
+bun run verify auth
+bun run catalog:import
 bun run search:reindex
-bun run search:verify
-bun run content:verify
-bun run jobs:verify
-bun run observability:verify
-bun run semantic:verify
-bun run status:verify
+bun run semantic:reindex
+bun run verify search
+bun run verify content
+bun run verify jobs
+bun run verify observability
+bun run verify semantic
+bun run verify status
 bun run ai:evaluate
-bun run data:audit -- --strict
-bun run gateway:verify -- --cross-repo
+bun run verify data -- --strict
+bun run verify gateway -- --cross-repo
 bun run e2e
 ```
 
@@ -86,9 +93,10 @@ bun run e2e
 ```
 
 Playwright starts the API on a dedicated port and the built Web app on port 3100,
-reusing the configured database/indexes. `e2e/resilience.spec.ts` exercises live status,
-keyword/semantic search, mocked SSE assistant streaming, fail-closed outages, and
-mid-generation Stop.
+reusing the configured database/indexes. `e2e/catalog.spec.ts` covers model topics,
+ASUS motherboards, theme/locale, and mobile layout; `e2e/resilience.spec.ts` exercises
+live status, keyword/semantic search (including motherboards), mocked SSE assistant
+streaming, fail-closed outages, and mid-generation Stop.
 
 ## Standards
 

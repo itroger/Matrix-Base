@@ -553,6 +553,7 @@
         "name": "Tencent",
         "description": "Hunyuan family of deep-reasoning, fast-thinking, and open-weights MoE models."
       }
-    }
+    },
+    "unknownSourceModels": "Unknown Open-Source Status"
   }
 }

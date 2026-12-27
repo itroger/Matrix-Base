@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h810m-a-wifi/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME H810M-A WIFI",
+    "slug": "prime-h810m-a-wifi",
+    "displayName": "PRIME H810M-A WIFI",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h810m-a-wifi/",
+    "sortOrder": 26
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "PRIME",
+    "chipset": "H810",
+    "socket": "LGA 1851",
+    "formFactor": "Micro-ATX",
+    "memory": "2× DDR5, up to 128 GB",
+    "m2Slots": 2,
+    "networking": "1GbE + Wi-Fi 6"
+  }
+}

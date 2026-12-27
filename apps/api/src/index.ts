@@ -6,6 +6,7 @@ import {
   createCompositeActorResolver,
 } from "./auth";
 import { createBetterAuthActorResolver, createMatrixAuth } from "./better-auth";
+import { assertProductionConfig } from "./config";
 import { createGracefulShutdown } from "./lifecycle";
 import { createRequestLogger, startTelemetry } from "./observability";
 import {
@@ -34,6 +35,8 @@ import {
   createSemanticService,
   withSemanticFallback,
 } from "./services/semantic-service";
+
+assertProductionConfig();
 
 const port = Number(Bun.env.API_PORT ?? 3080);
 if (!Number.isInteger(port) || port < 1 || port > 65535) {

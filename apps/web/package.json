@@ -4,11 +4,10 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "bun --bun next dev",
-    "build": "bun --bun next build --webpack",
+    "build": "bun --bun next build",
     "start": "bun --bun next start --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "bun test",
-    "build:turbo": "bun --bun next build"
+    "test": "bun test"
   },
   "dependencies": {
     "@matrix-base/schemas": "workspace:*",

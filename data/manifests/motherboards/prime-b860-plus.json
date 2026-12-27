@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b860-plus/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME B860-PLUS",
+    "slug": "prime-b860-plus",
+    "displayName": "PRIME B860-PLUS",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b860-plus/",
+    "sortOrder": 23
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "PRIME",
+    "chipset": "B860",
+    "socket": "LGA 1851",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 256 GB",
+    "m2Slots": 2,
+    "networking": "2.5GbE"
+  }
+}

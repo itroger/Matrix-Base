@@ -20,8 +20,6 @@ Then import the verified catalog data and build derived indexes:
 
 ```sh
 bun run catalog:import
-bun run catalog:import:models
-bun run catalog:import:benchmarks
 bun run search:reindex
 bun run semantic:reindex
 ```
@@ -85,4 +83,4 @@ Without these settings, keyword search works and AI endpoints fail closed with `
 - After changing routes or contracts, run `bun run api:generate` and
   `bun run api:check`.
 - If derived indexes drift after data changes, rerun `bun run search:reindex` and
-  `bun run semantic:reindex`, then `bun run data:audit -- --strict`.
+  `bun run semantic:reindex`, then `bun run verify data -- --strict`.

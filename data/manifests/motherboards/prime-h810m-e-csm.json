@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h810m-e-csm/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "PRIME H810M-E-CSM",
+    "slug": "prime-h810m-e-csm",
+    "displayName": "PRIME H810M-E-CSM",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h810m-e-csm/",
+    "sortOrder": 27
+  },
+  "motherboardSpecs": {
+    "platform": "Intel",
+    "series": "PRIME",
+    "chipset": "H810",
+    "socket": "LGA 1851",
+    "formFactor": "Micro-ATX",
+    "memory": "2× DDR5, up to 128 GB",
+    "m2Slots": 2,
+    "networking": "1GbE"
+  }
+}

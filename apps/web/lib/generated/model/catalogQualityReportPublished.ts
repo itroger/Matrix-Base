@@ -16,6 +16,11 @@ export type CatalogQualityReportPublished = {
    * @minimum 0
    * @maximum 9007199254740991
    */
+  motherboards: number;
+  /**
+   * @minimum 0
+   * @maximum 9007199254740991
+   */
   aiModels: number;
   /**
    * @minimum 0

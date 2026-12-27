@@ -44,6 +44,12 @@ test("local embedding provider is deterministic, normalized, and lexical", async
 test("embedding provider selection fails closed for invalid configuration", () => {
   expect(createEmbeddingProviderFromEnv({}).name).toContain("local-hash");
   expect(createEmbeddingProviderFromEnv({}).productionReady).toBe(false);
+  expect(() =>
+    createEmbeddingProviderFromEnv({
+      NODE_ENV: "production",
+      EMBEDDING_PROVIDER: "local",
+    }),
+  ).toThrow(/EMBEDDING_PROVIDER=matrix-agent is required in production/);
   expect(
     createEmbeddingProviderFromEnv({ EMBEDDING_PROVIDER: "local" }).name,
   ).toContain("local-hash");

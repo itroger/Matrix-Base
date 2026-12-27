@@ -553,6 +553,7 @@
         "name": "Tencent",
         "description": "混元 Hunyuan 系列深度推理、快思考与开源 MoE 大模型。"
       }
-    }
+    },
+    "unknownSourceModels": "开源状态未知"
   }
 }

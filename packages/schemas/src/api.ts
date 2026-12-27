@@ -9,10 +9,12 @@ import {
   DataSource,
   GpuSpecs,
   Hardware,
+  HardwareDevice,
   HardwarePartnerVariant,
   Manufacturer,
   MarketObservation,
   ModelVariant,
+  MotherboardSpecs,
   Technology,
 } from "./domain";
 
@@ -60,6 +62,10 @@ export const domainEntities = {
   architecture: Architecture,
   hardware: Hardware,
   gpuSpecs: GpuSpecs,
+  cpuSpecs: CpuSpecs,
+  hardwarePartnerVariant: HardwarePartnerVariant,
+  motherboardSpecs: MotherboardSpecs,
+  hardwareDevice: HardwareDevice,
   aiModel: AiModel,
   modelVariant: ModelVariant,
   benchmark: Benchmark,
@@ -97,7 +103,8 @@ export const CreateRevisionRequest = z
     if (
       !Object.hasOwn(fields, r.field) ||
       r.field === "id" ||
-      (r.entity === "gpuSpecs" && r.field === "hardwareId")
+      (["gpuSpecs", "cpuSpecs", "motherboardSpecs"].includes(r.entity) &&
+        r.field === "hardwareId")
     ) {
       invalid("field", "Expected a mutable domain field");
     } else if (!fields[r.field]?.safeParse(r.value).success) {
@@ -156,6 +163,7 @@ export const CatalogGpuItem = z.strictObject({
   architecture: Architecture,
   specs: GpuSpecs,
   partnerVariants: z.array(HardwarePartnerVariant).optional(),
+  devices: z.array(HardwareDevice).optional(),
   provenance: z.record(z.string(), id).optional(),
 });
 export type CatalogGpuItem = z.infer<typeof CatalogGpuItem>;
@@ -177,6 +185,21 @@ export const CatalogCpuListResponse = z.strictObject({
   items: z.array(CatalogCpuItem),
 });
 export type CatalogCpuListResponse = z.infer<typeof CatalogCpuListResponse>;
+
+export const CatalogMotherboardItem = z.strictObject({
+  hardware: Hardware,
+  manufacturer: Manufacturer,
+  specs: MotherboardSpecs,
+  provenance: z.record(z.string(), id).optional(),
+});
+export type CatalogMotherboardItem = z.infer<typeof CatalogMotherboardItem>;
+
+export const CatalogMotherboardListResponse = z.strictObject({
+  items: z.array(CatalogMotherboardItem),
+});
+export type CatalogMotherboardListResponse = z.infer<
+  typeof CatalogMotherboardListResponse
+>;
 
 export const CatalogModelVariantEntry = z.strictObject({
   variant: ModelVariant,
@@ -541,6 +564,7 @@ export const CatalogQualityReport = z.strictObject({
   generatedAt: instant,
   published: z.strictObject({
     gpus: z.int().nonnegative(),
+    motherboards: z.int().nonnegative(),
     aiModels: z.int().nonnegative(),
     modelVariants: z.int().nonnegative(),
     benchmarks: z.int().nonnegative(),

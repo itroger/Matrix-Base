@@ -21,7 +21,13 @@ export function createBearerActorResolver(
 ): ActorResolver {
   let tokens: Record<string, { actorId: string; role: ReviewerRole }> = {};
   if (rawJson && rawJson.trim().length > 0) {
-    const parsed = BearerTokenMap.safeParse(JSON.parse(rawJson));
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(rawJson);
+    } catch {
+      throw new Error("REVIEWER_TOKENS must be valid JSON");
+    }
+    const parsed = BearerTokenMap.safeParse(parsedJson);
     if (!parsed.success) {
       throw new Error(
         "REVIEWER_TOKENS must be a JSON map of token (>=16 chars) to { actorId, role }",

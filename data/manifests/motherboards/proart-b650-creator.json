@@ -1,0 +1,30 @@
+{
+  "source": {
+    "kind": "official",
+    "publisher": "ASUS",
+    "url": "https://www.asus.com/motherboards-components/motherboards/proart/proart-b650-creator/",
+    "retrievedAt": "2026-12-27T00:00:00Z",
+    "locator": "ASUS official product page motherboard specifications"
+  },
+  "manufacturer": {
+    "name": "ASUS",
+    "slug": "asus"
+  },
+  "hardware": {
+    "name": "ProArt B650-CREATOR",
+    "slug": "proart-b650-creator",
+    "displayName": "ProArt B650-CREATOR",
+    "officialUrl": "https://www.asus.com/motherboards-components/motherboards/proart/proart-b650-creator/",
+    "sortOrder": 67
+  },
+  "motherboardSpecs": {
+    "platform": "AMD",
+    "series": "ProArt",
+    "chipset": "B650",
+    "socket": "AM5",
+    "formFactor": "ATX",
+    "memory": "4× DDR5, up to 192 GB",
+    "m2Slots": 3,
+    "networking": "2.5GbE + 1GbE"
+  }
+}

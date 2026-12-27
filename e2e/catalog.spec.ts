@@ -30,6 +30,32 @@ test.describe("catalog browsing and presentation", () => {
       page.getByRole("heading", { name: "AI Models" }),
     ).toBeVisible();
     await expect(page.getByRole("link", { name: /OpenAI/i })).toBeVisible();
+
+    await page.goto("/models/meta");
+    await expect(
+      page.getByText("Llama 3.1", { exact: true }).first(),
+    ).toBeVisible();
+    await expect(page.getByText("Llama 3.1 8B Instruct").first()).toBeVisible();
+
+    await page.goto("/hardware/asus");
+    await expect(
+      page.getByRole("button", { name: /Intel \(LGA 1851\)/ }),
+    ).toBeVisible();
+    const boardLink = page.getByRole("link", {
+      name: /ROG MAXIMUS Z890 EXTREME/,
+    });
+    await expect(boardLink).toBeVisible();
+    await boardLink.click();
+    await expect(page).toHaveURL(/\/hardware\/asus\/rog-maximus-z890-extreme$/);
+    await expect(
+      page.getByRole("heading", { name: "ROG MAXIMUS Z890 EXTREME" }),
+    ).toBeVisible();
+    await expect(page.getByText("Z890", { exact: true }).first()).toBeVisible();
+
+    await page.goto("/hardware/motherboards/rog-maximus-z890-extreme");
+    await expect(
+      page.getByRole("heading", { name: "ROG MAXIMUS Z890 EXTREME" }),
+    ).toBeVisible();
   });
 
   test("assistant page renders heading and composer", async ({ page }) => {

@@ -51,6 +51,11 @@ export type CatalogGpuListResponseItemsItemSpecs = {
    * @exclusiveMinimum 0
    */
   cpuCores?: number;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  cpuCoreBreakdown?: string;
   /** @exclusiveMinimum 0 */
   fp4DensePflops?: number;
 };

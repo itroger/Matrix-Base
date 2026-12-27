@@ -541,6 +541,24 @@ export function createApp(
       const items = await catalog.listCatalogCpus();
       return c.json({ items }, 200);
     })
+    .get("/api/v1/catalog/motherboards", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const items = await catalog.listCatalogMotherboards();
+      return c.json({ items }, 200);
+    })
+    .get("/api/v1/catalog/motherboards/:slug", async (c) => {
+      const catalog = requireCatalog(options.catalog);
+      const parsedSlug = SlugParam.safeParse(c.req.param("slug"));
+      if (!parsedSlug.success) {
+        throw new ServiceError(
+          400,
+          "VALIDATION_ERROR",
+          "Invalid motherboard slug format",
+        );
+      }
+      const item = await catalog.getCatalogMotherboardBySlug(parsedSlug.data);
+      return c.json(item, 200);
+    })
     .get("/api/v1/catalog/models", async (c) => {
       const catalog = requireCatalog(options.catalog);
       const items = await catalog.listCatalogModels();

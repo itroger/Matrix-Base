@@ -176,6 +176,48 @@ export function parsePositiveInt(rawValue: string): number {
   return Number(value);
 }
 
+export function parseNonNegativeInt(rawValue: string): number {
+  if (typeof rawValue !== "string") {
+    throw new NumericValidationError(
+      `Expected non-negative integer: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  const cleaned = rawValue.trim().replaceAll(",", "");
+  if (!/^\d+$/.test(cleaned)) {
+    throw new NumericValidationError(
+      `Expected non-negative integer: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  const value = BigInt(cleaned);
+  if (value > MAX_SAFE_INTEGER) {
+    throw new NumericValidationError(
+      `Integer exceeds exact precision: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  return Number(value);
+}
+
+export function parseNonNegativeFloat(rawValue: string): number {
+  if (typeof rawValue !== "string") {
+    throw new NumericValidationError(
+      `Expected non-negative number: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  const cleaned = rawValue.trim().replaceAll(",", "");
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(cleaned)) {
+    throw new NumericValidationError(
+      `Expected non-negative number: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value < 0) {
+    throw new NumericValidationError(
+      `Expected finite non-negative number: ${JSON.stringify(rawValue)}`,
+    );
+  }
+  return value;
+}
+
 export function parsePositiveFloat(rawValue: string): number {
   if (typeof rawValue !== "string") {
     throw new NumericValidationError(

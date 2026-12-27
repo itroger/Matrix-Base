@@ -16,11 +16,13 @@ import {
   domainEntityEnum,
   gpuSpecs,
   hardware,
+  hardwareDevices,
   hardwareKindEnum,
   jobRuns,
   manufacturers,
   marketObservations,
   modelVariants,
+  motherboardSpecs,
   reviewStatusEnum,
   SEMANTIC_EMBEDDING_DIMENSIONS,
   schema,
@@ -34,6 +36,8 @@ test("exports all domain tables and enums with expected SQL names", () => {
     architectures,
     hardware,
     gpuSpecs,
+    motherboardSpecs,
+    hardwareDevices,
     aiModels,
     modelVariants,
     benchmarks,
@@ -49,6 +53,8 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "architectures",
     "hardware",
     "gpu_specs",
+    "motherboard_specs",
+    "hardware_devices",
     "ai_models",
     "model_variants",
     "benchmarks",
@@ -59,7 +65,12 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "data_revisions",
   ]);
 
-  expect(hardwareKindEnum.enumValues).toEqual(["gpu", "cpu", "npu"]);
+  expect(hardwareKindEnum.enumValues).toEqual([
+    "gpu",
+    "cpu",
+    "npu",
+    "motherboard",
+  ]);
   expect(dataSourceKindEnum.enumValues).toEqual([
     "official",
     "independent",
@@ -71,6 +82,10 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "architecture",
     "hardware",
     "gpuSpecs",
+    "cpuSpecs",
+    "hardwarePartnerVariant",
+    "motherboardSpecs",
+    "hardwareDevice",
     "aiModel",
     "modelVariant",
     "benchmark",
@@ -94,7 +109,7 @@ test("exports all domain tables and enums with expected SQL names", () => {
     "auth_accounts",
     "auth_verifications",
   ]);
-  expect(Object.keys(schema)).toHaveLength(23);
+  expect(Object.keys(schema)).toHaveLength(27);
 });
 
 test("uses 64-bit integer columns for byte capacities and model parameter counts", () => {

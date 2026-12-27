@@ -10,9 +10,15 @@ API as `pending`. It never approves, reviews, or publishes catalog records direc
 Verified source manifests live under `data/manifests`:
 
 - `data/manifests/gpus/*.json` — official GPU specifications.
+- `data/manifests/motherboards/*.json` — ASUS motherboard hardware and spec manifests.
 - `data/manifests/models/*.json` — official AI model family and variant metadata.
 - `data/manifests/benchmarks/*.json` — benchmark definitions and results with complete
   test environments.
+
+The ingestion registry also supports standalone manifests for `manufacturer`,
+`architecture`, `cpuSpecs`, `hardwarePartnerVariant`, `technology`,
+`marketObservation`, and `hardwareDevices` payloads (motherboards and devices reference
+their parent hardware by slug or id).
 
 Every manifest starts with a source snapshot:
 
@@ -36,18 +42,30 @@ deterministically from `url`, `retrievedAt`, and `locator`.
 ### GPU manifests
 
 A GPU manifest contains `manufacturer`, `architecture`, `hardware` (`name`, `slug`,
-optional `releasedOn`), and `gpuSpecs`. Required GPU specs are `memory` (`rawValue`,
+optional `releasedOn`, `displayName`, `officialUrl`, `launchPrice`, `sortOrder`), and
+`gpuSpecs`. Required GPU specs are `memory` (`rawValue`,
 `rawUnit`, optional explicit `normalizedUnit`) and `memoryType`. Optional claims are
 `busWidthBits`, `bandwidthGBps`, `baseClockMHz`, `boostClockMHz`, `boardPowerW`,
-`shaderCores`, `aiTops`, `rayTracingCores`, `cpuCores`, and `fp4DensePflops`; each
-starts with `rawValue` and may carry `rawUnit`.
+`shaderCores`, `aiTops`, `rayTracingCores`, `cpuCores`, `cpuCoreBreakdown`, and
+`fp4DensePflops`; each starts with `rawValue` and may carry `rawUnit`.
 
 ### AI model manifests
 
 An AI model manifest contains `aiModel` (`name`, `slug`, `developer`) and a `variants`
-array. Each variant has `name`, `slug`, and optional `parameters`, `precision`, and
-`contextTokens` claims. Claims preserve `rawValue` and `rawUnit`; `normalizedValue` may
-provide an explicit normalized integer string for values such as `"9.24B"`.
+array. Each variant has `name`, `slug`, and optional `parameters`, `precision`,
+`contextTokens`, `releasedAt`, `openSource`, `architecture` (`MoE` or `Dense`),
+`inputModalities`, and `outputModalities` fields. Unknown open-source status is omitted
+rather than defaulted to closed source. Claims preserve `rawValue` and `rawUnit`;
+`normalizedValue` may provide an explicit normalized integer string for values such as
+`"9.24B"`.
+
+### Motherboard manifests
+
+A motherboard manifest contains `manufacturer`, `hardware` (stored with kind
+`motherboard`), and `motherboardSpecs` (`platform`, `series`, `chipset`, `socket`,
+`formFactor`, `memory`, `m2Slots`, `networking`). Hardware device manifests
+(`hardwareDevices`) attach device rows to a chip/hardware slug with explicit category
+and ordering.
 
 ### Benchmark manifests
 
@@ -67,7 +85,9 @@ reference (`hardwareSlug` or `hardwareId`), at most one variant reference
   `GB`) convert with powers of 10. Unknown or ambiguous units fail closed.
 - `gpuSpecs.memory.normalizedUnit` may explicitly select the conversion unit while the
   vendor `rawUnit` is preserved in the revision.
-- Missing optional measurements are omitted; they are never replaced with `0`.
+- Missing optional measurements are omitted; they are never replaced with `0` or
+  synthetic text such as `"none"`. Unknown/not-applicable claims are represented by
+  omitting the field rather than fabricating a raw value.
 - Integer parsing and decimal multiplication use exact arithmetic and reject values
   beyond exact safe integer precision.
 - Generated revisions always keep `source`, `rawValue`, optional `rawUnit`, and the
@@ -80,17 +100,25 @@ reference (`hardwareSlug` or `hardwareId`), at most one variant reference
 
 ## Commands
 
-Import manifests into a migrated local or deployed API:
+Inspect a dry-run summary (manifest counts, revision counts, duplicate revision IDs):
+
+```sh
+bun run catalog:diff
+bun run catalog:diff -- --kind=motherboard --json
+```
+
+Import, verify and publish every manifest in `data/manifests` (idempotent; repeated
+runs reuse existing verified field heads and do not create duplicate catalog rows):
 
 ```sh
 bun run catalog:import
-bun run catalog:import:models
-bun run catalog:import:benchmarks
 ```
 
-Each command starts the API with scoped bearer credentials, submits pending revisions
-via `@matrix-base/ingestion`, then verifies and publishes the resulting records as a
-reviewer. The commands require `DATABASE_URL`.
+The command starts an in-process API with scoped bearer credentials, submits pending
+revisions via `@matrix-base/ingestion`, verifies fields, and publishes records in
+foreign-key dependency order. When a verified field already exists with the same value
+it is skipped; when the Manifest carries a different value the command creates and
+verifies a superseding revision before republishing. It requires `DATABASE_URL`.
 
 Run ingestion package tests, typecheck, and dry run:
 
