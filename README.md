@@ -1,10 +1,16 @@
 # MatrixBase
 
-A data-driven technology platform for computing hardware, AI models, performance benchmarks and emerging technology.
+MatrixBase is a data-driven technology platform for computing hardware, AI models,
+performance benchmarks, emerging technology, and market observations. It combines a
+bilingual Next.js web application, a Bun/Hono API, PostgreSQL with field-level
+provenance, Meilisearch full-text search, pgvector semantic search, and a grounded AI
+assistant routed through the Matrix-Agent gateway.
 
-## Development
+## Quick start
 
-Prerequisites: Bun 1.4.5, Docker with Compose (for local data services), and uv for the optional Python ingestion service.
+Prerequisites: Bun 1.4.5+, Docker with Compose, Python 3.12+ (for the ingestion
+service), and optionally a running Matrix-Agent gateway for AI answers and neural
+embeddings.
 
 ```sh
 bun install
@@ -12,154 +18,89 @@ cp -n .env.example .env
 bun run start
 ```
 
-- Web: http://localhost:3000
-- API: http://localhost:3080/health
-- Version endpoint: http://localhost:3080/api/v1
-- API docs (Scalar): http://localhost:3080/api/v1/docs
-- Search: http://localhost:3000/search (run `bun run search:reindex` to build the Meilisearch index from published records)
+- Web: <http://localhost:3000>
+- API health: <http://localhost:3080/health>
+- API status: <http://localhost:3080/api/v1/status>
+- API reference: <http://localhost:3080/api/v1/docs>
 
-On macOS, double-click `start.command` or `stop.command` in Finder.
-From the repository root use `bun run start` and `bun run stop` on macOS or
-Linux with Python 3.9+. Start Docker first if you do not use OrbStack.
+`bun run start` starts the local Compose data services, waits for readiness, runs the
+API and Web development servers in the background, and stores logs and PID files in
+`.matrixbase/`. Use `bun run stop` to stop the managed servers and Compose stack.
+On macOS, `start.command` and `stop.command` wrap the same lifecycle.
 
-Start checks the three Compose services, then runs the API and Web dev servers
-in the background and waits for HTTP readiness. Logs are in
-`.matrixbase/api.log` and `.matrixbase/web.log`. Stop shuts down these managed
-servers and the project's Compose stack, retaining data volumes and leaving
-Docker running. If startup fails after Compose starts, use `bun run stop` to
-clean up. If port 5432 is occupied, change both POSTGRES_HOST_PORT and the
-DATABASE_URL port in .env to an available port such as 15432.
+For foreground development run `bun run dev` from the repository root. Start the data
+services separately with `bun run db:up` when needed.
 
-For foreground development use `bun run dev` and stop it with Ctrl+C.
-The development shell and liveness endpoint do not depend on the database. The
-catalog displays honest empty states until verified source data is published.
+## Features
 
-Start local data services separately:
+- **Hardware catalog**: GPUs, CPUs, partner board variants, architecture and
+  manufacturer metadata, and verified technical specifications.
+- **AI models and benchmarks**: model families, variants, benchmark definitions and
+  results with explicit environments and provenance.
+- **Technology and market content**: reviewed technologies and bilingual market
+  observations rendered from MDX-safe Markdown.
+- **Field-level provenance and review**: every published field is backed by a verified
+  revision with an immutable source snapshot. Reviewers verify or reject revisions;
+  publication is atomic and fails closed for incomplete records.
+- **Search**: Meilisearch keyword search, pgvector semantic search, and a grounded
+  assistant with citation validation.
+- **Matrix-Agent AI integration**: native `fetch`, Zod, and SSE clients; no direct
+  model-provider SDKs in this repository.
+- **Operations**: Better Auth sessions, bearer tokens for service actors, RBAC,
+  distributed Valkey rate limiting, graceful shutdown, OpenTelemetry tracing, pg-boss
+  background jobs, and a backup/restore drill.
 
-```sh
-bun run db:up
-docker compose ps
+## Repository layout
+
+```text
+apps/
+  api/        Bun + Hono REST API, workers, verification scripts, ingestion CLI clients
+  web/        Next.js App Router UI, bilingual copy, same-origin API proxy
+packages/
+  database/   Drizzle schema, migrations, Bun SQL connector, storage verification
+  schemas/    Shared Zod domain/API contracts and OpenAPI document builder
+  ui/         Shared UI primitives and utility styles
+services/
+  ingestion/  Python data acquisition and pending-revision submission service
+infrastructure/
+  docker/     API and Web production images
+  postgres/   Local PostgreSQL extension initialization
+scripts/      Local lifecycle, OpenAPI export, build size budget, load testing
+e2e/          Playwright browser and API resilience suites
+docs/         Current architecture, development, and operations documentation
 ```
 
-The Compose services are bound to loopback and use development-only credentials.
-Run `bun run db:down` to stop them without deleting data. Do not use this Compose
-configuration for production.
+## Documentation
+
+- Architecture: [overview](docs/architecture/overview.md),
+  [technical stack](docs/architecture/technical-stack.md),
+  [frontend](docs/architecture/frontend.md),
+  [backend](docs/architecture/backend.md),
+  [database](docs/architecture/database.md),
+  [search](docs/architecture/search.md),
+  [AI architecture](docs/architecture/ai-architecture.md),
+  [Matrix-Agent integration](docs/architecture/matrix-agent-integration.md),
+  [streaming](docs/architecture/streaming.md)
+- Development: [setup](docs/development/setup.md),
+  [commands](docs/development/commands.md),
+  [testing](docs/development/testing.md),
+  [coding standards](docs/development/coding-standards.md)
+- Operations: [deployment](docs/operations/deployment.md),
+  [configuration](docs/operations/configuration.md),
+  [monitoring](docs/operations/monitoring.md),
+  [backup and restore](docs/operations/backup-restore.md)
 
 ## Verification
 
 ```sh
+bun install --frozen-lockfile
 bun run check
 bun run typecheck
 bun run test
 bun run build
 ```
 
-Run database migration and storage verification commands with `DATABASE_URL` set (for example from `.env`):
-
-```sh
-bun run db:generate
-bun run db:migrate
-bun run db:verify
-bun run api:verify
-bun run catalog:import
-bun run catalog:import:models
-bun run catalog:import:benchmarks
-bun run auth:verify
-bun run auth:role -- reviewer@example.org reviewer
-bun run search:reindex
-bun run search:verify
-bun run data:audit
-bun run content:verify
-bun run jobs:verify
-bun run observability:verify
-bun run semantic:reindex
-bun run semantic:verify
-bun run ai:evaluate
-bun run status:verify
-bun run size:check
-bun run data:audit -- --strict
-bun run gateway:verify -- --cross-repo
-bun run api:generate
-bun run api:check
-
-# Manual production drills (local Compose or staging)
-bun run ops:backup-drill
-bun run ops:stress
-bun run ops:soak
-```
-
-For AI inference and neural embeddings, configure the Matrix-Agent AI Gateway in the root `.env` (`MATRIX_AGENT_URL=http://127.0.0.1:8787` without `/v1` and `MATRIX_AGENT_TOKEN`), plus an explicit `AI_MODEL` in `provider:model` format (for example `mlx-vlm:mlx-community/gemma-4-26b-a4b-it-4bit` or `openai:gpt-4o-mini`). Set `AI_ASSISTANT_TIMEOUT_MS=180000` for slow local models. Restart the API after changes. When unset, the grounded `/assistant` endpoint fails closed with `503 AI_UNAVAILABLE`.
-
-Semantic search defaults to the deterministic offline `local` embedding provider. For neural embeddings through Matrix-Agent, set `EMBEDDING_PROVIDER=matrix-agent` and `AI_EMBEDDING_MODEL` in `provider:model` format (default `local-embedding:mlx-community/embeddinggemma-2-8bit`, which supplements empty keyword searches with cosine similarity ≥ 0.72). Run `bun run semantic:reindex` and restart the API and any running workers when switching providers; this replaces the derived index after all vectors validate. If Matrix-Agent is offline, keyword search stays available and system status reports `degraded`. To verify the cross-repo gateway contract against a sibling `../Matrix-Agent` checkout, run `bun run gateway:verify -- --cross-repo` (or pass `--url` and `--token` with `--chat-model` / `--embedding-model` to test a live gateway). Before production traffic, run `bun run ai:evaluate -- --strict` to verify the embedding model, English/Chinese search relevance, assistant citation/answer accuracy, no-record honesty, token cost pricing and rate-limit configuration; see [docs/operations.md](docs/operations.md#ai-production-readiness-cost-and-rate-limit-verification).
-
-End-to-end browser tests use Playwright (start from a built Web app with imported catalog data and a running local data stack):
-
-```sh
-bunx playwright install chromium
-bun run build
-bun run e2e
-```
-
-The Playwright suite covers catalog browsing (home hubs, hardware, NVIDIA data center GPUs, and AI models), the assistant page and composer, theme and locale switching, live API status/search/semantic search health checks, grounded citation rendering with fail-closed 503 states, and mobile viewport overflow. CI runs `observability:verify` and `status:verify` in the integration job and `data:audit -- --strict` after E2E.
-
-Background jobs run in a separate worker process:
-
-```sh
-bun run worker
-bun run jobs:trigger -- search-reindex
-bun run jobs:runs
-```
-
-## Project structure
-
-- `apps/web`: Next.js UI and navigation
-- `apps/api`: Hono API, running on Bun
-- `packages/ui`: shared components and design tokens
-- `packages/schemas`: shared Zod contracts
-- `packages/database`: Drizzle/Bun SQL connector and migration configuration
-- `services/ingestion`: Python/uv service boundary
-- `infrastructure/`: local service initialization
-- `docs/`: technical baseline and architecture decisions
-
-See [technical baseline](docs/technical-baseline.md), [architecture decision](docs/architecture/decisions/0001-foundation.md), and [phase plan](docs/phase-1.md).
-
-The verified production build currently uses Next.js Webpack; the optional
-`bun --filter @matrixbase/web build:turbo` command uses Turbopack. See the
-phase document for the initialization environment limitations.
-
-## Phase 2
-
-- [M1 setup, domain contracts and evidence rules](docs/phase-2-m1.md)
-- [M2 storage schema, migrations and constraint verification](docs/phase-2-m2.md)
-- [M3 review workflow, atomic publication and OpenAPI](docs/phase-2-m3.md)
-- [M4 Web hardware catalog and Python ingestion pipeline](docs/phase-2-m4.md)
-
-## Phase 3
-
-- [M5 first verified GPU catalog import and Scalar API docs](docs/phase-3-m5.md)
-- [M6 AI models and benchmarks catalog (TanStack Table, nuqs, Plotly.js)](docs/phase-3-m6.md)
-- [M7 Better Auth integration and Web review workbench](docs/phase-3-m7.md)
-
-## Phase 4
-
-- [M8 full-text search, derived index sync and Valkey catalog cache](docs/phase-4-m8.md)
-- [M9 reviewed MDX content domains, i18n, themes and TanStack Query](docs/phase-4-m9.md)
-- [M10 pg-boss background jobs, evidence object storage and verified benchmark import](docs/phase-4-m10.md)
-- [M11 audit/comments collaboration, observability, security, CI/E2E and container operations](docs/phase-4-m11.md)
-
-## Phase 5
-
-- [M12 pgvector semantic search, grounded AI assistant and TanStack Form editorial submission](docs/phase-5-m12.md)
-- [M13 Orval typed API client, complete bilingual localization and live catalog overview](docs/phase-5-m13.md)
-
-## Phase 6
-
-- [M14 distributed Valkey rate limiting, dependency status endpoint and graceful lifecycle](docs/phase-6-m14.md)
-- [M15 side-by-side hardware and AI model comparison workspace](docs/phase-6-m15.md)
-- [M16 multi-domain editorial submission workbench](docs/phase-6-m16.md)
-
-## Phase 7
-
-- [M17 system repair and CI recovery](docs/phase-7-m17.md)
-
-Operations and recovery documentation: [docs/operations.md](docs/operations.md).
+Database, index, and end-to-end verification require the local services (and a running
+Matrix-Agent gateway for live AI verification). See
+[docs/development/testing.md](docs/development/testing.md) for the complete command
+reference and environment requirements.
