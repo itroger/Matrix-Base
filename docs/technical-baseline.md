@@ -24,7 +24,7 @@ Approval is not equivalent to installed, integrated, or production-tested.
 | 17  | Client state           | Zustand                 | Deferred                                                            |
 | 18  | URL state              | nuqs                    | Deferred                                                            |
 | 19  | Localization           | next-intl               | Deferred                                                            |
-| 20  | AI adaptation          | Vercel AI SDK           | Deferred                                                            |
+| 20  | AI adaptation          | Matrix-Agent AI Gateway (native fetch + Zod) | Replaced Vercel AI SDK (`ai` / `@ai-sdk/openai`); all inference and neural embeddings route through Matrix-Agent `/v1/*` |
 | 21  | Technical content      | Markdown / MDX          | Markdown docs; MDX integration deferred                             |
 | 22  | Lint/format            | Biome                   | Configured                                                          |
 | 23  | CI/CD                  | GitHub Actions          | CI workflow                                                         |

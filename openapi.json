@@ -2765,7 +2765,12 @@
               "properties": {
                 "name": {
                   "type": "string",
-                  "enum": ["postgresql", "meilisearch", "valkey"]
+                  "enum": [
+                    "postgresql",
+                    "meilisearch",
+                    "valkey",
+                    "matrix-agent"
+                  ]
                 },
                 "required": {
                   "type": "boolean"

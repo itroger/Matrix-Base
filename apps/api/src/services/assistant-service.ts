@@ -329,18 +329,23 @@ export function createMatrixAgentGenerator(options: {
 export function createAssistantServiceFromEnv(options: {
   search: SearchService;
   env?: Record<string, string | undefined>;
+  client?: MatrixAgentClient;
   onUsage?: (usage: AssistantUsage) => void;
 }): AssistantService {
   const env = options.env ?? Bun.env;
-  const agentConfig = resolveMatrixAgentConfig(env);
   const rawModel = env.AI_MODEL?.trim();
-  if (!agentConfig || !rawModel) {
+  const client =
+    options.client ??
+    (() => {
+      const agentConfig = resolveMatrixAgentConfig(env);
+      return agentConfig ? createMatrixAgentClient(agentConfig) : undefined;
+    })();
+  if (!client || !rawModel) {
     return createAssistantService({ search: options.search });
   }
   const target = parseExplicitModel(rawModel);
   const config = resolveAiRuntimeConfig(env);
   const timeout = Number(env.AI_ASSISTANT_TIMEOUT_MS || env.REQUEST_TIMEOUT_MS);
-  const client = createMatrixAgentClient(agentConfig);
   const onUsage =
     options.onUsage ??
     ((usage: AssistantUsage) => {

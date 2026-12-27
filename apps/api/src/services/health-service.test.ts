@@ -21,6 +21,34 @@ test("system status derives ok, degraded and unavailable states", () => {
       { name: "meilisearch", required: false, status: "ok" },
     ]),
   ).toBe("unavailable");
+  expect(
+    deriveSystemStatus([
+      { name: "postgresql", required: true, status: "ok" },
+      { name: "matrix-agent", required: false, status: "unavailable" },
+    ]),
+  ).toBe("degraded");
+  expect(
+    deriveSystemStatus([
+      { name: "postgresql", required: true, status: "ok" },
+      { name: "matrix-agent", required: false, status: "ok" },
+    ]),
+  ).toBe("ok");
+});
+
+test("collectSystemStatus validates optional matrix-agent dependency status", async () => {
+  const degraded = await collectSystemStatus([
+    { name: "postgresql", required: true, check: async () => true },
+    { name: "matrix-agent", required: false, check: async () => false },
+  ]);
+  expect(SystemStatusResponse.safeParse(degraded).success).toBe(true);
+  expect(degraded.status).toBe("degraded");
+
+  const healthy = await collectSystemStatus([
+    { name: "postgresql", required: true, check: async () => true },
+    { name: "matrix-agent", required: false, check: async () => true },
+  ]);
+  expect(SystemStatusResponse.safeParse(healthy).success).toBe(true);
+  expect(healthy.status).toBe("ok");
 });
 
 test("collectSystemStatus probes dependencies in parallel and times out hung probes", async () => {

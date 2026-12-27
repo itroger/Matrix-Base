@@ -147,7 +147,7 @@
     "citationsTitle": "Citations",
     "noCitations": "No published records were cited.",
     "unavailableTitle": "Assistant is currently unavailable",
-    "unavailableBody": "The AI assistant is not configured or could not answer. Ensure AI_API_KEY is configured and the API and search services are running.",
+    "unavailableBody": "The AI assistant is not configured or could not answer. Ensure MATRIX_AGENT_URL, MATRIX_AGENT_TOKEN, and AI_MODEL are configured and that Matrix-Agent, API, and search services are running.",
     "errorTitle": "Request failed",
     "errorBody": "Could not reach the MatrixBase assistant. Check the API connection and try again.",
     "loading": "Loading assistant…",

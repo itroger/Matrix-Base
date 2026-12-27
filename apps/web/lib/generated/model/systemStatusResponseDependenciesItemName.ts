@@ -13,4 +13,5 @@ export const SystemStatusResponseDependenciesItemName = {
   postgresql: "postgresql",
   meilisearch: "meilisearch",
   valkey: "valkey",
+  "matrix-agent": "matrix-agent",
 } as const;

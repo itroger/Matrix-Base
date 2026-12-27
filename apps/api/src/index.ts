@@ -25,6 +25,10 @@ import { createCatalogService } from "./services/catalog-service";
 import { createEmbeddingProviderFromEnv } from "./services/embedding-service";
 import { createJobRunReader } from "./services/job-queue";
 import {
+  createMatrixAgentClient,
+  resolveMatrixAgentConfig,
+} from "./services/matrix-agent-client";
+import {
   createMeilisearchClient,
   createSearchIndex,
 } from "./services/search-service";
@@ -72,7 +76,14 @@ const search =
   rawCatalog && meiliClient
     ? createSearchIndex({ catalog: rawCatalog, meili: meiliClient })
     : undefined;
-const embeddingProvider = createEmbeddingProviderFromEnv();
+const matrixAgentConfig = resolveMatrixAgentConfig();
+const matrixAgentClient = matrixAgentConfig
+  ? createMatrixAgentClient(matrixAgentConfig)
+  : undefined;
+const embeddingProvider = createEmbeddingProviderFromEnv(
+  Bun.env,
+  matrixAgentClient ? { client: matrixAgentClient } : undefined,
+);
 const semanticSearch =
   rawCatalog && database
     ? createSemanticService({
@@ -90,7 +101,10 @@ const retrieval =
       )
     : search;
 const assistant = retrieval
-  ? createAssistantServiceFromEnv({ search: retrieval })
+  ? createAssistantServiceFromEnv({
+      search: retrieval,
+      ...(matrixAgentClient ? { client: matrixAgentClient } : {}),
+    })
   : undefined;
 const cacheStore = Bun.env.VALKEY_URL
   ? createValkeyCache(Bun.env.VALKEY_URL)
@@ -139,6 +153,7 @@ const readinessProbe = async () => {
   if (draining) return false;
   return databaseProbe();
 };
+const statusProbeTimeoutMs = Number(Bun.env.STATUS_PROBE_TIMEOUT_MS ?? 2_000);
 const statusDependencies = [
   { name: "postgresql" as const, required: true, check: databaseProbe },
   ...(meiliClient
@@ -167,6 +182,24 @@ const statusDependencies = [
           },
         ]
       : []),
+  ...(matrixAgentClient
+    ? [
+        {
+          name: "matrix-agent" as const,
+          required: false,
+          check: async () => {
+            const status = await matrixAgentClient.health({
+              timeoutMs:
+                Number.isFinite(statusProbeTimeoutMs) &&
+                statusProbeTimeoutMs > 0
+                  ? statusProbeTimeoutMs
+                  : 2_000,
+            });
+            return status.ok && status.gatewayEnabled;
+          },
+        },
+      ]
+    : []),
 ];
 
 const app = createApp(readinessProbe, {

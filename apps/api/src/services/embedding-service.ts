@@ -115,21 +115,25 @@ export function createMatrixAgentEmbeddingProvider(options: {
 
 export function createEmbeddingProviderFromEnv(
   env: Record<string, string | undefined> = Bun.env,
+  options: { client?: MatrixAgentClient } = {},
 ): EmbeddingProvider {
   const choice = (env.EMBEDDING_PROVIDER ?? "local").trim().toLowerCase();
   if (choice === "local") {
     return createLocalHashEmbeddingProvider();
   }
   if (choice === "matrix-agent") {
-    const agentConfig = resolveMatrixAgentConfig(env);
-    if (!agentConfig) {
-      throw new Error(
-        "EMBEDDING_PROVIDER=matrix-agent requires MATRIX_AGENT_URL and MATRIX_AGENT_TOKEN",
-      );
+    let client = options.client;
+    if (!client) {
+      const agentConfig = resolveMatrixAgentConfig(env);
+      if (!agentConfig) {
+        throw new Error(
+          "EMBEDDING_PROVIDER=matrix-agent requires MATRIX_AGENT_URL and MATRIX_AGENT_TOKEN",
+        );
+      }
+      client = createMatrixAgentClient(agentConfig);
     }
     const defaultModel = "local-embedding:mlx-community/embeddinggemma-2-8bit";
     const model = env.AI_EMBEDDING_MODEL?.trim() || defaultModel;
-    const client = createMatrixAgentClient(agentConfig);
     return createMatrixAgentEmbeddingProvider({
       client,
       model,

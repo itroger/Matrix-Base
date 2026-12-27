@@ -185,7 +185,7 @@ export function collectStrictFailures(input: StrictGateInput): string[] {
   const failures: string[] = [];
   if (!input.embeddingProductionReady) {
     failures.push(
-      "Embedding provider is not production-ready (set EMBEDDING_PROVIDER=ai-sdk with AI_EMBEDDING_API_KEY and AI_EMBEDDING_MODEL)",
+      "Embedding provider is not production-ready (set EMBEDDING_PROVIDER=matrix-agent with MATRIX_AGENT_URL, MATRIX_AGENT_TOKEN and AI_EMBEDDING_MODEL)",
     );
   }
   if (!input.embeddingProbeOk) {
@@ -222,7 +222,7 @@ export function collectStrictFailures(input: StrictGateInput): string[] {
   }
   if (!input.assistantRan) {
     failures.push(
-      "Live assistant evaluation did not run (configure the selected assistant API key)",
+      "Live assistant evaluation did not run (configure MATRIX_AGENT_URL, MATRIX_AGENT_TOKEN and AI_MODEL)",
     );
   } else {
     if (

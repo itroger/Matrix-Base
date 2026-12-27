@@ -21,7 +21,6 @@
     "worker": "bun --env-file=../../.env src/worker.ts"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.141",
     "@better-auth/drizzle-adapter": "1.7.31",
     "@matrixbase/database": "workspace:*",
     "@matrixbase/schemas": "workspace:*",
@@ -31,7 +30,6 @@
     "@opentelemetry/sdk-node": "^0.303.0",
     "@opentelemetry/semantic-conventions": "^1.45.0",
     "@scalar/hono-api-reference": "0.12.34",
-    "ai": "^7.1.15",
     "better-auth": "1.7.31",
     "hono": "5.0.3",
     "pg-boss": "12.43.0",

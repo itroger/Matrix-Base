@@ -519,6 +519,7 @@ export const DependencyNameSchema = z.enum([
   "postgresql",
   "meilisearch",
   "valkey",
+  "matrix-agent",
 ]);
 export type DependencyName = z.infer<typeof DependencyNameSchema>;
 

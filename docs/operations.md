@@ -108,7 +108,7 @@ tar -czf backups/evidence-$(date -u +%Y%m%dT%H%M%SZ).tar.gz .matrixbase/evidence
 - `evidence_artifacts` metadata lives in PostgreSQL and cascades with revisions; objects in the evidence store are immutable snapshots keyed by revision/artifact UUID.
 - Verify the dump is recent before restoring; keep at least one off-host copy in production.
 - After restoring, run `bun run search:reindex` and `bun run semantic:reindex` before enabling search/AI traffic because both indexes are derived from published PostgreSQL records only.
-- The grounded AI assistant is optional and fail-closed: it returns `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured. Semantic embeddings default to the deterministic offline hashing provider; set `EMBEDDING_PROVIDER=ai-sdk` with an embedding API key for production neural embeddings, then run `bun run semantic:reindex` (the content hash includes the embedding model name, so changing models re-embeds changed rows).
+- The grounded AI assistant is optional and fail-closed: it returns `503 AI_UNAVAILABLE` until `MATRIX_AGENT_URL`, `MATRIX_AGENT_TOKEN`, and `AI_MODEL` are configured. Semantic embeddings default to the deterministic offline hashing provider; set `EMBEDDING_PROVIDER=matrix-agent` with `AI_EMBEDDING_MODEL` (`provider:model`) for neural embeddings routed through Matrix-Agent, then run `bun run semantic:reindex` (the content hash includes the embedding model name, so changing models re-embeds changed rows).
 
 ### Automated backup/restore, stress and soak drills
 
@@ -133,17 +133,16 @@ Recorded local drill results (2026-12-20 UTC, local Compose PostgreSQL 18 + pgve
 
 ## AI production readiness, cost and rate-limit verification
 
-Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-1536`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `AI_API_KEY` (or `OPENAI_API_KEY`) is configured.
+Local development and CI default to `EMBEDDING_PROVIDER=local` (`local-hash-v1-1536`), a deterministic offline hashing provider that is **not** suitable for production semantic quality. The grounded assistant fails closed with `503 AI_UNAVAILABLE` until `MATRIX_AGENT_URL`, `MATRIX_AGENT_TOKEN`, and `AI_MODEL` are configured.
 
 Production configuration checklist:
 
-1. Configure a production embedding model through the Vercel AI SDK:
-   - `EMBEDDING_PROVIDER=ai-sdk`
-   - `AI_EMBEDDING_MODEL=text-embedding-3-small` (or another 1536-dimension OpenAI-compatible model; dimensions are validated on every embed call)
-   - `AI_EMBEDDING_API_KEY` (or shared `AI_API_KEY` / `OPENAI_API_KEY`)
-   - optional `AI_BASE_URL` for an OpenAI-compatible gateway
+1. Configure the Matrix-Agent AI Gateway and neural embedding model:
+   - `MATRIX_AGENT_URL=http://127.0.0.1:8787` (gateway origin only, no `/v1` suffix) and `MATRIX_AGENT_TOKEN`
+   - `EMBEDDING_PROVIDER=matrix-agent`
+   - `AI_EMBEDDING_MODEL=openai:text-embedding-3-small` (or another `provider:model` producing 1536-dimension vectors; dimensions are validated on every embed call)
 2. Configure the assistant model and cost controls:
-   - `AI_API_KEY`, `AI_MODEL=gpt-4o-mini`, optional `AI_BASE_URL`
+   - `AI_MODEL=openai:gpt-4o-mini` (explicit `provider:model`)
    - `AI_MAX_OUTPUT_TOKENS=400` caps each completion
    - `AI_INPUT_COST_PER_1M_TOKENS` and `AI_OUTPUT_COST_PER_1M_TOKENS` enable cost estimation in usage logs and strict evaluation gates
    - `RATE_LIMIT_ASSISTANT_MAX=20` (requests/min per client IP; distributed through Valkey when `RATE_LIMIT_STORE=valkey` / `VALKEY_URL` is set, with local fallback)
@@ -154,7 +153,7 @@ Production configuration checklist:
    bun run ai:evaluate -- --strict
    ```
 
-`bun run ai:evaluate` is the bilingual production readiness report. It:
+`bun run ai:evaluate` is the bilingual production readiness report. Note that `/api/v1/status` probes Matrix-Agent's unauthenticated `GET /health/ready` (`ok && gatewayEnabled`) to avoid triggering remote catalog refreshes on status checks; `MATRIX_AGENT_TOKEN` matching and model availability are verified by `bun run ai:evaluate -- --strict` and live requests. It:
 
 - probes the configured embedding provider (dimensions, finite/non-zero vectors, latency) and verifies every `semantic_documents` row was embedded by the same provider name/model before trusting searches;
 - evaluates English and Chinese keyword and semantic search relevance (recall@5, MRR@5) against `apps/api/src/fixtures/ai-golden.json`;
