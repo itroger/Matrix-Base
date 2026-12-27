@@ -3,6 +3,11 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createDatabase } from "@matrixbase/database";
 import {
+  type IngestionResult,
+  type ModelIngestionResult,
+  runIngestion,
+} from "@matrixbase/ingestion";
+import {
   CatalogBenchmarkListResponse,
   CatalogModelItem,
   CatalogModelListResponse,
@@ -13,18 +18,14 @@ import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";
 
-interface ModelIngestionBundleResult {
-  ids: {
-    aiModelId: string;
-    variantIds: string[];
-    sourceId: string;
-  };
-  submittedCount: number;
-  revisionIds: string[];
+function isModelResult(
+  result: IngestionResult,
+): result is ModelIngestionResult {
+  return result.kind === "model";
 }
 
 const repoRoot = resolve(import.meta.dir, "../../..");
-const manifestsDir = resolve(repoRoot, "services/ingestion/manifests/models");
+const manifestsDir = resolve(repoRoot, "data/manifests/models");
 const manifestNames = (await readdir(manifestsDir))
   .filter((name) => name.endsWith(".json"))
   .sort();
@@ -65,48 +66,19 @@ const server = Bun.serve({
 const apiUrl = server.url.origin;
 
 try {
-  // 1. Run Python ingestion CLI with submitter-only credentials
-  const proc = Bun.spawn(
-    [
-      "python3",
-      "-m",
-      "matrixbase_ingestion",
-      "submit",
-      ...manifestPaths,
-      "--api-url",
-      apiUrl,
-    ],
-    {
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        PYTHONPATH: resolve(repoRoot, "services/ingestion/src"),
-        INGESTION_TOKEN: submitterToken,
-        NO_PROXY: "127.0.0.1,localhost",
-        no_proxy: "127.0.0.1,localhost",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-
-  if (exitCode !== 0) {
-    throw new Error(
-      `Python ingestion failed (exit ${exitCode}): ${stderr || stdout}`,
-    );
-  }
-
-  const parsed = JSON.parse(stdout) as
-    | ModelIngestionBundleResult
-    | ModelIngestionBundleResult[];
-  const bundles = Array.isArray(parsed) ? parsed : [parsed];
+  // 1. Normalize manifests and submit pending revisions with submitter credentials
+  const outcome = await runIngestion({
+    manifestPaths,
+    apiUrl,
+    token: submitterToken,
+  });
+  assert.equal(outcome.dryRun, false);
+  if (outcome.dryRun) throw new Error("Expected live ingestion results");
+  const bundles = outcome.results;
   assert.equal(bundles.length, manifestPaths.length);
+  for (const bundle of bundles) {
+    assert.ok(isModelResult(bundle), "Expected an AI model manifest bundle");
+  }
 
   // 2. Verify pending revisions with reviewer credentials
   let verifiedNow = 0;
@@ -168,6 +140,9 @@ try {
   };
 
   for (const bundle of bundles) {
+    if (!isModelResult(bundle)) {
+      throw new Error("Expected an AI model manifest bundle");
+    }
     await publish("aiModel", bundle.ids.aiModelId);
     for (const variantId of bundle.ids.variantIds) {
       await publish("modelVariant", variantId);

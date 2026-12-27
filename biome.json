@@ -10,7 +10,6 @@
       "!**/bun.lock",
       "!**/next-env.d.ts",
       "!**/drizzle/meta",
-      "!**/uv.lock",
       "!**/test-results",
       "!**/playwright-report",
       "apps/web/lib/generated",

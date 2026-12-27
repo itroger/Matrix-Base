@@ -42,7 +42,7 @@
     "jobs:trigger": "bun apps/api/src/jobs-cli.ts trigger",
     "jobs:runs": "bun apps/api/src/jobs-cli.ts runs",
     "worker": "bun --env-file=.env apps/api/src/worker.ts",
-    "ingestion:test": "PYTHONPATH=services/ingestion/src python3 -m unittest discover -s services/ingestion/tests -v",
+    "ingestion:test": "bun --filter @matrixbase/ingestion test",
     "status:verify": "bun apps/api/src/verify-status.ts",
     "gateway:verify": "bun apps/api/src/verify-gateway-contract.ts",
     "stream:verify": "bun apps/api/src/verify-streaming.ts",

@@ -1,6 +1,7 @@
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { resolve, sep } from "node:path";
+import { runIngestion } from "@matrixbase/ingestion";
 import type {
   JobDefinition,
   ScheduledJobDefinition,
@@ -9,7 +10,7 @@ import type { SearchIndexer } from "./services/search-service";
 import type { SemanticIndexer } from "./services/semantic-service";
 
 const repoRoot = resolve(import.meta.dir, "../../..");
-const manifestsRoot = resolve(repoRoot, "services/ingestion/manifests");
+const manifestsRoot = resolve(repoRoot, "data/manifests");
 
 async function collectJsonFiles(directory: string): Promise<string[]> {
   let entries: Dirent[];
@@ -78,63 +79,21 @@ export async function runIngestionSubmit(
     throw new Error("INGESTION_TOKEN is required for ingestion-submit jobs");
   }
   const apiUrl = Bun.env.API_BASE_URL ?? "http://127.0.0.1:3080";
-  const proc = Bun.spawn(
-    [
-      "python3",
-      "-m",
-      "matrixbase_ingestion",
-      "submit",
-      ...manifestPaths,
-      "--api-url",
-      apiUrl,
-    ],
-    {
-      cwd: repoRoot,
-      env: {
-        ...Bun.env,
-        PYTHONPATH: resolve(repoRoot, "services/ingestion/src"),
-        INGESTION_TOKEN: token,
-        NO_PROXY: "127.0.0.1,localhost",
-        no_proxy: "127.0.0.1,localhost",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
-    },
+  const outcome = await runIngestion({
+    manifestPaths,
+    apiUrl,
+    token,
+  });
+  if (outcome.dryRun) {
+    throw new Error("Ingestion-submit jobs require live submission results");
+  }
+  const revisionCount = outcome.results.reduce(
+    (total, result) => total + result.submittedCount,
+    0,
   );
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  if (exitCode !== 0) {
-    throw new Error(
-      `Python ingestion failed (exit ${exitCode}): ${(stderr || stdout).slice(0, 1000)}`,
-    );
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout);
-  } catch {
-    return {
-      submittedFiles: manifestPaths.length,
-      stdout: stdout.slice(0, 2000),
-    };
-  }
-  const bundles = Array.isArray(parsed) ? parsed : [parsed];
-  let revisionCount = 0;
-  for (const bundle of bundles) {
-    if (
-      typeof bundle === "object" &&
-      bundle !== null &&
-      "revisionIds" in bundle &&
-      Array.isArray(bundle.revisionIds)
-    ) {
-      revisionCount += bundle.revisionIds.length;
-    }
-  }
   return {
     submittedFiles: manifestPaths.length,
-    bundles: bundles.length,
+    bundles: outcome.results.length,
     revisionCount,
   };
 }

@@ -11,6 +11,7 @@ assistant behavior, ingestion normalization, UI components, and E2E flows.
 `apps/api`:
 
 - `app.test.ts` — routes, validation, RBAC, errors, rate limiting, status, assistant
+- `ingestion-flow.test.ts` — ingestion submission, review, and publication flow
 - `lifecycle.test.ts` — readiness drain and shutdown
 - `rate-limit.test.ts` — fixed-window and distributed limiter behavior
 - `services/ai-boundary.test.ts` — forbids AI provider SDKs and legacy provider env reads
@@ -38,10 +39,10 @@ assistant behavior, ingestion normalization, UI components, and E2E flows.
 
 - `packages/database/src/schema.test.ts`
 - `packages/schemas/src/domain.test.ts`, `api.test.ts`, `index.test.ts`
-
-`services/ingestion` (`bun run ingestion:test`):
-
-- deterministic normalization and manifest submission tests
+- `packages/ingestion` (`bun run ingestion:test`) — manifest parsing, schema
+  validation, unit conversion, large-integer precision, provenance snapshots,
+  deterministic UUIDs, GPU/model/benchmark revision building, submission idempotency,
+  dry run, and unified error handling
 
 Self-contained runtime checks:
 

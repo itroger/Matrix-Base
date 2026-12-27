@@ -10,7 +10,7 @@ verification/import scripts.
 - `src/app.ts` — `createApp(probe, options)` wires middleware, routes, validation, error
   mapping, rate limiting, timeouts, and request logging/OTel spans.
 - `src/worker.ts` — starts pg-boss runtime, schedules, and production job handlers.
-- `src/jobs.ts` — search/semantic reindex handlers and Python ingestion submission.
+- `src/jobs.ts` — search/semantic reindex handlers and TypeScript ingestion submission.
 - `src/observability.ts` — structured JSON logging, request ID propagation, OTel.
 - `src/lifecycle.ts` — readiness draining and resource shutdown.
 - `src/rate-limit.ts` — in-memory and Valkey fixed-window rate limiters.

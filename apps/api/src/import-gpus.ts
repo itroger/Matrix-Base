@@ -3,6 +3,11 @@ import { readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createDatabase } from "@matrixbase/database";
 import {
+  type GpuIngestionResult,
+  type IngestionResult,
+  runIngestion,
+} from "@matrixbase/ingestion";
+import {
   CatalogGpuItem,
   CatalogGpuListResponse,
   DataRevision,
@@ -12,19 +17,12 @@ import { createApp } from "./app";
 import { createBearerActorResolver } from "./auth";
 import { createCatalogService } from "./services/catalog-service";
 
-interface IngestionBundleResult {
-  ids: {
-    manufacturerId: string;
-    architectureId: string;
-    hardwareId: string;
-    sourceId: string;
-  };
-  submittedCount: number;
-  revisionIds: string[];
+function isGpuResult(result: IngestionResult): result is GpuIngestionResult {
+  return result.kind === "gpu";
 }
 
 const repoRoot = resolve(import.meta.dir, "../../..");
-const manifestsDir = resolve(repoRoot, "services/ingestion/manifests/gpus");
+const manifestsDir = resolve(repoRoot, "data/manifests/gpus");
 const manifestNames = (await readdir(manifestsDir))
   .filter((name) => name.endsWith(".json"))
   .sort();
@@ -65,50 +63,25 @@ const server = Bun.serve({
 const apiUrl = server.url.origin;
 
 try {
-  // 1. Run the Python ingestion CLI with submitter-only credentials
-  const proc = Bun.spawn(
-    [
-      "python3",
-      "-m",
-      "matrixbase_ingestion",
-      "submit",
-      ...manifestPaths,
-      "--api-url",
-      apiUrl,
-    ],
-    {
-      cwd: repoRoot,
-      env: {
-        ...Bun.env,
-        PYTHONPATH: resolve(repoRoot, "services/ingestion/src"),
-        INGESTION_TOKEN: submitterToken,
-        NO_PROXY: "127.0.0.1,localhost",
-        no_proxy: "127.0.0.1,localhost",
-      },
-      stdout: "pipe",
-      stderr: "pipe",
-    },
-  );
-
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  assert.equal(
-    exitCode,
-    0,
-    `Python ingestion failed (exit ${exitCode}): ${stderr}`,
-  );
-
-  const parsedOutput = JSON.parse(stdout) as
-    | IngestionBundleResult
-    | IngestionBundleResult[];
-  const bundles = Array.isArray(parsedOutput) ? parsedOutput : [parsedOutput];
+  // 1. Normalize manifests and submit pending revisions with submitter credentials
+  const outcome = await runIngestion({
+    manifestPaths,
+    apiUrl,
+    token: submitterToken,
+  });
+  assert.equal(outcome.dryRun, false);
+  if (outcome.dryRun) throw new Error("Expected live ingestion results");
+  const bundles = outcome.results;
   assert.equal(bundles.length, manifestPaths.length);
+  for (const bundle of bundles) {
+    assert.ok(isGpuResult(bundle), "Expected a GPU manifest bundle");
+  }
 
   // 2. Authorized reviewer verifies pending revisions and publishes in FK order
   for (const bundle of bundles) {
+    if (!isGpuResult(bundle)) {
+      throw new Error("Expected a GPU manifest bundle");
+    }
     for (const revisionId of bundle.revisionIds) {
       const revRes = await fetch(`${apiUrl}/api/v1/revisions/${revisionId}`);
       assert.equal(revRes.status, 200);

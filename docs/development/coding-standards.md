@@ -2,7 +2,7 @@
 
 ## Language and style
 
-- TypeScript strict mode across apps and packages; Python 3.12+ for ingestion.
+- TypeScript strict mode across apps and packages, including `@matrixbase/ingestion`.
 - Biome handles formatting and linting (`bun run check`, `bun run format`).
 - Prefer explicit types at module boundaries and Zod schemas for external input/output.
 - Keep imports organized and avoid unused code, exports, files, or dependencies.
@@ -11,7 +11,8 @@
 ## Workspace structure
 
 - Shared contracts belong in `packages/schemas`; shared data access/schema in
-  `packages/database`; shared UI primitives in `packages/ui`.
+  `packages/database`; manifest parsing and revision building in
+  `packages/ingestion`; shared UI primitives in `packages/ui`.
 - Application-specific code stays inside its app (`apps/api`, `apps/web`).
 - New database changes require a Drizzle migration (`db:generate`) and constraint
   coverage in `db:verify` / schema tests.

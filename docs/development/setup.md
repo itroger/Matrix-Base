@@ -4,7 +4,6 @@
 
 - Bun 1.4.5 or newer (`bun --version`).
 - Docker with Compose (or a compatible local runtime such as OrbStack).
-- Python 3.12+ with `uv` for the ingestion service.
 - Optional: a running Matrix-Agent gateway for live AI features.
 - Optional: Playwright Chromium for browser tests (`bunx playwright install chromium`).
 

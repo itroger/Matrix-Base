@@ -1,8 +1,8 @@
 # Architecture Overview
 
-MatrixBase is a Bun workspace monorepo made of two applications, three shared packages,
-and one Python ingestion service. PostgreSQL is the authoritative store; Valkey,
-Meilisearch, and pgvector are derived services that can be rebuilt.
+MatrixBase is a Bun workspace monorepo made of two applications and four shared
+packages. PostgreSQL is the authoritative store; Valkey, Meilisearch, and pgvector are
+derived services that can be rebuilt.
 
 ## System context
 
@@ -35,9 +35,10 @@ The worker process (`apps/api/src/worker.ts`) shares the same database and servi
 runs scheduled or queued pg-boss jobs: search reindex, semantic reindex, and ingestion
 submission.
 
-The Python service (`services/ingestion`) reads verified manifests, normalizes units
-deterministically, and submits pending field revisions to `POST /api/v1/revisions`. It
-never publishes records directly.
+The `@matrixbase/ingestion` package reads verified manifests from `data/manifests`,
+validates them with shared Zod contracts, normalizes explicit units deterministically,
+and submits pending field revisions to `POST /api/v1/revisions`. It never reviews,
+approves, or publishes records directly.
 
 ## Domain model
 
@@ -58,9 +59,9 @@ derived indexes.
 
 ## Key flows
 
-- **Ingestion**: manifest -> Python normalization -> `POST /api/v1/revisions` (pending)
-  -> reviewer decisions -> `POST /api/v1/publish` -> cache generation bump + search and
-  semantic sync.
+- **Ingestion**: manifest -> `@matrixbase/ingestion` validation and normalization ->
+  `POST /api/v1/revisions` (pending) -> reviewer decisions -> `POST /api/v1/publish` ->
+  cache generation bump + search and semantic sync.
 - **Catalog read**: Web server component -> API catalog route -> cached service -> DB /
   Valkey -> Zod response contract.
 - **Search**: keyword query via Meilisearch; semantic query embeds the query and uses

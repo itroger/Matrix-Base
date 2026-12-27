@@ -33,7 +33,9 @@ docker build -f infrastructure/docker/web.Dockerfile -t matrixbase-web:local .
 1. Configure environment from `.env.production.example` (secrets from a secret manager).
 2. Run migrations with the API image or workspace: `bun run db:migrate`.
 3. Verify storage constraints: `bun run db:verify`.
-4. Import/publish verified catalog data as needed.
+4. Import and publish verified catalog data as needed with `bun run catalog:import`,
+   `bun run catalog:import:models`, and `bun run catalog:import:benchmarks` (or submit
+   pending revisions from `@matrixbase/ingestion` for separate review).
 5. Rebuild derived indexes after restore or embedding model changes:
    `bun run search:reindex`, `bun run semantic:reindex`.
 6. Start API, Web, and worker processes with the same configuration.
@@ -70,8 +72,8 @@ jobs.
 
 `.github/workflows/ci.yml` runs:
 
-- verify: frozen install, OpenAPI check, Biome, typecheck, unit tests, ingestion tests,
-  build, and size budget;
+- verify: frozen install, OpenAPI check, Biome, typecheck, unit tests, TypeScript
+  ingestion tests, streaming check, build, and size budget;
 - integration: PostgreSQL/Valkey/Meilisearch services, migrations, all verification
   scripts, and status checks;
 - e2e: migrations, catalog imports, index rebuilds, production build, Playwright, and

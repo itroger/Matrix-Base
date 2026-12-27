@@ -10,9 +10,6 @@ coverage/
 *.tsbuildinfo
 .idea
 .DS_Store
-__pycache__/
-.venv/
-.pytest_cache/
 .matrixbase/
 test-results/
 playwright-report/

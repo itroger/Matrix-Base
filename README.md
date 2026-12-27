@@ -8,16 +8,15 @@ assistant routed through the Matrix-Agent gateway.
 
 ## Requirements
 
-- Bun 1.4.5+, Docker with Compose, and Python 3.12+ for ingestion.
+- Bun 1.4.5+ and Docker with Compose.
 - Matrix-Agent is an external service; MatrixBase stores no model-provider API keys.
 - Use `.env.example` for local development and `.env.production.example` as the
   deployment configuration template.
 
 ## Quick start
 
-Prerequisites: Bun 1.4.5+, Docker with Compose, Python 3.12+ (for the ingestion
-service), and optionally a running Matrix-Agent gateway for AI answers and neural
-embeddings.
+Prerequisites: Bun 1.4.5+, Docker with Compose, and optionally a running Matrix-Agent
+gateway for AI answers and neural embeddings.
 
 ```sh
 bun install
@@ -49,6 +48,9 @@ services separately with `bun run db:up` when needed.
 - **Field-level provenance and review**: every published field is backed by a verified
   revision with an immutable source snapshot. Reviewers verify or reject revisions;
   publication is atomic and fails closed for incomplete records.
+- **Data ingestion**: `@matrixbase/ingestion` validates strict manifests, normalizes
+  explicit units deterministically, preserves raw provenance, and submits pending
+  revisions through the API with idempotent deterministic identifiers.
 - **Search**: Meilisearch keyword search, pgvector semantic search, and a grounded
   assistant with citation validation.
 - **Matrix-Agent AI integration**: native `fetch`, Zod, and SSE clients; no direct
@@ -61,14 +63,15 @@ services separately with `bun run db:up` when needed.
 
 ```text
 apps/
-  api/        Bun + Hono REST API, workers, verification scripts, ingestion CLI clients
+  api/        Bun + Hono REST API, workers, verification scripts, import entry points
   web/        Next.js App Router UI, bilingual copy, same-origin API proxy
 packages/
   database/   Drizzle schema, migrations, Bun SQL connector, storage verification
+  ingestion/  TypeScript manifest validation, unit normalization, revision submission
   schemas/    Shared Zod domain/API contracts and OpenAPI document builder
   ui/         Shared UI primitives and utility styles
-services/
-  ingestion/  Python data acquisition and pending-revision submission service
+data/
+  manifests/  Verified GPU, AI model, and benchmark source manifests
 infrastructure/
   docker/     API and Web production images
   postgres/   Local PostgreSQL extension initialization
@@ -90,6 +93,7 @@ docs/         Current architecture, development, and operations documentation
   [streaming](docs/architecture/streaming.md)
 - Development: [setup](docs/development/setup.md),
   [commands](docs/development/commands.md),
+  [ingestion](docs/development/ingestion.md),
   [testing](docs/development/testing.md),
   [coding standards](docs/development/coding-standards.md)
 - Operations: [deployment](docs/operations/deployment.md),
@@ -104,7 +108,10 @@ bun install --frozen-lockfile
 bun run check
 bun run typecheck
 bun run test
+bun run ingestion:test
+bun run stream:verify
 bun run build
+bun run size:check
 ```
 
 Database, index, and end-to-end verification require the local services (and a running

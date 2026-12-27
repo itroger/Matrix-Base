@@ -65,7 +65,7 @@ No model-provider API keys are read by MatrixBase; credentials belong to Matrix-
 | `JOBS_SEARCH_REINDEX_CRON`     | `0 */6 * * *`   | Search reindex schedule (`off` disables)               |
 | `JOBS_SEMANTIC_REINDEX_CRON`   | `15 */6 * * *`  | Semantic reindex schedule                              |
 | `JOBS_INGESTION_CRON`          | unset           | Ingestion schedule (disabled unless set and not `off`) |
-| `INGESTION_TOKEN`              | unset           | Bearer token used by ingestion jobs/CLI                |
+| `INGESTION_TOKEN`              | unset           | Bearer token used by ingestion jobs and import scripts |
 
 ## Telemetry
 

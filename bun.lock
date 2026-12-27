@@ -19,6 +19,7 @@
       "dependencies": {
         "@better-auth/drizzle-adapter": "1.7.31",
         "@matrixbase/database": "workspace:*",
+        "@matrixbase/ingestion": "workspace:*",
         "@matrixbase/schemas": "workspace:*",
         "@opentelemetry/api": "^1.10.0",
         "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
@@ -83,6 +84,18 @@
       "devDependencies": {
         "@types/bun": "1.4.5",
         "drizzle-kit": "0.31.11",
+        "typescript": "7.1.2",
+      },
+    },
+    "packages/ingestion": {
+      "name": "@matrixbase/ingestion",
+      "version": "0.1.0",
+      "dependencies": {
+        "@matrixbase/schemas": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@types/bun": "1.4.5",
         "typescript": "7.1.2",
       },
     },
@@ -343,6 +356,8 @@
     "@matrixbase/api": ["@matrixbase/api@workspace:apps/api"],
 
     "@matrixbase/database": ["@matrixbase/database@workspace:packages/database"],
+
+    "@matrixbase/ingestion": ["@matrixbase/ingestion@workspace:packages/ingestion"],
 
     "@matrixbase/schemas": ["@matrixbase/schemas@workspace:packages/schemas"],
 
